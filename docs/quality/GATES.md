@@ -33,8 +33,8 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 | **Docker Compose** | Validação sintática e compose config | `compose` | ✅ | ✅ | — |
 | **Stack Smoke** | Backend e mock contra PostgreSQL 16 | `smoke` | ❌ | ✅ | — |
 | **E2E Smoke** | Playwright (fluxo completo contra o build de produção e a stack real) | `e2e` | ✅ | ✅ (quando a suíte existe) | ✅ |
-| **Performance Smoke** | k6 smoke test (thresholds estritos) | `k6-smoke` | ❌ | ✅ (quando o script existe) | — |
-| **Performance Load** | k6 load test sustentado + relatório HTML | `k6-load` | ❌ | ❌ | ✅ |
+| **Performance Smoke** | k6 smoke test (5 VUs, 30 s, thresholds do ADR-0006) | `k6-smoke` | ✅ | ✅ (quando o script existe) | — |
+| **Performance Load** | k6 load test (50 VUs, 3 min) + relatório HTML | `k6-load` | ✅ | — | ✅ (nightly e release) |
 | **Contrato Dinâmico** | Schemathesis (property-based) contra a API em execução | `contracts` e `schemathesis` | ✅ | ✅ | ✅ |
 | **Segurança** | `npm audit` + Trivy (fs e imagens) | `security` | ❌ | ✅ | ✅ |
 | **Release** | release-please: PR de release, CHANGELOG e tag `vX.Y.Z` | `release-please` | ❌ | — | ✅ (push em `main`) | — |
@@ -243,17 +243,42 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 
 ---
 
-### 3.7. Portão de Performance (k6 — CI & Nightly)
+### 3.7. Portão de Performance (k6 — CI, Nightly e Release)
+- **Workflows:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (job `k6-smoke`),
+  [`.github/workflows/nightly.yml`](../../.github/workflows/nightly.yml) (job `k6-load`) e
+  [`.github/workflows/release.yml`](../../.github/workflows/release.yml) (job `k6-load`).
+- **Scripts:** [`tests/k6/smoke.js`](../../tests/k6/smoke.js) (5 VUs, 30 s, no PR),
+  [`tests/k6/load.js`](../../tests/k6/load.js) (50 VUs, 3 min, no nightly e na
+  release). O caminho da jornada é o mesmo nos dois: o consentimento, a agenda de
+  descontos, a criação da operação e a leitura do estado. O teste de carga é
+  **leitor** — uma em cada dez tentativas cria uma operação — porque um teste
+  que só cria mede o caminho de escrita e nada mais, e porque o protocolo da
+  Central tem quatro dígitos (`^PRT-[0-9]{8}-[0-9]{4}$`): uma carga que criasse
+  milhares de operações empurraria a sequência da Central simulada para fora do
+  padrão que o contrato declara.
 - **Execução:**
-  - Executado via runner de k6 no CI contra os serviços em Docker.
+  - O job sobe a stack real (PostgreSQL 16, Central simulada e backend), espera as
+    sondas de saúde dos dois serviços e aquece as duas JVMs antes da medição.
+  - A versão do k6 é fixada (`K6_VERSION`) para que a medição seja a mesma no PR,
+    no nightly e na release.
 - **Thresholds Estabelecidos:**
-  - `http_req_duration`:
-    - Consultas (`GET /beneficiaries/{id}/agenda`, `GET /portability-operations/{id}`): p95 < 200ms.
-    - Mutações (`POST /portability-operations`, `POST /authorizations`): p95 < 500ms.
-  - `http_req_failed`: taxa de erro < 0.1% (falhas inesperadas).
-  - Respostas 202/204 no fluxo assíncrono contabilizadas dentro do padrão acordado.
+  - `http_req_failed`: taxa de erro **< 1%** (falhas inesperadas).
+  - `http_req_duration`: **p(95) < 800 ms**.
+  - `checks`: **> 99%** das verificações aprovadas e `http_reqs > 0` — um script
+    que quebra antes da primeira requisição passaria os thresholds sem nenhum
+    dado.
+  - Os limites são os do
+    [`docs/adr/0006-gitflow-ci-cd-docker-e-performance.md`](../../docs/adr/0006-gitflow-ci-cd-docker-e-performance.md);
+    o valor mais estrito que esta matriz trazia antes (0,1% e 200/500 ms) não
+    estava em nenhuma decisão e foi corrigido aqui.
+- **Ambiente:**
+  - O timeout de leitura da Central (3 s, `ARCHITECTURE.md` §11) vale para a
+    aplicação; o ambiente da medição dá 20 s ao backend por
+    `CENTRAL_TIMEOUT_READ`, porque as duas JVMs e o banco disputam o mesmo runner.
 - **Artefatos:**
-  - Geração de relatório HTML consolidado (`k6-report.html`) anexado como artefato do workflow no GitHub Actions.
+  - `k6-report.html` — relatório HTML com as requisições, a taxa de falha, os
+    percentis de latência e as operações aceitas e recusadas.
+  - `k6-summary.json` — o resumo do k6 em JSON, para quem quiser medir de novo.
 
 ---
 

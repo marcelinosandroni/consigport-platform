@@ -183,7 +183,7 @@
 
 > Objetivo: provar o sistema no CI/CD — contratos, E2E no navegador, performance,
 > segurança, entrega contínua e a vitrine do repositório.
-> Task em voo: **4.4 — Performance com k6**.
+> Task em voo: **4.5 — Segurança e dependências**.
 
 ### Tasks
 
@@ -195,9 +195,12 @@
       job; relatório anexado.
 - [x] **4.3 — E2E com Playwright no CI**
       Suíte E2E no navegador contra a stack completa; relatório publicado.
-- [-] **4.4 — Performance com k6**
+- [x] **4.4 — Performance com k6**
       Smoke com 5 VUs no PR e load com 50 VUs no nightly e no release; thresholds
       `http_req_failed < 1%` e `p95 < 800 ms`; resumo HTML publicado.
+- [-] **4.5 — Segurança e dependências**
+      Gitleaks no diff; `npm audit --audit-level=high`; OWASP dependency check no
+      backend; Dependabot semanal para Maven, npm e Actions.
 
 ### Como usar este arquivo
 

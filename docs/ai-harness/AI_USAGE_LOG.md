@@ -2229,3 +2229,56 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    em uma microtarefa (`frontend/src/framework/navigation.ts`), porque uma
    navegação agendada de dentro de um efeito se embaraça com o render que o React
    está terminando.
+
+## Sessão #60 — Task 4.4 (Performance com k6)
+
+- **Data:** 2026-11-28
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Branch:** `feat/044-quality-k6-performance`
+- **PR:** a abrir para `develop`
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** medir o fluxo sob carga com limites explícitos — o smoke no PR, o
+  load no nightly e na release, com o resumo publicado.
+
+### Atividades Realizadas:
+1. **O estado do portão:** o job `k6-smoke` do CI já existia, mas apontava para
+   `tests/k6/smoke.js`, que nunca existiu; o `k6-load` do nightly rodava
+   `tests/k6/load.js`, que também não existia, esperava a saúde de um serviço
+   só e não publicava resumo. A release não media nada.
+2. **Os thresholds: a decisão contra a matriz.** O ADR-0006 declara
+   `http_req_failed < 1%` e `p95 < 800 ms`; a `GATES.md` §3.7 prometia 0,1% e
+   p95 de 200/500 ms — limites que nenhuma decisão declara. Os scripts medem o
+   que o ADR declara, e a matriz foi corrigida para o mesmo lugar.
+3. **Os scripts** (`tests/k6/`): o smoke (5 VUs, 30 s) e o load (50 VUs, 3 min)
+   percorrem a jornada real do titular — consentimento, agenda, criação da
+   operação e leitura do estado. O load é leitor: uma criação a cada dez
+   tentativas, porque o protocolo da Central tem quatro dígitos e uma carga que
+   criasse milhares de operações empurraria a sequência da Central simulada para
+   fora do padrão do contrato.
+4. **A chave de idempotência** (`tests/k6/idempotency.js`): o runtime do k6 não
+   expõe `crypto.randomUUID()`, e a primeira execução do smoke falhou em todas as
+   iterações com `ReferenceError: crypto is not defined` — passando o portão,
+   porque thresholds sem nenhuma requisição são vacuamente verdes. A chave é
+   desenhada a partir de `k6/crypto`, e o portão ganhou `http_reqs > 0` e
+   `checks > 99%` para que um script quebrado não passe.
+5. **A medição** (stack real na mesma máquina de 2 vCPUs): o smoke fechou em
+   4 185 requisições, 0% de falha e p95 de 106 ms; o load, em 59 625 requisições
+   (330 req/s), 0% de falha, p95 de 238 ms e p99 de 508 ms, com 2 861 operações
+   aceitas e nenhuma recusada.
+6. **O relatório** (`tests/k6/report.js`): o HTML com as requisições, a taxa de
+   falha, os percentis e as operações aceitas e recusadas, mais o resumo em JSON
+   que o k6 exporta — os dois viram artefato.
+7. **Os workflows:** o `k6-smoke` do CI sobe a stack real, espera as sondas de
+   saúde, aquece as duas JVMs e publica o relatório; o `k6-load` do nightly
+   recebe a mesma stack e o resumo em JSON; a release ganhou um job `k6-load`
+   novo, que mede a stack do commit tagueado — a release passa a ser medida
+   como as imagens são publicadas.
+8. **A versão do k6 fixada** (`K6_VERSION`) nos três workflows: a medição do PR,
+   do nightly e da release precisa ser a mesma.
+9. **O que a carga revelou:** o worker de polling lê 20 operações a cada 2 s
+   (10 por segundo) enquanto a carga cria cerca de 16 por segundo — 13 377
+   operações seguiam pendentes depois da execução. Os caminhos síncronos não
+   senteem (p95 de 238 ms), mas a confirmação atrasa. A dívida está registrada
+   no `BACKLOG.md`, junto com a sequência de protocolo sem teto da Central
+   simulada.
