@@ -87,6 +87,7 @@ playwright-report/
 blob-report/
 playwright/.cache/
 k6-report.html
+k6-summary.json
 schemathesis-report/
 .schemathesis/
 

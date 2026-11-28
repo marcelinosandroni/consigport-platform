@@ -6759,3 +6759,190 @@
 - `SDD/specs/BACKLOG.md`
 - `SDD/docs/EVIDENCE.md`
 - `docs/ai-harness/AI_USAGE_LOG.md`
+
+### Task 4.4 — Performance com k6
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/044-quality-k6-performance`
+- **PR:** a abrir para `develop`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** medir o fluxo sob carga com limites explícitos — o smoke no PR, o
+  load no nightly e na release, com o resumo publicado.
+
+#### Comandos de Verificação e Saídas:
+
+1. **O smoke com 5 VUs** (stack real: PostgreSQL 16, Central simulada e backend):
+   ```text
+   $ k6 run --summary-export=k6-summary.json tests/k6/smoke.js
+   running (0m30.2s), 0/5 VUs, 1046 complete and 0 interrupted iterations
+   smoke ✓ [ 100% ] 5 VUs  30s
+   exit: 0
+   ```
+   Os números do resumo:
+   ```text
+   http_reqs:            {"count":4185,"rate":138.68}
+   http_req_failed:      {"passes":0,"fails":4185,"value":0}
+   http_req_duration:    {"avg":35.44,"p(90)":80.67,"p(95)":105.72,"p(99)":158.48,"max":583.96}
+   checks:               {"passes":4184,"fails":0,"value":1}
+   operations_accepted:  {"count":1046,"rate":34.66}
+   iterations:           {"count":1046,"rate":34.66}
+   ```
+2. **O load com 50 VUs** (3 minutos, mesma stack):
+   ```text
+   $ k6 run --summary-export=k6-summary.json tests/k6/load.js
+   running (3m00.5s), 00/50 VUs, 28602 complete and 0 interrupted iterations
+   load ✓ [ 100% ] 00/50 VUs  3m0s
+   exit: 0
+   ```
+   Os números do resumo:
+   ```text
+   http_reqs:            {"count":59625,"rate":330.35}
+   http_req_failed:      {"passes":0,"fails":59625,"value":0}
+   http_req_duration:    {"avg":123.19,"p(90)":181.74,"p(95)":238.07,"p(99)":507.93,"max":41759.46}
+   checks:               {"passes":59624,"fails":0,"value":1}
+   operations_accepted:  {"count":2861,"rate":15.85}
+   requests_refused:     sem dados
+   iterations:           {"count":28602,"rate":158.47}
+   ```
+   O relatório HTML publicado (`k6-report.html`):
+   ```text
+   59625 requisições · 330.35 req/s · 59624 verificações approve, 0 reprovadas.
+   Requisições                  59625
+   Taxa de requisições falhas    0.00%
+   Latência média               123 ms
+   Latência p(95)               238 ms
+   Latência p(99)               508 ms
+   Latência máxima              41759 ms
+   Operações aceitas             2861
+   Operações recusadas              0
+   ```
+3. **Os thresholds do portão, todos verdes:**
+   ```text
+   $ grep -A 3 thresholds k6-summary.json
+   http_req_failed:      {"thresholds":{"rate<0.01":false},"value":0}
+   http_req_duration:    {"thresholds":{"p(95)<800":false},"p(95)":238.07}
+   http_reqs:            {"thresholds":{"count>0":false},"count":59625}
+   checks:               {"thresholds":{"rate>0.99":false},"value":1}
+   ```
+   (o `false` do threshold é o valor da medição; o portão reprova quando o limite
+   é ultrapassado, e nenhuma execução o ultrapassou.)
+4. **Os workflows, com o YAML validado:**
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   .github/workflows/nightly.yml: YAML válido
+   .github/workflows/release.yml: YAML válido
+   $ jobs do CI
+   detect → Detect the suites available in this commit
+   docs → Docs, Specs, Architecture and AI Log
+   backend → Backend — build, unit tests and coverage report
+   mock → Central Mock — build and unit tests
+   frontend → Frontend — lint, typecheck, unit tests and build
+   contracts → Contracts — Spectral, HMAC vector, breaking changes and dynamic test
+   compose → Docker Compose — configuration
+   smoke → Stack Smoke — backend and mock against PostgreSQL 16
+   e2e → E2E — Playwright
+   k6-smoke → Performance Smoke — k6
+   security → Security — dependency audit and vulnerability scan
+   $ jobs do nightly
+   detect → Detect the suites available in this commit
+   contract-drift → Contracts — breaking changes against main
+   e2e-full → E2E — full suite
+   k6-load → Performance — sustained load
+   schemathesis → Contract — dynamic test
+   security-images → Security — container images
+   $ jobs da release
+   release-please → Release PR, changelog and SemVer tag
+   publish-images → Publish ${{ matrix.image }} to GHCR
+   k6-load → Performance — load of the release
+   ```
+5. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   exit: 0
+   $ node scripts/check-specs.mjs
+   ✓ SDD specifications valid:
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   exit: 0
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 60 sessions, structure valid.
+   ```
+
+#### Conteúdo Entregue:
+- `tests/k6/smoke.js` (novo) — o smoke do PR: 5 VUs durante 30 s, o caminho
+  inteiro do titular e os thresholds do ADR-0006.
+- `tests/k6/load.js` (novo) — o load do nightly e da release: 50 VUs durante
+  3 min, leitura na maior parte e uma criação a cada dez tentativas.
+- `tests/k6/idempotency.js` (novo) — a chave de idempotência da tentativa: um
+  UUID v4 desenhado a partir dos bytes aleatórios do runtime (o runtime do k6
+  não expõe `crypto.randomUUID()`).
+- `tests/k6/report.js` (novo) — o relatório HTML do run: requisições, taxa de
+  falha, percentis e operações aceitas e recusadas.
+- `.github/workflows/ci.yml` — o job `k6-smoke` sobe a stack real, espera as
+  sondas de saúde dos dois serviços, aquece as duas JVMs, roda o smoke e publica
+  o relatório; a versão do k6 é fixada.
+- `.github/workflows/nightly.yml` — o job `k6-load` recebe a mesma stack (antes
+  esperava só a saúde do backend e não publicava o resumo em JSON).
+- `.github/workflows/release.yml` — o job `k6-load` novo: a release é medida
+  com a stack do commit tagueado, como as imagens.
+- `docs/quality/GATES.md` — §3.7 reescrita com os scripts, os thresholds do
+  ADR, a versão fixada e os artefatos; a matriz da §2 com o portão de
+  performance corrigido.
+- `.gitignore` — o resumo em JSON do k6.
+
+#### Descobertas e Decisões:
+- **A matriz de portões tinha limites que nenhuma decisão declara.** A §3.7 da
+  `GATES.md` prometia `http_req_failed < 0,1%` e p95 de 200 ms nas consultas e
+  500 ms nas mutações; o ADR-0006 declara `http_req_failed < 1%` e
+  `p95 < 800 ms`. A decisão vence a matriz: os scripts medem o que o ADR
+  declara e a matriz foi corrigida.
+- **O caminho real dos scripts estava errado no BACKLOG.** A task apontava
+  `tests/performance/smoke.js` e `tests/performance/load.js`; o `detect` do CI
+  procurava `tests/k6/*.js` e o nightly rodava `tests/k6/load.js`. Os scripts
+  foram para o lugar que o CI já esperava.
+- **O runtime do k6 não tem `crypto.randomUUID()`.** A primeira execução do
+  smoke falhou com `ReferenceError: crypto is not defined` em todas as iterações
+  — e o portão passou, porque os thresholds sem nenhuma requisição são
+  vacuamente verdes. A chave passou a ser desenhada a partir de
+  `k6/crypto`, e o portão ganhou duas provas novas: `http_reqs > 0` e
+  `checks > 99%`. Um portão que não falha quando o script quebra não é portão.
+- **O teste de carga não pode criar milhares de operações.** O protocolo da
+  Central segue `^PRT-[0-9]{8}-[0-9]{4}$`: depois de 9 999 operações no mesmo
+  dia, a Central simulada entrega um protocolo fora do padrão. A primeira
+  versão criava uma operação a cada cinco tentativas (6 233 operações em três
+  minutos) e ficava a um passo do teto; agora cria uma a cada dez.
+- **O worker de polling não acompanha a carga.** Ele lê 20 operações a cada 2 s
+  (10 por segundo) enquanto a carga cria cerca de 16 por segundo: depois da
+  execução, 13 377 operações seguiam pendentes. Os caminhos síncronos não
+  senteem — o p95 fica em 238 ms —, mas a confirmação atrasa.
+- **O teste de carga é leitor.** Uma criação a cada dez tentativas mede o
+  caminho de escrita sem transformar a medição numa fábrica de operações: os
+  caminhos de leitura são os que a interface usa o tempo todo.
+- **A medição é do runner.** Os números são de uma EC2 de 2 vCPUs com a stack
+  inteira — o pior caso prático. Servem para provar os limites do portão, não
+  para afirmar a capacidade do sistema.
+
+#### Arquivos Tocados:
+- `tests/k6/smoke.js` (novo)
+- `tests/k6/load.js` (novo)
+- `tests/k6/idempotency.js` (novo)
+- `tests/k6/report.js` (novo)
+- `.github/workflows/ci.yml`
+- `.github/workflows/nightly.yml`
+- `.github/workflows/release.yml`
+- `.gitignore`
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`

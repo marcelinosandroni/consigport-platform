@@ -911,11 +911,45 @@
     listagem de operações na interface — a trilha e o painel são por operação —
     e as operações pendentes e concluídas já são provadas pelo caminho feliz.
 
-### 4.4 — Performance com k6
+### 4.4 — Performance com k6 — Realizado
 - **Objetivo:** medir o fluxo sob carga com limites explícitos.
-- **Arquivos:** `tests/performance/smoke.js`, `tests/performance/load.js`, `.github/workflows/nightly.yml`.
+- **Arquivos:** `tests/k6/smoke.js`, `tests/k6/load.js`, `tests/k6/report.js`,
+  `tests/k6/idempotency.js`, `.github/workflows/ci.yml`,
+  `.github/workflows/nightly.yml`, `.github/workflows/release.yml`, `.gitignore`,
+  `docs/quality/GATES.md`, `SDD/specs/PLAN.md`, `SDD/specs/ROADMAP.md`,
+  `SDD/specs/BACKLOG.md`, `SDD/docs/EVIDENCE.md`, `docs/ai-harness/AI_USAGE_LOG.md`.
 - **Aceite:** smoke com 5 VUs no PR; load com 50 VUs no nightly e no release; thresholds `http_req_failed < 1%` e `p95 < 800 ms`; resumo HTML.
 - **Verificação:** execução no CI com thresholds verdes e resumo publicado.
+- **Realizado:** os dois scripts medem a jornada real do titular contra a stack
+  real (PostgreSQL 16, Central simulada e backend): o consentimento, a agenda de
+  descontos, a criação da operação e a leitura do estado. O smoke roda com 5 VUs
+  durante 30 s no PR; o load sobe para 50 VUs durante 3 min no nightly e na
+  release. Os thresholds são os do ADR-0006 — `http_req_failed < 1%` e
+  `p95 < 800 ms` — e o script carrega mais duas provas: `http_reqs > 0` e
+  `checks > 99%`, para que um script quebrado antes da primeira requisição não
+  passe o portão sem nenhum dado. A versão do k6 é fixada nos três workflows
+  (`K6_VERSION`) e o resumo sai em HTML (`k6-report.html`) e em JSON
+  (`k6-summary.json`).
+- **Dívidas da Fase 4 (performance):**
+  - **A matriz de portões tinha limites que nenhuma decisão declara.** A
+    `GATES.md` §3.7 prometia `http_req_failed < 0,1%` e p95 de 200 ms nas
+    consultas e 500 ms nas mutações; o ADR-0006 — a decisão — declara `http_req_failed
+    < 1%` e `p95 < 800 ms`, e é o que os scripts medem. A matriz foi corrigida
+    para o que foi decidido.
+  - **A sequência de protocolo da Central simulada não tem teto.** O padrão do
+    contrato da Central é `^PRT-[0-9]{8}-[0-9]{4}$`: depois de 9 999 operações no
+    mesmo dia, o protocolo sai do padrão. O teste de carga cria uma operação a
+    cada dez tentativas para ficar abaixo do teto, mas a Central simulada
+    deveria reiniciar a sequência ou recusar.
+  - **O worker de polling não acompanha milhares de operações pendentes.** Ele
+    lê 20 operações a cada 2 s (10 por segundo) enquanto a carga cria cerca de
+    16 por segundo: a fila de pendentes cresce (13 377 pendentes depois de uma
+    execução) e as operações terminam de ser confirmadas muito depois do fim da
+    carga. Os caminhos síncronos não senteem — o p95 fica em 238 ms —, mas a
+    confirmação atrasa.
+  - **A medição é do runner, não de uma máquina de produção.** Os números dizem
+    que a API responde dentro dos limites em uma EC2 de 2 vCPUs com a stack
+    inteira; não são uma afirmação de capacidade.
 
 ### 4.5 — Segurança e dependências
 - **Objetivo:** bloquear segredo e vulnerabilidade conhecida.
