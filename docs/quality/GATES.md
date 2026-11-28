@@ -36,7 +36,8 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 | **Performance Smoke** | k6 smoke test (5 VUs, 30 s, thresholds do ADR-0006) | `k6-smoke` | ✅ | ✅ (quando o script existe) | — |
 | **Performance Load** | k6 load test (50 VUs, 3 min) + relatório HTML | `k6-load` | ✅ | — | ✅ (nightly e release) |
 | **Contrato Dinâmico** | Schemathesis (property-based) contra a API em execução | `contracts` e `schemathesis` | ✅ | ✅ | ✅ |
-| **Segurança** | `npm audit` + Trivy (fs e imagens) | `security` | ❌ | ✅ | ✅ |
+| **Segurança** | Gitleaks (diff) + `npm audit` + Trivy (fs e imagens) + OWASP Dependency-Check | `security` | ✅ | ✅ | ✅ |
+| **Dependências** | Dependabot semanal para Maven, npm e GitHub Actions (PRs contra `develop`) | — | — | ✅ | ✅ |
 | **Release** | release-please: PR de release, CHANGELOG e tag `vX.Y.Z` | `release-please` | ❌ | — | ✅ (push em `main`) | — |
 | **Imagens GHCR** | Build e push das três imagens (tag SemVer + `latest`) | `publish-images` | ❌ | — | ✅ (tag) | — |
 | **Deploy de staging** | Stack da tag no GHCR com healthchecks verdes | `deploy-staging` | ❌ | — | ✅ (tag) | — |
@@ -282,13 +283,47 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 
 ---
 
-### 3.8. Portão de Segurança e Imagens
-- **Execução:**
-  - No PR, o job `security` roda `npm audit --omit=dev --audit-level=high` e a varredura de filesystem com Trivy, que lê `pom.xml` e `package-lock.json` e cobre a superfície de dependências do repositório.
-  - No nightly, o job `security-images` constrói as três imagens (`backend`, `central-convenios-mock`, `frontend`) a partir da raiz do repositório e escaneia cada uma com Trivy.
+### 3.8. Portão de Segurança, Segredos e Dependências
+- **Workflow:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), job `security`;
+  o nightly escaneia as três imagens no job `security-images`.
+- **Ferramentas e o que cada uma cobre:**
+  - **Gitleaks** (v8.28.0, versão fixada): varre o **diff** do pull request em busca
+    de segredo commitado. A configuração é [`.gitleaks.toml`](../../.gitleaks.toml) —
+    as regras padrão do Gitleaks com as exceções do repositório: o segredo HMAC
+    falso dos testes, o fixture do contrato divergente e os UUIDs de
+    `Idempotency-Key` que a documentação imprime como exemplo (a regra de chave
+    genérica não distingue um exemplo de uma credencial).
+  - **`npm audit --prefix frontend --omit=dev --audit-level=high`**: as
+    dependências de produção do frontend.
+  - **Trivy**: o filesystem do repositório no PR (lê `pom.xml` e
+    `package-lock.json`) e as três imagens no nightly.
+  - **OWASP Dependency-Check** (12.1.3, versão fixada): as dependências do
+    backend, lidas do jar que é publicado. A política do que a comparação
+    significa está em
+    [`dependency-check.properties`](../../dependency-check.properties) — a regra
+    vive no arquivo, o workflow só diz qual check roda.
+  - **Dependabot**: a atualização semanal de Maven, npm e GitHub Actions, com os
+    pull requests contra `develop` e o limite de cinco PRs abertos por
+    ecossistema ([`.github/dependabot.yml`](../../.github/dependabot.yml)).
+- **A fonte das vulnerabilidades do Dependency-Check é uma credencial.** O
+  OWASP Dependency-Check compara as dependências com uma fonte pública de
+  vulnerabilidades e não roda sem ela: a chave da NVD API (segredo
+  `NVD_API_KEY`) ou o token do Sonatype OSS Index (segredo `OSSINDEX_TOKEN`).
+  Sem essas credenciais o passo **não roda** e o job registra o motivo no
+  resumo da execução — e o **Trivy é o portão de CVE** do Java nesse caso. Um
+  check sem fonte é um verde sem lâmpada atrás dele: preferimos o portão
+  honesto ao portão vazio.
 - **Critérios de Aceite:**
-  - Nenhuma vulnerabilidade `CRITICAL` ou `HIGH` sem mitigação conhecida nos pacotes base das imagens.
+  - Nenhum segredo no diff do pull request.
+  - Nenhuma vulnerabilidade `CRITICAL` ou `HIGH` sem mitigação conhecida nos
+    pacotes base das imagens.
   - Nenhuma dependência de produção com vulnerabilidade `high` ou `critical`.
+  - Nenhuma dependência do backend com CVSS ≥ 8 no relatório do
+    Dependency-Check, quando a fonte de vulnerabilidades está configurada.
+- **Artefatos:**
+  - `gitleaks-report.json` — o relatório da varredura do diff.
+  - `dependency-check-report.json` — o relatório do Dependency-Check, quando ele
+    roda.
 
 ---
 

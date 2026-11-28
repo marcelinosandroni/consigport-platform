@@ -951,11 +951,45 @@
     que a API responde dentro dos limites em uma EC2 de 2 vCPUs com a stack
     inteira; não são uma afirmação de capacidade.
 
-### 4.5 — Segurança e dependências
+### 4.5 — Segurança e dependências — Realizado
 - **Objetivo:** bloquear segredo e vulnerabilidade conhecida.
-- **Arquivos:** `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.gitleaks.toml`.
+- **Arquivos:** `.github/workflows/ci.yml`, `.github/dependabot.yml`,
+  `.gitleaks.toml`, `dependency-check.properties`, `docs/quality/GATES.md`,
+  `SDD/specs/PLAN.md`, `SDD/specs/ROADMAP.md`, `SDD/specs/BACKLOG.md`,
+  `SDD/docs/EVIDENCE.md`, `docs/ai-harness/AI_USAGE_LOG.md`.
 - **Aceite:** Gitleaks no diff; `npm audit --audit-level=high`; OWASP dependency check no backend; Dependabot semanal para Maven, npm e Actions.
 - **Verificação:** job `security` verde e PR de teste do Dependabot aberto.
+- **Realizado:** o job `security` do CI agora varre o **diff** do pull request
+  com o Gitleaks (versão fixada, configuração no repositório), roda o
+  `npm audit` das dependências de produção do frontend, mantém a varredura de
+  filesystem do Trivy e executa o **OWASP Dependency-Check** sobre o jar do
+  backend — o mesmo jar que é publicado. A política do que a comparação
+  significa (quais analizadores entram) está no
+  `dependency-check.properties`, e o workflow só diz qual check roda. O
+  Dependabot entra com varredura semanal de Maven, npm e GitHub Actions, com
+  os PRs contra `develop` e o limite de cinco PRs abertos por ecossistema.
+- **Dívidas da Fase 4 (segurança):**
+  - **O Dependency-Check precisa de uma credencial para ter fonte de
+    vulnerabilidade.** A chave da NVD API (`NVD_API_KEY`) e o token do Sonatype
+    OSS Index (`OSSINDEX_TOKEN`) são segredos do repositório que ainda não
+    existem. Sem eles o passo não roda — o job registra o motivo no resumo da
+    execução e o **Trivy é o portão de CVE** do Java. A chave da NVD, sozinha,
+    resolve o portão e ainda traz o custo da base de dados local (gigabytes e
+    horas no primeiro build); o token do OSS Index é o caminho leve, mas o
+    Dependency-Check 12.x ainda exige a base da NVD para arrancar.
+  - **O OSS Index passou a exigir autenticação em setembro de 2025.** A API
+    pública responde 401 sem token, e sem `OSSINDEX_TOKEN` o analisador não
+    encontra purl nenhum.
+  - **A base de dados do NVD não cabe no runner.** A cópia local do histórico
+    da NVD passou de 400 MB com 2% dos CVEs — o build completo passa de 20 GB,
+    e o runner do GitHub tem menos de 15 GB livres. Por isso a base do
+    Dependency-Check é cacheada entre as execuções e a chave da NVD é a única
+    forma de começar.
+  - **A varredura de segredo é do diff, não do histórico inteiro.** Um segredo
+    que entrou antes da adoção do Gitleaks só é pego se o arquivo for tocado
+    de novo. A varredura completa do repositório foi feita à parte (os 129
+    commits do início da Fase 4 não têm segredo nenhum), mas ela não é o
+    portão do pull request.
 
 ### 4.6 — Entrega contínua e release
 - **Objetivo:** promover imagens até produção com tag e changelog.

@@ -6934,12 +6934,190 @@
 #### Arquivos Tocados:
 - `tests/k6/smoke.js` (novo)
 - `tests/k6/load.js` (novo)
-- `tests/k6/idempotency.js` (novo)
-- `tests/k6/report.js` (novo)
-- `.github/workflows/ci.yml`
-- `.github/workflows/nightly.yml`
-- `.github/workflows/release.yml`
 - `.gitignore`
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
+
+### Task 4.5 — Segurança e dependências
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/045-quality-security-dependencies`
+- **PR:** a abrir para `develop`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** bloquear segredo e vulnerabilidade conhecida.
+
+#### Comandos de Verificação e Saídas:
+
+1. **O Gitleaks no diff do pull request** (a mesma configuração do CI):
+   ```text
+   $ base=$(git rev-parse origin/develop)
+   $ gitleaks git --redact --config .gitleaks.toml \
+       --log-opts="$base..HEAD" --report-format json --report-path gitleaks-diff.json
+   INF 1 commits scanned.
+   INF scanned ~17402 bytes (17.40 KB) in 586ms
+   INF no leaks found
+   exit: 0
+   $ cat gitleaks-diff.json
+   []
+   ```
+2. **O Gitleaks no histórico inteiro** (varredura completa, fora do portão):
+   ```text
+   $ gitleaks git --redact --config .gitleaks.toml --report-format json --report-path gitleaks-all.json
+   INF 129 commits scanned.
+   INF scanned ~3617007 bytes (3.62 MB) in 1.24s
+   INF no leaks found
+   ```
+   A primeira varredura, com as regras padrão e sem a configuração do
+   repositório, sinalizou **5 falsos positivos** — todos exemplos de
+   `Idempotency-Key` impressos na documentação (`SDD/docs/EVIDENCE.md` e
+   `SDD/ARCHITECTURE.md`), que a regra `generic-api-key` não distingue de uma
+   credencial. As exceções estão em `.gitleaks.toml`:
+   ```text
+   generic-api-key | SDD/docs/EVIDENCE.md : 5305 | idempotency-key=41cb6739-2e1f-412b-95bf-4384df05ef45
+   generic-api-key | SDD/docs/EVIDENCE.md : 5097 | idempotency-key=6704d891-0271-4940-b0e3-a92f6f9f0964
+   generic-api-key | SDD/docs/EVIDENCE.md : 2587 | Idempotency-Key: 3085ffa1-71ca-431a-82f9-bbe6ae5b84de
+   generic-api-key | SDD/ARCHITECTURE.md : 434 | Idempotency-Key: 3f0b0d3e-8a6d-4a8f-9b2f-6f1d2c3b4a50
+   generic-api-key | SDD/ARCHITECTURE.md : 434 | Idempotency-Key: 3f0b0d3e-8a6d-4a8f-9b2f-6f1d2c3b4a50
+   ```
+3. **O `npm audit` das dependências de produção do frontend:**
+   ```text
+   $ npm audit --prefix frontend --omit=dev --audit-level=high
+   found 0 vulnerabilities
+   exit: 0
+   ```
+4. **O OWASP Dependency-Check — a descoberta que definiu o desenho:** o
+   Dependency-Check 12.1.3 **não roda sem uma fonte de vulnerabilidades**.
+   Com a base da NVD ausente:
+   ```text
+   $ ./mvnw -B -pl backend org.owasp:dependency-check-maven:12.1.3:check \
+       -Dformat=JSON -DfailBuildOnCVSS=8 -DautoUpdate=false -DossindexAnalyzerEnabled=false
+   [ERROR] Failed to execute goal ...: Fatal exception(s) analyzing ConsigPort Backend:
+   [ERROR]   NoDataException: Autoupdate is disabled and the database does not exist
+   exit: 1
+   ```
+   Com a base criada e vazia (a CLI):
+   ```text
+   $ dependency-check.sh --scan backend/target --format JSON --failOnCVSS 8 -P dependency-check.properties
+   [ERROR] Unable to continue dependency-check analysis.
+   [ERROR] One or more fatal errors occurred
+   [ERROR] No documents exist
+   exit: 13
+   ```
+   E o OSS Index, que desde setembro de 2025 exige autenticação:
+   ```text
+   $ curl -s -o /dev/null -w "%{http_code}" -X POST \
+       https://ossindex.sonatype.org/api/v3/component-report \
+       -H "Content-Type: application/json" \
+       -d '{"coordinates":[{"purl":"pkg:maven/org.springframework.boot/spring-boot@3.5.16"}]}'
+   401
+   $ curl -s -o /dev/null -w "%{http_code}" -X POST \
+       https://api.guide.sonatype.com/api/v3/component-report ...
+   401
+   ```
+   A base da NVD, por sua vez, não cabe no runner: a atualização local anuncia
+   **433 408 CVEs** e o disco da máquina (20 GB) acabou antes do fim:
+   ```text
+   [INFO] NVD API has 433,408 records in this update
+   [ERROR] Failed to process CVE-1999-0759
+   org.h2.mvstore.MVStoreException: Writing to ... failed; length 212992 at 376832 [2.3.232/2]
+   [ERROR] No documents exist
+   exit: 13
+   ```
+   **Consequência no desenho:** o passo do CI roda quando há credencial
+   (`NVD_API_KEY` ou `OSSINDEX_TOKEN`) e, sem ela, **não roda** — registra o
+   motivo no resumo da execução e deixa o **Trivy** como portão de CVE do Java.
+   A base do Dependency-Check entra no cache do GitHub Actions entre as
+   execuções.
+5. **A configuração do Dependabot** (Maven, npm e GitHub Actions, semanal,
+   contra `develop`):
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/dependabot.yml > /dev/null
+   .github/dependabot.yml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   ```
+   Já existem dependências defasadas no frontend — o primeiro PR do Dependabot
+   aparece quando a configuração entra no `develop`:
+   ```text
+   $ npm outdated --omit=dev --prefix frontend
+   @types/react    19.3.2  19.3.3  19.3.3
+   i18next         26.7.2  26.7.2  27.2.10
+   openapi-fetch   0.13.8  0.13.8  0.17.0
+   react           19.2.9  19.2.9  19.3.1
+   react-dom       19.2.9  19.2.9  19.3.1
+   react-i18next   16.6.6  16.6.6  18.0.3
+   typescript      5.9.3   5.9.3   7.0.2
+   ```
+6. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   exit: 0
+   $ node scripts/check-specs.mjs
+   ✓ SDD specifications valid:
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   exit: 0
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 61 sessions, structure valid.
+   ```
+
+#### Conteúdo Entregue:
+- `.gitleaks.toml` (novo) — as regras padrão do Gitleaks com as exceções do
+  repositório: o segredo HMAC falso dos testes e os UUIDs de `Idempotency-Key`
+  que a documentação imprime como exemplo.
+- `.github/dependabot.yml` (novo) — a varredura semanal de Maven, npm e GitHub
+  Actions, com os PRs contra `develop` e o limite de cinco PRs por ecossistema.
+- `dependency-check.properties` (novo) — a política do OWASP Dependency-Check:
+  quais analizadores entram (NVD, OSS Index e Central). A regra vive no
+  arquivo; o workflow só diz qual check roda.
+- `.github/workflows/ci.yml` — o job `security` ganha: o checkout com o
+  histórico (o diff precisa dele), a instalação do Gitleaks na versão fixada, a
+  varredura do diff, o artefato do relatório, o download do Dependency-Check na
+  versão fixada, o passo do check no backend (com a condição da credencial) e o
+  cache da base de dados.
+
+#### Descobertas e Decisões:
+- **O Dependency-Check exige a base da NVD mesmo com o OSS Index.** O `Engine`
+  chama `ensureDataExists()` antes de analisar: sem linhas na base de dados do
+  NVD ele aborta com `No documents exist`, e o analisador do OSS Index não
+  substitui essa base. A comparação por purl do OSS Index é um complemento,
+  não uma alternativa.
+- **O OSS Index passou a exigir autenticação em setembro de 2025.** As duas
+  URLs (a antiga e a nova) respondem `401` sem token.
+- **A base da NVD não cabe no runner do GitHub.** Com 2% dos CVEs a base já
+  tinha 400 MB; o build completo passa de 20 GB, e o runner tem menos de
+  15 GB livres. Por isso a base é cacheada entre as execuções e a chave da NVD
+  é o único jeito de começar.
+- **Um check sem fonte é um verde sem lâmpada atrás dele.** A primeira versão
+  do passo do CI rodava o Dependency-Check sempre e passava verde mesmo sem
+  comparar nada. O desenho final é o oposto: sem credencial o check **não roda**
+  e diz por quê no resumo da execução; com credencial ele roda e reprova em
+  CVSS ≥ 8.
+- **A regra de chave genérica não distingue um exemplo de uma credencial.**
+  Os cinco falsos positivos eram UUIDs de `Idempotency-Key` impressos na
+  documentação; a exceção é escrita no contexto (`idempotency-key:` seguido de
+  UUID), e não como uma regra que libera qualquer UUID do repositório.
+- **A varredura de segredo é do diff.** O portão do pull request varre o diff
+  do PR (o que o PR toca); o histórico inteiro foi varrido à parte e não
+  tinha segredo nenhum. A dívida está registrada no `BACKLOG.md`.
+
+#### Arquivos Tocados:
+- `.gitleaks.toml` (novo)
+- `.github/dependabot.yml` (novo)
+- `dependency-check.properties` (novo)
+- `.github/workflows/ci.yml`
 - `docs/quality/GATES.md`
 - `SDD/specs/PLAN.md`
 - `SDD/specs/ROADMAP.md`

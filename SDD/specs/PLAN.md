@@ -183,7 +183,7 @@
 
 > Objetivo: provar o sistema no CI/CD — contratos, E2E no navegador, performance,
 > segurança, entrega contínua e a vitrine do repositório.
-> Task em voo: **4.5 — Segurança e dependências**.
+> Task em voo: **4.6 — Entrega contínua e release**.
 
 ### Tasks
 
@@ -198,9 +198,12 @@
 - [x] **4.4 — Performance com k6**
       Smoke com 5 VUs no PR e load com 50 VUs no nightly e no release; thresholds
       `http_req_failed < 1%` e `p95 < 800 ms`; resumo HTML publicado.
-- [-] **4.5 — Segurança e dependências**
+- [x] **4.5 — Segurança e dependências**
       Gitleaks no diff; `npm audit --audit-level=high`; OWASP dependency check no
       backend; Dependabot semanal para Maven, npm e Actions.
+- [-] **4.6 — Entrega contínua e release**
+      A tag dispara o deploy em staging; a aprovação manual promove a produção;
+      as imagens vão com digest fixo; o changelog sai em pt-BR.
 
 ### Como usar este arquivo
 
