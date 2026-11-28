@@ -2282,3 +2282,56 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    senteem (p95 de 238 ms), mas a confirmação atrasa. A dívida está registrada
    no `BACKLOG.md`, junto com a sequência de protocolo sem teto da Central
    simulada.
+
+## Sessão #61 — Task 4.5 (Segurança e dependências)
+
+- **Data:** 2026-11-28
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Branch:** `feat/045-quality-security-dependencies`
+- **PR:** a abrir para `develop`
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** bloquear segredo e vulnerabilidade conhecida.
+
+### Atividades Realizadas:
+1. **O estado do portão:** o job `security` rodava `npm audit` e a varredura de
+   filesystem do Trivy — não havia Gitleaks, não havia Dependabot e não havia
+   OWASP Dependency-Check, embora a task pedisse os três.
+2. **O Gitleaks no diff:** o job agora instala a versão fixada (v8.28.0) e
+   varre o diff do pull request (`gitleaks git --log-opts="$base..HEAD"`), com o
+   checkout em profundidade 0 — sem o histórico o diff não existe. A
+   configuração (`.gitleaks.toml`) estende as regras padrão e documenta as
+   exceções do repositório: o segredo HMAC falso dos testes e os UUIDs de
+   `Idempotency-Key` que a documentação imprime como exemplo (a regra de chave
+   genérica sinalizou cinco falsos positivos — todos exemplos de idempotency
+   key). A varredura completa do histórico (129 commits) não achou segredo
+   nenhum.
+3. **O Dependabot:** `.github/dependabot.yml` com varredura semanal de Maven,
+   npm e GitHub Actions, os PRs contra `develop` (a branch de trabalho do
+   projeto), o limite de cinco PRs por ecossistema e o prefixo `build(deps)` no
+   commit. Já existem dependências defasadas no frontend (React 19.2.9 →
+   19.3.1, `@types/react` 19.3.2 → 19.3.3), então o primeiro PR do Dependabot
+   aparece assim que a configuração entra no `develop`.
+4. **O OWASP Dependency-Check — a descoberta cara:** o tool não roda sem uma
+   fonte de vulnerabilidades. Sem a base de dados da NVD ele falha com
+   `NoDataException: Autoupdate is disabled and the database does not exist` e,
+   com a base vazia, com `No documents exist` (o `Engine` exige que a base do
+   NVD tenha linhas antes de analisar). E a base não cabe: a cópia local do
+   histórico da NVD passou de 400 MB com 2% dos CVEs — o build completo passa de
+   20 GB, e o runner do GitHub tem menos de 15 GB livres.
+5. **O OSS Index mudou:** desde setembro de 2025 a API exige autenticação
+   (`401` com `Authorization header is missing` nas duas URLs — a antiga e a
+   nova, `api.guide.sonatype.com`). O token é um segredo que o repositório
+   ainda não tem.
+6. **A decisão:** o passo do Dependency-Check roda quando há credencial
+   (`NVD_API_KEY` ou `OSSINDEX_TOKEN`) e, sem ela, **não roda** — registra o
+   motivo no resumo da execução e deixa o **Trivy** como portão de CVE do Java.
+   Um check sem fonte é um verde sem lâmpada atrás dele. A política do que a
+   comparação significa (quais analizadores entram) ficou no
+   `dependency-check.properties`, e o workflow só diz qual check roda.
+7. **A base cacheada:** o diretório de dados do Dependency-Check entra no cache
+   do GitHub Actions entre as execuções — sem isso, cada run pagaria a base
+   inteira de novo.
+8. **A dívida registrada** no `BACKLOG.md`: as quatro contas acima (a
+   credencial que falta, o OSS Index com autenticação, a base que não cabe no
+   runner e a varredura de segredo que é do diff, não do histórico inteiro).
