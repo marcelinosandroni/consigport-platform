@@ -57,9 +57,10 @@ Central, uma assinatura que ele não reproduz vira `401` e a operação cai.
 
 ## O que falta para a produção "de verdade"
 
-1. Deletar o serviço órfão `consigport-backend-2mdv` (primeira tentativa de
-   nome, antes de `consigport-api`) no dashboard — ele reconstruía a cada
-   push e falhava. Sem CLI de delete de serviço: a ação é do dashboard.
-2. Cartão de pagamento + planos starter (≈ US$ 21/mês): fim do spin-down,
+1. Cartão de pagamento + planos starter (≈ US$ 21/mês): fim do spin-down,
    mock recebendo rede privada, banco sem expiração.
-3. Depois do upgrade: `CENTRAL_BASE_URL` de volta ao hostname privado.
+2. Depois do upgrade: `CENTRAL_BASE_URL` de volta ao hostname privado.
+
+(O serviço órfão da primeira tentativa de nome, `consigport-backend-2mdv`,
+já foi excluído via `DELETE /v1/services/<id>` — o workspace tem hoje
+exatamente os três recursos acima.)
