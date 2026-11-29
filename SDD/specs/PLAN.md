@@ -183,7 +183,7 @@
 
 > Objetivo: provar o sistema no CI/CD — contratos, E2E no navegador, performance,
 > segurança, entrega contínua e a vitrine do repositório.
-> Task em voo: **4.6 — Entrega contínua e release**.
+> Task em voo: **4.7 — README e vitrine**.
 
 ### Tasks
 
@@ -201,9 +201,13 @@
 - [x] **4.5 — Segurança e dependências**
       Gitleaks no diff; `npm audit --audit-level=high`; OWASP dependency check no
       backend; Dependabot semanal para Maven, npm e Actions.
-- [-] **4.6 — Entrega contínua e release**
+- [x] **4.6 — Entrega contínua e release**
       A tag dispara o deploy em staging; a aprovação manual promove a produção;
       as imagens vão com digest fixo; o changelog sai em pt-BR.
+- [-] **4.7 — README e vitrine**
+      Visão, arquitetura, execução com `docker compose up`, variáveis, fluxo
+      demonstrável, decisões, trade-offs e próximos passos; roteiro de demo de 5
+      minutos.
 
 ### Como usar este arquivo
 

@@ -1,8 +1,14 @@
-# Staging stack: the images published to GHCR by release.yml, pinned by tag.
+# Staging stack: the images published to GHCR by release.yml.
 #
-# The tag is the only contract between a release and this environment: what was
+# The tag is the contract between a release and this environment: what was
 # published under vX.Y.Z is what staging runs. The local compose.yaml keeps the
 # development flow untouched (PostgreSQL only, images built from source).
+#
+# The image reference can be given in two forms: by tag (`IMAGE_TAG`, the local
+# and manual flow) or by digest (`IMAGE_BACKEND`, `IMAGE_CENTRAL_CONVENIOS_MOCK`
+# and `IMAGE_FRONTEND`, the form the deploys use — the digest is what the
+# environment actually runs, and a tag that moves would change the stack under
+# the feet of the deployment).
 
 services:
   postgres:
@@ -24,7 +30,7 @@ services:
       start_period: 10s
 
   backend:
-    image: ${IMAGE_REPOSITORY:-ghcr.io/marcelinosandroni/consigport-platform}/backend:${IMAGE_TAG:-latest}
+    image: ${IMAGE_BACKEND:-ghcr.io/marcelinosandroni/consigport-platform/backend:${IMAGE_TAG:-latest}}
     restart: unless-stopped
     environment:
       SERVER_PORT: 8080
@@ -48,7 +54,7 @@ services:
       start_period: 40s
 
   central-convenios-mock:
-    image: ${IMAGE_REPOSITORY:-ghcr.io/marcelinosandroni/consigport-platform}/central-convenios-mock:${IMAGE_TAG:-latest}
+    image: ${IMAGE_CENTRAL_CONVENIOS_MOCK:-ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock:${IMAGE_TAG:-latest}}
     restart: unless-stopped
     environment:
       SERVER_PORT: 8081
@@ -68,7 +74,7 @@ services:
       start_period: 40s
 
   frontend:
-    image: ${IMAGE_REPOSITORY:-ghcr.io/marcelinosandroni/consigport-platform}/frontend:${IMAGE_TAG:-latest}
+    image: ${IMAGE_FRONTEND:-ghcr.io/marcelinosandroni/consigport-platform/frontend:${IMAGE_TAG:-latest}}
     restart: unless-stopped
     # The API base URL is baked into the bundle at build time (Vite), so it is
     # not an environment variable of the container yet; the typed OpenAPI

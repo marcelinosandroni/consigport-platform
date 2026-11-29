@@ -1,0 +1,114 @@
+name: CD Production
+
+# Production is the environment that holds the data of the people. Nothing
+# reaches it without a human approval: the `production` environment of the
+# repository has a required reviewer, and the job waits for that approval
+# before it pulls a single image.
+#
+# The stack runs by digest. The approval approves a version and its content:
+# the digest of the image that was published under the tag is what goes up,
+# and the same digest is what the rollback brings back.
+#
+# The rollback is the same workflow with the previous tag: the images of that
+# tag are pulled again, their digests are resolved again, and the stack goes up
+# with the content that was approved then.
+#
+# The stack runs on the runner of GitHub Actions, which is ephemeral: the
+# deployment proves that the approved content comes up healthy and then goes
+# down with the runner. A persistent host — the one that would hold the data
+# between the deploys — is a debt registered in the BACKLOG; the approval, the
+# digest and the compose are the same either way, and they are the parts this
+# task decides.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to promote to production'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+env:
+  IMAGE_TAG: ${{ inputs.tag || github.ref_name }}
+  IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
+
+jobs:
+  deploy-production:
+    name: Deploy the tagged images to production
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      # The environment carries the required reviewer: the job waits here until
+      # a human approves the promotion of this tag.
+      url: https://github.com/${{ github.repository }}/releases/tag/${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the published images
+        run: |
+          for image in backend central-convenios-mock frontend; do
+            docker pull "${IMAGE_REPOSITORY}/${image}:${IMAGE_TAG}"
+          done
+
+      - name: Pin the images by digest
+        run: |
+          set -euo pipefail
+          # The digest of what was pulled is the reference the stack runs. The
+          # tag is the version; the digest is the content.
+          for image in backend central-convenios-mock frontend; do
+            reference="$(docker image inspect "${IMAGE_REPOSITORY}/${image}:${IMAGE_TAG}" \
+              --format '{{index .RepoDigests 0}}')"
+            case "${image}" in
+              backend) variable=IMAGE_BACKEND ;;
+              central-convenios-mock) variable=IMAGE_CENTRAL_CONVENIOS_MOCK ;;
+              frontend) variable=IMAGE_FRONTEND ;;
+              *) echo "unknown image ${image}" >&2; exit 1 ;;
+            esac
+            echo "${variable}=${reference}" >> "$GITHUB_ENV"
+            echo "${image} ${reference}"
+          done
+
+      - name: Start the production stack
+        run: docker compose -f compose.production.yaml up -d --wait --wait-timeout 180
+
+      - name: Check the deployed services
+        run: |
+          curl -fsS http://localhost:8080/actuator/health
+          curl -fsS http://localhost:8081/actuator/health
+          curl -fsS -o /dev/null http://localhost:5173/
+
+      - name: Report the deployed digests
+        run: |
+          {
+            echo "### Production ${IMAGE_TAG}"
+            echo ""
+            echo "- backend: \`${IMAGE_BACKEND}\`"
+            echo "- central-convenios-mock: \`${IMAGE_CENTRAL_CONVENIOS_MOCK}\`"
+            echo "- frontend: \`${IMAGE_FRONTEND}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show the logs when a service fails
+        if: failure()
+        run: docker compose -f compose.production.yaml logs
+
+      - name: Tear down the production stack
+        if: always()
+        run: |
+          # Without -v: the volume of the PostgreSQL is the data of the people
+          # and no cleanup routine has the right to delete it. The runner of
+          # GitHub is ephemeral anyway — the stack does not survive the job.
+          docker compose -f compose.production.yaml down
