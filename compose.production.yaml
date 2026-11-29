@@ -1,0 +1,98 @@
+# Production stack: the images published to GHCR by release.yml, pinned by
+# digest.
+#
+# The production stack never follows a tag: it runs the digest that the
+# approval approved. A tag that moves — a republication, a rebuild — cannot
+# change what is running in production without a new approval.
+#
+# The Central simulada stands in for the external Central: `CENTRAL_BASE_URL`
+# is where the backend looks for the Central, and pointing it at the real
+# Central is what removes the mock from this file.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-consigport}
+      POSTGRES_USER: ${POSTGRES_USER:-consigport}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in production}
+    volumes:
+      - production-postgres-data:/var/lib/postgresql/data
+    networks:
+      - production-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-consigport} -d ${POSTGRES_DB:-consigport}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    image: ${IMAGE_BACKEND:?IMAGE_BACKEND is required in production}
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8080
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-consigport}
+      POSTGRES_USER: ${POSTGRES_USER:-consigport}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in production}
+      HMAC_SECRET: ${HMAC_SECRET:?HMAC_SECRET is required in production}
+      CENTRAL_BASE_URL: ${CENTRAL_BASE_URL:-http://central-convenios-mock:8081}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    networks:
+      - production-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  central-convenios-mock:
+    image: ${IMAGE_CENTRAL_CONVENIOS_MOCK:?IMAGE_CENTRAL_CONVENIOS_MOCK is required in production}
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 8081
+      MOCK_CONFIRMATION_DELAY_MS: ${MOCK_CONFIRMATION_DELAY_MS:-4000}
+      MOCK_TIMEOUT_DELAY_MS: ${MOCK_TIMEOUT_DELAY_MS:-6000}
+      MOCK_HMAC_SECRET: ${MOCK_HMAC_SECRET:?MOCK_HMAC_SECRET is required in production}
+      MOCK_HMAC_TOLERANCE_SECONDS: ${MOCK_HMAC_TOLERANCE_SECONDS:-300}
+    ports:
+      - "${MOCK_PORT:-8081}:8081"
+    networks:
+      - production-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  frontend:
+    image: ${IMAGE_FRONTEND:?IMAGE_FRONTEND is required in production}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    networks:
+      - production-net
+    healthcheck:
+      # 127.0.0.1, not localhost: the server binds IPv4 only and busybox
+      # resolves localhost to ::1 first.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5173/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  production-postgres-data:
+    name: consigport-production-postgres-data
+
+networks:
+  production-net:
+    name: consigport-production-net
+    driver: bridge

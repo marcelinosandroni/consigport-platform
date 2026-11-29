@@ -80,6 +80,7 @@ jobs:
             dockerfile: frontend/Dockerfile
     env:
       IMAGE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+      IMAGE_NAME: ${{ matrix.image }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -120,6 +121,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Build and push the image
+        id: build
         uses: docker/build-push-action@v7.4.0
         with:
           context: .
@@ -128,6 +130,17 @@ jobs:
           tags: ${{ steps.tags.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Report the published digest
+        run: |
+          # The digest is the content of the image. The deploys run by digest,
+          # and this is the digest the release published.
+          {
+            echo "### ${IMAGE_NAME}"
+            echo ""
+            echo "- digest: \`${{ steps.build.outputs.digest }}\`"
+            echo "- tags: \`${{ steps.tags.outputs.tags }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   k6-load:
     name: Performance — load of the release

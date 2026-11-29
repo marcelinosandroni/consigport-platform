@@ -2335,3 +2335,53 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 8. **A dívida registrada** no `BACKLOG.md`: as quatro contas acima (a
    credencial que falta, o OSS Index com autenticação, a base que não cabe no
    runner e a varredura de segredo que é do diff, não do histórico inteiro).
+
+## Sessão #62 — Task 4.6 (Entrega contínua e release)
+
+- **Data:** 2026-11-28
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Branch:** `feat/046-quality-cd-release`
+- **PR:** a abrir para `develop`
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** promover imagens até produção com tag e changelog.
+
+### Atividades Realizadas:
+1. **O estado do portão:** a tag disparava a publicação das imagens e o deploy de
+   staging — **por tag**, sem digest — e a produção não existia: não havia
+   workflow de produção, não havia compose de produção, não havia ambiente com
+   aprovação, e o changelog saía em inglês com os cabeçalhos padrão do
+   release-please (`Features`, `Bug Fixes`, `Misc. Chores`).
+2. **A tag não é o suficiente: o digest é o que roda.** Os dois deploys agora
+   baixam as imagens publicadas, resolvem o digest de cada uma
+   (`docker image inspect --format '{{index .RepoDigests 0}}'`) e sobem o stack
+   com essa referência. Uma tag que se move depois — uma republicação, um
+   rebuild — não muda a stack que está no ar. O resumo do run publica os
+   digests: é o que permite auditar o que estava no ar.
+3. **A produção passa por um humano.** O ambiente `production` foi criado no
+   repositório com revisor obrigatório (`marcelinosandroni`),
+   **sem bypass de administrador** e com política de branch (`main` e as tags
+   `v*`). A aprovação é configuração do ambiente, não do workflow — é o que
+   garante que ninguém promove sem um humano, inclusive por
+   `workflow_dispatch`.
+4. **A produção não aceita tag nem segredo default.** O `compose.production.yaml`
+   exige as três referências por digest e os três segredos: sem eles o
+   `docker compose config` **falha** com `required variable ... is missing`, e
+   o job `compose` do CI valida esse arquivo toda vez que o PR roda.
+5. **O `down -v` em produção apagaria o dado das pessoas.** A primeira versão do
+   teardown copiou o do staging. O volume do PostgreSQL é o dado de quem usa o
+   sistema: o teardown da produção é `down` **sem** `-v`.
+6. **O changelog em pt-BR:** o `release-please-config.json` ganhou as seções
+   (`Funcionalidades`, `Correções`, `Integração contínua`, …) e o cabeçalho e o
+   rodapé do PR de release. O texto de cada entrada vem do commit — em inglês,
+   por decisão do ADR-0004 — e é reescrito em pt-BR no PR de release: o passo
+   manual que transforma changelog gerado em changelog publicado.
+7. **O dry-run do release-please rodou com exit 0 e propôs zero commits** — não
+   por defeito, mas porque o release-please busca a configuração e os commits
+   na branch de destino (`Fetching release-please-config.json from branch main`)
+   e a Fase 4 ainda está em `develop`. A primeira release com a configuração
+   nova é a `v1.0.0`, e ela nasce na promoção da fase.
+8. **A dívida registrada** no `BACKLOG.md`: o deploy de produção roda no runner
+   efêmero do GitHub (o host persistente ainda não existe), o texto de cada
+   entrada do changelog nasce em inglês (reescrita manual), e a Central simulada
+   ainda está na stack de produção.

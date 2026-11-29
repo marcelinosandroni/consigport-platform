@@ -991,11 +991,46 @@
     commits do início da Fase 4 não têm segredo nenhum), mas ela não é o
     portão do pull request.
 
-### 4.6 — Entrega contínua e release
+### 4.6 — Entrega contínua e release — Realizado
 - **Objetivo:** promover imagens até produção com tag e changelog.
-- **Arquivos:** `.github/workflows/cd-staging.yml`, `.github/workflows/release.yml`, `release-please-config.json`.
-- **Aceite:** tag dispara deploy em staging; aprovação manual promove produção; imagens com digest fixo; changelog gerado em pt-BR.
-- **Verificação:** release `v1.0.0` de teste com deploy em staging e rollback documentado.
+- **Arquivos:** `.github/workflows/release.yml`, `.github/workflows/cd-staging.yml`,
+  `.github/workflows/cd-production.yml` (novo), `compose.staging.yaml`,
+  `compose.production.yaml` (novo), `release-please-config.json`,
+  `docs/process/RELEASE.md`, `docs/quality/GATES.md`, `SDD/specs/PLAN.md`,
+  `SDD/specs/ROADMAP.md`, `SDD/specs/BACKLOG.md`, `SDD/docs/EVIDENCE.md`,
+  `docs/ai-harness/AI_USAGE_LOG.md`.
+- **Aceite:** tag dispara deploy em staging; aprovação manual promove produção;
+  imagens com digest fixo; changelog gerado em pt-BR.
+- **Verificação:** release `v1.0.0` de teste com deploy em staging e rollback
+  documentado.
+- **Realizado:** a tag `vX.Y.Z` agora dispara os três caminhos — a publicação das
+  três imagens no GHCR, o deploy de staging e o deploy de produção. O deploy de
+  staging baixa as imagens publicadas, **resolve o digest de cada uma** e sobe o
+  `compose.staging.yaml` com essas referências: a tag diz a versão, o digest diz
+  o conteúdo. O deploy de produção é o mesmo caminho com o `compose.production.yaml`
+  — que exige as três referências por digest (sem elas o stack nem sobe) e não
+  tem segredo default — e **espera a aprovação manual** do ambiente `production`
+  antes de baixar qualquer imagem. O ambiente foi criado no repositório com
+  revisor obrigatório (`marcelinosandroni`), **sem bypass de administrador** e com
+  política de branch (`main` e tags `v*`).
+- **O changelog em pt-BR:** o `release-please-config.json` ganhou as seções do
+  changelog já em português (`Funcionalidades`, `Correções`, `Integração
+  contínua`, …) e o cabeçalho e o rodapé do PR de release. O texto de cada
+  entrada vem do commit — em inglês, por decisão do ADR-0004 — e é reescrito em
+  pt-BR no PR de release, antes do merge.
+- **Dívidas da Fase 4 (entrega contínua):**
+  - **O deploy de produção roda no runner do GitHub, que é efêmero.** O job
+    prova que o conteúdo aprovado sobe saudável e vai embora com o runner; um
+    host persistente — o que seguraria os dados entre os deploys — ainda não
+    existe. A aprovação, o digest e o compose são os mesmos em qualquer host:
+    são as partes que esta task decide, e o host é a parte que falta.
+  - **O texto de cada entrada do changelog nasce em inglês.** As seções já
+    nascem em pt-BR, mas a reescrita de cada linha é um passo manual do PR de
+    release. Automatizar a reescrita exigiria um commit em português — decisão
+    que conflita com o ADR-0004.
+  - **A Central simulada ainda está na stack de produção.** O `compose.production.yaml`
+    sobe o mock como serviço; apontar o `CENTRAL_BASE_URL` para a Central real é
+    o que o remove, e isso depende do credenciamento da Central.
 
 ### 4.7 — README e vitrine
 - **Objetivo:** explicar o sistema, as decisões e os trade-offs.

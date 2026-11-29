@@ -8,7 +8,21 @@
       "include-component-in-tag": false,
       "include-v-in-tag": true,
       "bump-minor-pre-major": true,
-      "bump-patch-for-minor-pre-major": false
+      "bump-patch-for-minor-pre-major": false,
+      "changelog-sections": [
+        { "type": "feat", "section": "Funcionalidades" },
+        { "type": "fix", "section": "Correções" },
+        { "type": "perf", "section": "Desempenho" },
+        { "type": "refactor", "section": "Refatoração" },
+        { "type": "test", "section": "Testes" },
+        { "type": "ci", "section": "Integração contínua" },
+        { "type": "build", "section": "Build" },
+        { "type": "docs", "section": "Documentação" },
+        { "type": "style", "section": "Estilo" },
+        { "type": "chore", "section": "Diversos" }
+      ],
+      "pull-request-header": "Esta é a release do ConsigPort. O changelog abaixo reúne o que mudou desde a versão anterior; a tag e as imagens saem quando este PR for mergeado.",
+      "pull-request-footer": "O changelog é reescrito em pt-BR antes do merge, e o texto de cada entrada vem do commit correspondente."
     }
   },
   "include-component-in-tag": false,

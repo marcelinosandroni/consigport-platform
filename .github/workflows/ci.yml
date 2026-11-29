@@ -324,6 +324,16 @@ jobs:
       - name: Validate the staging compose file
         run: docker compose -f compose.staging.yaml config -q
 
+      - name: Validate the production compose file
+        env:
+          IMAGE_BACKEND: ghcr.io/marcelinosandroni/consigport-platform/backend@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          IMAGE_CENTRAL_CONVENIOS_MOCK: ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          IMAGE_FRONTEND: ghcr.io/marcelinosandroni/consigport-platform/frontend@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          POSTGRES_PASSWORD: compose-validation-only
+          HMAC_SECRET: compose-validation-only
+          MOCK_HMAC_SECRET: compose-validation-only
+        run: docker compose -f compose.production.yaml config -q
+
   smoke:
     name: Stack Smoke — backend and mock against PostgreSQL 16
     runs-on: ubuntu-latest

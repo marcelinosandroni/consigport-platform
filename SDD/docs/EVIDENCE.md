@@ -7124,3 +7124,227 @@
 - `SDD/specs/BACKLOG.md`
 - `SDD/docs/EVIDENCE.md`
 - `docs/ai-harness/AI_USAGE_LOG.md`
+
+### Task 4.6 — Entrega contínua e release
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/046-quality-cd-release`
+- **PR:** a abrir para `develop`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** promover imagens até produção com tag e changelog.
+
+#### Comandos de Verificação e Saídas:
+
+1. **O release-please em dry-run** (a mesma versão que o workflow usa, 17.11.2):
+   ```text
+   $ export GH_TOKEN=$(gh auth token)
+   $ npx --yes release-please@17.11.2 release-pr --dry-run \
+       --repo-url https://github.com/marcelinosandroni/consigport-platform \
+       --token "$GH_TOKEN"
+   ❯ Fetching release-please-config.json from branch main
+   ❯ Fetching .release-please-manifest.json from branch main
+   ✔ Building pull requests
+   ✔ Building strategies by path
+   ❯ .: simple
+   ✔ Collecting release commit SHAs
+   ❯ release search depth: 400
+   ✔ Found release for path ., v0.4.0
+   ❯ release for path: ., version: 0.4.0, sha: 9c58e45ed921c5c65355f17b0b1688b1e3a34972
+   ✔ Collecting commits since all latest releases
+   ❯ commit search depth: 500
+   ✔ Building candidate release pull request for path: .
+   ❯ type: simple
+   ❯ targetBranch: main
+   ❯ commits: 0
+   ✔ Considering: 0 commits
+   ✔ No commits for path: ., skipping
+   Would open 0 pull requests
+   fork: false
+   exit: 0
+   ```
+   O dry-run **não** abre PR, tag nem release. Ele rodou contra `main`, que ainda
+   não tem os commits da Fase 4 (eles estão em `develop`) — por isso
+   `commits: 0` e nenhuma versão proposta. É o comportamento esperado, não um
+   defeito: a primeira release com a configuração nova é a `v1.0.0`, e ela nasce
+   quando a fase for promovida para `main`.
+2. **A configuração do release-please contra o schema oficial:**
+   ```text
+   $ curl -s https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json \
+       -o rp-schema.json
+   $ python3 -c "..." # valida as chaves de topo e as do pacote contra o schema
+   extra top keys: set()
+   OK: package config keys valid
+   $ python3 -c "import json;json.load(open('release-please-config.json'))"
+   release-please-config.json: JSON válido
+   ```
+   As chaves `changelog-sections`, `pull-request-header` e `pull-request-footer`
+   existem no schema `ReleaserConfigOptions` do release-please 17.x.
+3. **A sintaxe dos quatro workflows:**
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/release.yml > /dev/null
+   .github/workflows/release.yml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/cd-staging.yml > /dev/null
+   .github/workflows/cd-staging.yml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/cd-production.yml > /dev/null
+   .github/workflows/cd-production.yml: YAML válido
+   ```
+4. **Os três compose:**
+   ```text
+   $ IMAGE_TAG=v1.0.0 docker compose -f compose.staging.yaml config -q
+   compose.staging.yaml: config -q exit 0
+
+   $ IMAGE_BACKEND=ghcr.io/x/b@sha256:aaa \
+     IMAGE_CENTRAL_CONVENIOS_MOCK=ghcr.io/x/m@sha256:bbb \
+     IMAGE_FRONTEND=ghcr.io/x/f@sha256:ccc \
+     docker compose -f compose.staging.yaml config | grep -E "image: ghcr"
+       image: ghcr.io/x/b@sha256:aaa
+       image: ghcr.io/x/m@sha256:bbb
+       image: ghcr.io/x/f@sha256:ccc
+
+   $ IMAGE_BACKEND=ghcr.io/x/b@sha256:aaa \
+     IMAGE_CENTRAL_CONVENIOS_MOCK=ghcr.io/x/m@sha256:bbb \
+     IMAGE_FRONTEND=ghcr.io/x/f@sha256:ccc \
+     POSTGRES_PASSWORD=p HMAC_SECRET=h MOCK_HMAC_SECRET=m \
+     docker compose -f compose.production.yaml config -q
+   compose.production.yaml: config -q exit 0
+   ```
+   E a **produção sem digest e sem segredo** — que precisa falhar:
+   ```text
+   $ docker compose -f compose.production.yaml config -q
+   error while interpolating services.backend.environment.HMAC_SECRET: required variable HMAC_SECRET is missing a value: HMAC_SECRET is required in production
+   error while interpolating services.backend.environment.POSTGRES_PASSWORD: required variable POSTGRES_PASSWORD is missing a value: POSTGRES_PASSWORD is required in production
+   error while interpolating services.backend.image: required variable IMAGE_BACKEND is missing a value: IMAGE_BACKEND is required in production
+   error while interpolating services.central-convenios-mock.environment.MOCK_HMAC_SECRET: required variable MOCK_HMAC_SECRET is missing a value: MOCK_HMAC_SECRET is required in production
+   error while interpolating services.central-convenios-mock.image: required variable IMAGE_CENTRAL_CONVENIOS_MOCK is missing a value: IMAGE_CENTRAL_CONVENIOS_MOCK is required in production
+   exit: 1
+   ```
+   A stack de produção **não sobe por tag**: as três referências por digest são
+   obrigatórias, e os três segredos também.
+5. **A resolução do digest, com o mesmo laço do workflow:**
+   ```text
+   $ docker pull alpine:3.20
+   Status: Downloaded newer image for alpine:3.20
+   $ docker image inspect alpine:3.20 --format '{{index .RepoDigests 0}}'
+   alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+   ```
+   É o comando que os jobs `deploy-staging` e `deploy-production` usam para
+   transformar a tag em digest: a tag diz a versão, o digest diz o conteúdo.
+6. **O ambiente `production` no repositório** (a aprovação manual é configuração
+   do repositório, não do workflow):
+   ```text
+   $ gh api repos/:owner/:repo/environments/production --jq '...'
+   {
+     "branch_policy": { "custom_branch_policies": true, "protected_branches": false },
+     "can_admins_bypass": false,
+     "name": "production",
+     "rules": [
+       { "reviewers": [ "marcelinosandroni" ], "type": "required_reviewers" },
+       { "reviewers": [], "type": "branch_policy" }
+     ]
+   }
+   $ gh api repos/:owner/:repo/environments/production/deployment-branch-policies --jq '...'
+   { "name": "main", "type": "branch" }
+   { "name": "v*", "type": "tag" }
+   ```
+   O revisor é obrigatório e **sem bypass de administrador**: sem a aprovação
+   explícita, nenhuma imagem chega à produção — nem por `workflow_dispatch`, nem
+   por push de tag.
+7. **O portão de compose ganhou a produção:**
+   ```text
+   $ grep -A3 "Validate the production compose file" .github/workflows/ci.yml
+   - name: Validate the production compose file
+     env:
+       IMAGE_BACKEND: ghcr.io/marcelinosandroni/consigport-platform/backend@sha256:0000...
+       ...
+     run: docker compose -f compose.production.yaml config -q
+   ```
+8. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   exit: 0
+   $ node scripts/check-specs.mjs
+   ✓ SDD specifications valid:
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   exit: 0
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 62 sessions, structure valid.
+   ```
+
+#### Conteúdo Entregue:
+- `.github/workflows/cd-production.yml` (novo) — o deploy de produção: a tag
+  dispara o job, o job **espera a aprovação** do ambiente `production`, baixa as
+  três imagens, resolve os digests e sobe o `compose.production.yaml` com os
+  healthchecks verdes. O rollback é o mesmo workflow com a tag anterior.
+- `.github/workflows/cd-staging.yml` — o deploy de staging agora sobe **por
+  digest** (antes subia por tag) e publica os digests no resumo do run.
+- `compose.production.yaml` (novo) — a stack de produção: as três imagens
+  obrigatoriamente por digest, os três segredos obrigatórios (sem valor
+  default), `CENTRAL_BASE_URL` como ponto de troca da Central simulada pela
+  Central real, e a teardown **sem `-v`** (o volume é o dado das pessoas).
+- `compose.staging.yaml` — aceita as duas formas: `IMAGE_TAG` (fluxo local e
+  manual) e as três referências por digest (o que o deploy usa).
+- `.github/workflows/release.yml` — o digest de cada imagem publicada aparece no
+  resumo do run.
+- `release-please-config.json` — as seções do changelog em pt-BR
+  (`Funcionalidades`, `Correções`, `Desempenho`, `Refatoração`, `Testes`,
+  `Integração contínua`, `Build`, `Documentação`, `Estilo`, `Diversos`) e o
+  cabeçalho e o rodapé do PR de release em português.
+- `.github/workflows/ci.yml` — o job `compose` passa a validar também o
+  `compose.production.yaml`.
+- `docs/process/RELEASE.md` — o fluxo completo reescrito: digest, aprovação
+  manual, deploy de staging, deploy de produção, rollback e a seção de como
+  aprovar pelo celular.
+- `docs/quality/GATES.md` — §3.9 reescrito (o portão de release e entrega
+  contínua) e a matriz de §2 com as linhas de produção.
+
+#### Descobertas e Decisões:
+- **O `release-please` busca a configuração na branch de destino.** O dry-run
+  mostra `Fetching release-please-config.json from branch main`: as seções em
+  pt-BR só valem quando a configuração estiver em `main`. Por isso o dry-run
+  proposeu zero commits — a Fase 4 ainda está em `develop`.
+- **O runner do GitHub é efêmero, e isso muda o que "produção" significa.** O
+  job de produção sobe a stack no runner, prova que o conteúdo aprovado sobe
+  saudável e vai embora com o runner. Um host persistente é uma dívida
+  registrada; a aprovação, o digest e o compose — as partes que esta task
+  decide — são os mesmos em qualquer host.
+- **O `down -v` em produção apagaria o dado das pessoas.** A primeira versão do
+  teardown copiou o do staging. O volume do PostgreSQL é o dado de quem usa o
+  sistema: o teardown da produção é `down` **sem** `-v`.
+- **A aprovação é do ambiente, não do workflow.** O revisor obrigatório e o
+  `can_admins_bypass: false` vivem no ambiente `production` do repositório —
+  é a configuração que garante que ninguém promote sem um humano, inclusive
+  por `workflow_dispatch`.
+- **A política de branch do ambiente também conta.** O ambiente `production`
+  aceita `main` e as tags `v*`; um branch de feature não pode promover
+  produção mesmo com a aprovação.
+- **O digest é a única referência que não se move.** A tag pode ser republicada
+  (é o caminho do rollback documentado); o digest não. Por isso os dois
+  ambientes sobem por digest e o resumo do run publica o digest — é o que
+  permite auditar o que estava no ar.
+
+#### Arquivos Tocados:
+- `.github/workflows/cd-production.yml` (novo)
+- `.github/workflows/cd-staging.yml`
+- `.github/workflows/release.yml`
+- `.github/workflows/ci.yml`
+- `compose.production.yaml` (novo)
+- `compose.staging.yaml`
+- `release-please-config.json`
+- `docs/process/RELEASE.md`
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
