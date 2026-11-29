@@ -2385,3 +2385,59 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    efêmero do GitHub (o host persistente ainda não existe), o texto de cada
    entrada do changelog nasce em inglês (reescrita manual), e a Central simulada
    ainda está na stack de produção.
+
+---
+
+## Sessão #63 — Task 4.7 (README e vitrine)
+
+- **Data:** 2026-11-29
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/047-quality-readme-showcase`
+- **PR:** a abrir para `develop`
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** explicar o sistema, as decisões e os trade-offs, com um roteiro de
+  demo de 5 minutos — e provar que a stack sobe e roda de verdade.
+
+### Atividades Realizadas:
+1. **O estado encontrado:** a task 4.7 estava `[-]` com todo o trabalho **não
+   commitado** — README reescrito, roteiro de demo criado, `compose.yaml` com a
+   stack completa, `.env.example` alinhado ao código e a home sem as métricas
+   inventadas. Nenhum commit existia na branch além de `develop`.
+2. **A vitrine:** o `README.md` ganhou as seções que faltavam — execução com
+   `docker compose up`, as três stacks (local, staging e produção), todas as
+   variáveis de ambiente agrupadas por assunto, o fluxo demonstrável em cinco
+   passos, os trade-offs (doze decisões com o que se ganha e o que se paga) e os
+   próximos passos. O [docs/demo/ROTEIRO.md](../../docs/demo/ROTEIRO.md) é o
+   roteiro de 5 minutos: consentimento, agenda, solicitação, acompanhamento e
+   trilha, com o caminho da rejeição como opcional.
+3. **A prova de que a demo é verdade:** a stack subiu do zero (quatro serviços
+   healthy) e a jornada completa rodou contra ela — `201` no consentimento,
+   agenda com três parcelas `OPEN`, `202` com protocolo, replay idempotente com
+   `Idempotent-Replay: true`, `PENDING → COMPLETED` pelo worker e sete eventos na
+   trilha, com `accountUpdatedAt` preenchido. Frontend: lint, typecheck e 159
+   testes verdes.
+4. **Dois defeitos reais encontrados e corrigidos no caminho:**
+   - Os containers em execução tinham segred HMAC divergente (default antigo do
+     backend vs. default do mock): toda operação respondia `503
+     CENTRAL_UNAVAILABLE`. O `compose.yaml` unifica os defaults — o
+     `MOCK_HMAC_SECRET` deriva do `HMAC_SECRET` — e a recriação dos containers
+     provou a correção.
+   - A home exibia três métricas inventadas ("12 operações ativas", "94% de
+     confirmação", "1,8 s") — um painel que não lê o banco é uma mentira com
+     sinal de porcentagem. Substituídas por três garantias verificáveis
+     (consentimento, idempotência, trilha imutável) nos três idiomas.
+5. **Decisões do responsável:** o `StatCard` e seu teste permanecem no código
+   (a home não os usa mais); o `APP-STACK.md` §3 foi alinhado às variáveis reais
+   — a spec listava `POLLING_INTERVAL_MS` e `POLLING_BATCH_SIZE`, que não existem
+   mais no código, e omitia as famílias `CENTRAL_POLL_*`, `CENTRAL_RETRY_*`,
+   `CENTRAL_CIRCUIT_*`, `MOCK_HMAC_*`, `CORS_ALLOWED_ORIGINS` e `SERVER_PORT`.
+6. **Particularidade do ambiente local:** o Compose local (v5.8.0) exige buildx ≥
+   0.17.0 para `compose build` e a máquina tem 0.12.2; as imagens foram
+   construídas com o builder clássico. Os runners do GitHub têm buildx atual —
+   o CI não é afetado.
+7. **Fechamento da Fase 4:** com a 4.7 `[x]`, as sete tasks da fase estão feitas.
+   A fase foi arquivada em
+   [SDD/specs/history/phases/phase-4-finished.md](../../SDD/specs/history/phases/phase-4-finished.md)
+   e o `PLAN.md` foi limpo. A tag `v1.0.0` nasce com o release-please, na
+   promoção `develop → staging → main`.

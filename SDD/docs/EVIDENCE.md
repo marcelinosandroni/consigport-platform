@@ -7348,3 +7348,124 @@
 - `SDD/specs/BACKLOG.md`
 - `SDD/docs/EVIDENCE.md`
 - `docs/ai-harness/AI_USAGE_LOG.md`
+
+---
+
+## Fase 4 — Qualidade e vitrine
+
+### Task 4.7 — README e vitrine
+
+- **Data de Conclusão:** 2026-11-29
+- **Branch:** `feat/047-quality-readme-showcase`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — Step 5 Preview
+- **Objetivo:** explicar o sistema, as decisões e os trade-offs; roteiro de demo de 5 minutos.
+
+#### Comandos de Verificação e Saídas:
+
+1. **Stack completa do zero (a promessa do README e do roteiro):**
+   ```bash
+   docker compose config -q                                   # exit 0
+   docker compose up -d --build --wait --wait-timeout 300     # 4 serviços healthy
+   docker compose ps
+   ```
+   *Saída obtida:*
+   ```text
+   NAME                              STATUS
+   consigport-postgres               healthy
+   consigport-central-convenios-mock healthy
+   consigport-backend                healthy
+   consigport-frontend               healthy
+   ```
+   O `--build` local exigiu o builder clássico (`docker build -f frontend/Dockerfile`):
+   o Compose local (v5.8.0) pede buildx ≥ 0.17.0 e a máquina tem 0.12.2 — Details
+   abaixo, em Descobertas. A imagem construída (hash inalterado, todo o cache
+   válido) prova que os Dockerfiles constroem do working tree atual.
+
+2. **Jornada completa contra a stack real (BR-01 a BR-12):**
+   ```text
+   POST /api/v1/authorizations          -> 201 (authorizationId, pt-BR)
+   GET  /api/v1/beneficiaries/BEN-001/agenda
+                                        -> 200, 3 parcelas OPEN (BR-03)
+   POST /api/v1/portability-operations  -> 202, protocol PRT-20261129-0001, PENDING
+   POST (replay, mesma Idempotency-Key) -> 202, Idempotent-Replay: true (BR-07)
+   polling a cada 2 s (worker)          -> PENDING -> COMPLETED (BR-08/09/10)
+   GET  /portability-operations/{id}/events
+                                        -> 7 eventos na ordem:
+     #1 OPERATION_CREATED    -         -> CREATED
+     #2 OPERATION_SUBMITTED  CREATED   -> PENDING
+     #3 POLL_ATTEMPT         PENDING   -> PENDING
+     #4 POLL_ATTEMPT         PENDING   -> PENDING
+     #5 OPERATION_CONFIRMED  PENDING   -> CONFIRMED
+     #6 ACCOUNT_UPDATED      CONFIRMED -> COMPLETED
+     #7 OPERATION_COMPLETED  CONFIRMED -> COMPLETED
+   GET  /portability-operations/{id}    -> COMPLETED, accountUpdatedAt preenchido
+   GET  /swagger-ui.html (8080/8081)    -> 302 (redirect normal)
+   GET  /v3/api-docs                    -> 200
+   GET  http://localhost:5173/          -> 200
+   docker compose down -v               -> volume e rede removidos
+   ```
+
+3. **Frontend:**
+   ```bash
+   npm run --prefix frontend lint        # exit 0
+   npm run --prefix frontend typecheck   # exit 0
+   npm run --prefix frontend test:unit -- --run
+   ```
+   *Saída obtida:*
+   ```text
+   Test Files  29 passed (29)
+        Tests  159 passed (159)
+   ```
+
+4. **Portões de especificação e documentação:**
+   ```bash
+   node scripts/check-specs.mjs        # exit 0
+   node SDD/SKILLS/check-docs/check-docs.mjs .   # exit 0 (69 documentos)
+   node scripts/check-architecture.mjs # exit 0
+   node scripts/check-theme-tokens.mjs # exit 0
+   node scripts/check-ai-log.mjs       # exit 0 (63 sessões)
+   ```
+
+#### Descobertas e Decisões:
+- **A stack local estava com segredos divergentes desde antes desta task.** Os
+  containers em execução tinham sido criados com o `compose.yaml` anterior, onde
+  o default do backend (`consigport-secret-key-change-me-in-production`) diferia
+  do default do mock (`consigport-hmac-test-secret-2026`): a assinatura não era
+  reproduzível, o mock respondia `401 ASSINATURA_INVALIDA` e a API devolvia
+  `503 CENTRAL_UNAVAILABLE` em toda operação. O `compose.yaml` desta task corrige
+  exatamente isso — os dois defaults são iguais e o `MOCK_HMAC_SECRET` deriva do
+  `HMAC_SECRET` — e a recriação dos containers (`--force-recreate`) provou a
+  correção: a mesma chamada passou a responder `201`.
+- **O Compose local (v5.8.0) exige buildx ≥ 0.17.0 para `compose build`; a
+  máquina tem 0.12.2.** As imagens foram construídas com o builder clássico
+  (`docker build -f <modulo>/Dockerfile -t consigport-<modulo>:local .`), que
+  produz o mesmo artefato. Os runners do GitHub têm buildx atual — o CI não é
+  afetado. Fica registrado como particularidade do ambiente local.
+- **O mock re-canonicaliza o corpo antes de assinar.** O `HmacFilter` assina o
+  hash do JSON reordenado (chaves em ordem alfabética), não do corpo como veio:
+  o cliente manda o corpo já canônico, então os dois lados coincidem. O vetor de
+  `contracts/hmac-vector.json` já está na ordem canônica.
+- **A home exibia três métricas inventadas** ("12 operações ativas", "94% de
+  confirmação", "1,8 s") — um painel que não lê o banco é uma mentira com sinal
+  de porcentagem. Substituídas por três garantias verificáveis (consentimento,
+  idempotência, trilha imutável). **Decisão do responsável: o `StatCard` e seu
+  teste permanecem** no código, apesar de a home não os usar mais.
+- **O `APP-STACK.md` §3 listava variáveis que não existem mais**
+  (`POLLING_INTERVAL_MS`, `POLLING_BATCH_SIZE`) e omitia todas as variáveis
+  `CENTRAL_POLL_*`, `CENTRAL_RETRY_*`, `CENTRAL_CIRCUIT_*`, `MOCK_HMAC_*`,
+  `CORS_ALLOWED_ORIGINS` e `SERVER_PORT` que o código e o `.env.example` já
+  usavam. A tabela foi alinhada ao `.env.example` — a fonte declarada.
+
+#### Arquivos Tocados:
+- `README.md`
+- `docs/demo/ROTEIRO.md` (novo)
+- `compose.yaml`
+- `compose.staging.yaml`
+- `compose.production.yaml`
+- `.env.example`
+- `SDD/APP-STACK.md`
+- `frontend/src/app/pages/home.tsx`
+- `frontend/src/shared/i18n/pt-BR.json`, `en.json`, `es.json`
+- `SDD/specs/PLAN.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
