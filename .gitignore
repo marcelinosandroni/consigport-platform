@@ -36,6 +36,7 @@ node_modules/
 dist/
 dist-ssr/
 build/
+.vercel/
 .next/
 .vite/
 *.tsbuildinfo
