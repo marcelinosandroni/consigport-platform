@@ -79,7 +79,7 @@ services:
         value: "6000"
 
 databases:
-  # Render Postgres: o Flyway cria o schema no primeiro boot do backend.
+  # Render Postgres (PG 18): o Flyway cria o schema no primeiro boot do backend.
   - name: consigport-db
     databaseName: consigport
     region: ohio # mesma região dos serviços: alcançável pela rede privada
