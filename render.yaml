@@ -1,0 +1,89 @@
+# ConsigPort on Render — backend core + Central mock + PostgreSQL, um único Blueprint.
+# Referência: https://render.com/docs/blueprint-spec
+# Aplicar: Dashboard do Render → New Blueprint (repo consigport-platform, branch main),
+# ou via CLI: `render ea blueprints create` → `render ea blueprints plan` → `approve`.
+
+services:
+  # ── Backend core — Java 21 / Spring Boot (hexagonal + DDD + ACL) ───────────
+  - type: web
+    name: consigport-backend
+    runtime: docker
+    repo: https://github.com/marcelinosandroni/consigport-platform
+    branch: main # produção: cada push em main reconstrói e reconduz o serviço
+    region: ohio # costa leste dos EUA: a região do Render mais perto do Brasil
+    plan: free # provisório: a conta ainda não tem método de pagamento (starter
+    # exige cartão). Subir para starter depois de adicionar o pagamento — um
+    # spin-down de 15 min no free faz o primeiro acesso falhar.
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: . # o reactor parent fica na raiz do repo
+    healthCheckPath: /actuator/health
+    envVars:
+      # O Render injeta PORT=10000 por padrão; o Spring lê SERVER_PORT — o mesmo
+      # valor, então o port scanner e a aplicação concordam.
+      - key: SERVER_PORT
+        value: "10000"
+      # URL JDBC. O Render entrega postgresql://<usuário>:***@<host>:5432/<db>;
+      # cole a connection string INTERNA com o schema trocado para jdbc:postgresql://.
+      # O Blueprint não tem interpolação de string, por isso este valor é manual —
+      # preencha no Dashboard depois que o banco existir (mudar o env reconduz o
+      # serviço automaticamente).
+      - key: DATABASE_URL
+        sync: false
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: consigport-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: consigport-db
+          property: password
+      # Segredo aleatório de 256 bits gerado uma vez; o mock abaixo herda o mesmo.
+      - key: HMAC_SECRET
+        generateValue: true
+      # O mock da Central na rede privada do Render: o hostname é o nome do serviço.
+      - key: CENTRAL_BASE_URL
+        value: http://consigport-central-mock:10000
+      # Origens permitidas no CORS. Troque https://consigport.vercel.app pelo
+      # domínio real do Vercel depois do primeiro deploy do front.
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://consigport.vercel.app,http://localhost:5173
+
+  # ── Central mock — a Central externa, simulada em memória ──────────────────
+  - type: web
+    name: consigport-central-mock
+    runtime: docker
+    repo: https://github.com/marcelinosandroni/consigport-platform
+    branch: main
+    region: ohio # mesma região do backend: comunicação só pela rede privada
+    plan: free # provisório: idem backend — upgrade a starter com cartão cadastrado
+    dockerfilePath: ./central-convenios-mock/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SERVER_PORT
+        value: "10000"
+      # O mesmo segredo do HMAC_SECRET do backend — o mock recusa uma assinatura
+      # que não consegue reproduzir (500 no backend se divergirem).
+      - key: MOCK_HMAC_SECRET
+        fromService:
+          name: consigport-backend
+          type: web
+          envVarKey: HMAC_SECRET
+      - key: MOCK_HMAC_TOLERANCE_SECONDS
+        value: "300"
+      # Mesmos defaults do compose.production.yaml: 4 s de confirmação e
+      # 6 s de estouro de timeout do ciclo assíncrono (até elapsar: 204 + Retry-After).
+      - key: MOCK_CONFIRMATION_DELAY_MS
+        value: "4000"
+      - key: MOCK_TIMEOUT_DELAY_MS
+        value: "6000"
+
+databases:
+  # Render Postgres: o Flyway cria o schema no primeiro boot do backend.
+  - name: consigport-db
+    databaseName: consigport
+    region: ohio # mesma região dos serviços: alcançável pela rede privada
+    # Plano novo do Postgres (o 'starter' legado foi descontinuado para bancos
+    # novos). Depois de cadastrar o pagamento, trocar para basic-256mb ou maior.
+    plan: free # provisório: expira 30 dias após a criação — upgrade a preserva os dados
+    ipAllowList: [] # sem entradas = somente conexões pela rede privada
