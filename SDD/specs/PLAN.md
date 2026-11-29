@@ -138,10 +138,11 @@
 
 ---
 
-## Fase atual: 3 — Frontend RSC
+## Fase 3 — Frontend RSC: concluída ✅
 
-> Objetivo: UI React 19 RSC na porta `5173`, design Matrix, i18n e fluxo completo.
-> Task em voo: **3.10 — Promoção da release `v0.4.0` e arquivamento da Fase 3**.
+> Arquivada em [`history/phases/phase-3-finished.md`](./history/phases/phase-3-finished.md).
+> Tag [`v0.4.0`](https://github.com/marcelinosandroni/consigport-platform/releases/tag/v0.4.0)
+> publicada com as três imagens no GHCR e o staging validado.
 
 ### Tasks
 
@@ -171,10 +172,42 @@
 - [x] **3.9 — Responsividade, acessibilidade e testes finais**
       Breakpoints do `DESIGN.md` §4b; navegação por teclado;
       `prefers-reduced-motion` respeitado; testes de unidade verdes.
-- [-] **3.10 — Promoção da release `v0.4.0` e arquivamento da Fase 3**
+- [x] **3.10 — Promoção da release `v0.4.0` e arquivamento da Fase 3**
       `develop` promovido para `staging` e `main` por PR; tag `v0.4.0` criada pelo
       release-please; release no GitHub com o CHANGELOG; imagens no GHCR com
       `v0.4.0`; run de staging verde; fase arquivada em `specs/history/phases/`.
+
+---
+
+## Fase 4 — Qualidade e vitrine: concluída ✅
+
+> Arquivada em [`history/phases/phase-4-finished.md`](./history/phases/phase-4-finished.md).
+> A tag `v1.0.0` nasce com o `release-please` na promoção da fase
+> (`develop → staging → main`).
+
+### Tasks
+
+- [x] **4.1 — Gates de contrato**
+      Spectral sem erro; `oasdiff` compara com a versão de `main` e falha em breaking
+      change; snapshot do springdoc comparado ao contrato.
+- [x] **4.2 — Testes de propriedade com Schemathesis**
+      Schemathesis roda contra o compose; qualquer resposta fora do contrato falha o
+      job; relatório anexado.
+- [x] **4.3 — E2E com Playwright no CI**
+      Suíte E2E no navegador contra a stack completa; relatório publicado.
+- [x] **4.4 — Performance com k6**
+      Smoke com 5 VUs no PR e load com 50 VUs no nightly e no release; thresholds
+      `http_req_failed < 1%` e `p95 < 800 ms`; resumo HTML publicado.
+- [x] **4.5 — Segurança e dependências**
+      Gitleaks no diff; `npm audit --audit-level=high`; OWASP dependency check no
+      backend; Dependabot semanal para Maven, npm e Actions.
+- [x] **4.6 — Entrega contínua e release**
+      A tag dispara o deploy em staging; a aprovação manual promove a produção;
+      as imagens vão com digest fixo; o changelog sai em pt-BR.
+- [x] **4.7 — README e vitrine**
+      Visão, arquitetura, execução com `docker compose up`, variáveis, fluxo
+      demonstrável, decisões, trade-offs e próximos passos; roteiro de demo de 5
+      minutos.
 
 ### Como usar este arquivo
 

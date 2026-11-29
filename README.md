@@ -15,6 +15,8 @@ O **ConsigPort** assume o papel de credor cessionário de parcelas de convênios
 4. **Acompanhar o ciclo assíncrono** com protocolo retornado (`202 Accepted`), polling inteligente com backoff honrando `Retry-After: 2` e estados terminais (`COMPLETED` ou `REJECTED`).
 5. **Manter trilha de auditoria append-only imutável** via gatilhos no banco de dados e eventos de domínio.
 
+O sistema é **completo e demonstrável**: o contrato OpenAPI é a fonte da verdade, o backend tem o domínio isolado de infraestrutura, a interface fala com a API real, e o CI prova contrato, navegador, performance, segurança e entrega.
+
 ---
 
 ## 🏛️ Topologia de Execução do Monorepo
@@ -152,16 +154,214 @@ sequenceDiagram
 
 ---
 
-## 📋 Resumo das Decisões Arquiteturais (ADRs)
+## 🚀 Como Executar
+
+### Pré-requisitos
+* **Docker & Docker Compose** (versão 24+) — é o caminho completo e o recomendado.
+* **Java 21 JDK** e **Node.js 20+** — só para rodar os módulos fora do Docker.
+
+### Subindo o ambiente completo
+
+```bash
+# Sobe PostgreSQL, o mock da Central, o backend e o frontend — os quatro
+# serviços, cada um com seu healthcheck.
+docker compose up -d --build --wait --wait-timeout 300
+
+# O estado da stack
+docker compose ps
+```
+
+```text
+NAME                              STATUS
+consigport-postgres               healthy
+consigport-central-convenios-mock healthy
+consigport-backend                healthy
+consigport-frontend               healthy
+```
+
+> **As imagens são construídas do código**, com os mesmos Dockerfiles que o
+> pipeline de release publica no GHCR: o que roda aqui é o mesmo artefato que
+> vai para staging. O `--build` é o que reconstrói depois de uma mudança; sem
+> ele, o Compose reusa as imagens já construídas.
+
+Para derrubar a stack e apagar o volume local:
+
+```bash
+docker compose down -v
+```
+
+### URLs e Endpoints
+* **Frontend Web:** `http://localhost:5173`
+* **Backend API Swagger:** `http://localhost:8080/swagger-ui.html`
+* **Contrato publicado (OpenAPI 3.1):** `http://localhost:8080/v3/api-docs`
+* **Central Mock OpenAPI:** `http://localhost:8081/swagger-ui.html`
+* **Matriz de Rastreabilidade:** Abra `docs/architecture/traceability-matrix.html` diretamente no navegador.
+
+### As três stacks
+
+| Arquivo | Quando | Imagens |
+|---|---|---|
+| [`compose.yaml`](compose.yaml) | Desenvolvimento local. Sobe do fonte. | `build:` a partir do repositório |
+| [`compose.staging.yaml`](compose.staging.yaml) | Deploy de homologação. | Publicadas no GHCR, sobem **por digest** |
+| [`compose.production.yaml`](compose.production.yaml) | Deploy de produção, depois da aprovação. | Publicadas no GHCR, sobem **por digest**, sem segredo default |
+
+---
+
+## 🔧 Variáveis de Ambiente
+
+O template completo está em [`.env.example`](.env.example) — copie para `.env`
+(`cp .env.example .env`) para mudar os padrões. O Compose lê o `.env`
+automaticamente, e **nenhum arquivo `.env` é commitado**.
+
+### Banco de dados
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `POSTGRES_DB` | `consigport` | Nome do banco. |
+| `POSTGRES_USER` | `consigport` | Usuário do banco. |
+| `POSTGRES_PASSWORD` | `consigport` | Senha do banco. **Obrigatória em produção.** |
+| `POSTGRES_PORT` | `5432` | Porta publicada do PostgreSQL. |
+| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/consigport` | JDBC do backend fora do Docker (o Compose monta a própria). |
+
+### Portas
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `SERVER_PORT` | `8080` | Porta HTTP da API. |
+| `BACKEND_PORT` | `8080` | Porta publicada do backend. |
+| `MOCK_PORT` | `8081` | Porta publicada do mock da Central. |
+| `FRONTEND_PORT` | `5173` | Porta publicada do frontend. |
+
+### Integridade e integração com a Central
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `HMAC_SECRET` | `consigport-hmac-test-secret-2026` | Segredo com que o backend assina a requisição para a Central. **Obrigatório em produção.** |
+| `MOCK_HMAC_SECRET` | `consigport-hmac-test-secret-2026` | Segredo com que o mock valida a assinatura. **Tem de ser igual ao `HMAC_SECRET`** — o mock recalcula a assinatura e recusa (`401`) a que ele não consegue reproduzir. |
+| `CENTRAL_BASE_URL` | `http://central-convenios-mock:8081` | Onde o backend procura a Central. **Apontar para a Central real é o que remove o mock da stack.** |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Origens que o navegador pode chamar. Fora do `localhost`, a variável precisa mudar. |
+| `MOCK_HMAC_ENABLED` | `true` | Liga e desliga a validação da assinatura no mock. |
+| `MOCK_HMAC_TOLERANCE_SECONDS` | `300` | Tolerância do timestamp da assinatura (±300 s). |
+
+### Resiliência e worker de polling
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `CENTRAL_RETRY_MAX_ATTEMPTS` | `3` | Tentativas de envio para a Central. |
+| `CENTRAL_RETRY_DELAY` | `500ms` | Intervalo entre as tentativas. |
+| `CENTRAL_TIMEOUT_CONNECT` | `2s` | Timeout de conexão. |
+| `CENTRAL_TIMEOUT_READ` | `3s` | Timeout de leitura. |
+| `CENTRAL_INTEGRATION_BACKOFF` | `60s` | Espera antes de retomar uma operação que falhou na integração. |
+| `CENTRAL_POLL_ENABLED` | `true` | Liga e desliga o worker de polling. |
+| `CENTRAL_POLL_INTERVAL` | `2s` | Intervalo entre polls (quando a Central não manda `Retry-After`). |
+| `CENTRAL_POLL_FIXED_DELAY` | `2s` | De quanto em quanto tempo o worker acorda. |
+| `CENTRAL_POLL_BATCH_SIZE` | `20` | Operações examinadas por ciclo de polling. |
+| `CENTRAL_POLL_BACKOFF_BASE` | `2s` | Base do backoff exponencial após uma falha. |
+| `CENTRAL_POLL_BACKOFF_CEILING` | `60s` | Teto do backoff. |
+| `CENTRAL_CIRCUIT_WINDOW_SIZE` | `10` | Janela do circuit breaker. |
+| `CENTRAL_CIRCUIT_FAILURE_THRESHOLD` | `0.5` | Taxa de falha que abre o circuito. |
+| `CENTRAL_CIRCUIT_OPEN_DURATION` | `10s` | Tempo que o circuito fica aberto. |
+| `CENTRAL_CIRCUIT_HALF_OPEN_CALLS` | `3` | Chamadas em *half-open*. |
+
+### Simulação do mock e frontend
+
+| Variável | Padrão | Para que serve |
+|---|---|---|
+| `MOCK_CONFIRMATION_DELAY_MS` | `4000` | Atraso até a Central simulada confirmar (ou rejeitar) a operação. |
+| `MOCK_TIMEOUT_DELAY_MS` | `6000` | Atraso dos cenários de timeout (beneficiário com sufixo `-TIMEOUT`). |
+| `VITE_API_BASE_URL` | `http://localhost:8080` | URL da API que o **navegador** chama. **É uma variável de build**: o Vite a embute no bundle, então mudá-la depois do `docker compose build` não muda o bundle. |
+
+### Obrigatórias em produção
+
+`POSTGRES_PASSWORD`, `HMAC_SECRET`, `MOCK_HMAC_SECRET` e as três referências de
+imagem por digest (`IMAGE_BACKEND`, `IMAGE_CENTRAL_CONVENIOS_MOCK`,
+`IMAGE_FRONTEND`). Sem qualquer uma delas o `compose.production.yaml` **não sobe**
+— o erro sai no `docker compose config`, antes de qualquer container.
+
+---
+
+## 🎬 Fluxo Demonstrável
+
+O caminho completo, do consentimento à trilha de auditoria, está no
+**roteiro de demo de 5 minutos**: [`docs/demo/ROTEIRO.md`](docs/demo/ROTEIRO.md).
+
+| Passo | Tela | O que acontece |
+|---|---|---|
+| 1 | `/autorizacao` | `BEN-001` + `AGR-001` → **Autorizar** → `201` (ou `200` no replay). |
+| 2 | `/agenda?beneficiaryId=BEN-001` | Parcelas elegíveis da Central; a seleção vai na URL. |
+| 3 | `/portabilidade?…&installments=PAR-001` | Conta de recebimento → **Enviar operação** → `202` com o protocolo `PRT-…`. |
+| 4 | `/operacoes?operationId=…` | Polling a cada 2 s: `Em andamento` → `Concluída` (ou `Rejeitada`). |
+| 5 | `/auditoria?operationId=…` | Os eventos da operação, na ordem, com a resposta bruta da Central. |
+
+Beneficiários prontos para a demo: `BEN-001` (caminho feliz), `BEN-REJ` (rejeitado
+por margem) e `BEN-MARGIN` (parcela acima do limite de R$ 5.000,00 da Central).
+
+---
+
+## 📋 Decisões Arquiteturais (ADRs)
 
 | ADR | Título | Decisão Central |
 |---|---|---|
 | [**ADR-0001**](docs/adr/0001-hexagonal-ddd-acl-e-mock-isolado.md) | Hexagonal, DDD, ACL e Mock Isolado | Domínio desacoplado de infraestrutura, isolamento da Central via ACL e simulação em módulo Java dedicado. |
-| [**ADR-0002**](docs/adr/0002-integridade-hmac-e-idempotencia.md) | Integridade HMAC e Idempotência | Assinatura HMAC-SHA256 (`X-Signature`) contra replay (&plusmn;300s) e chave `Idempotency-Key` com constraint única no banco. |
+| [**ADR-0002**](docs/adr/0002-integridade-hmac-e-idempotencia.md) | Integridade HMAC e Idempotência | Assinatura HMAC-SHA256 (`X-Signature`) contra replay (±300s) e chave `Idempotency-Key` com constraint única no banco. |
 | [**ADR-0003**](docs/adr/0003-assincronismo-polling-e-trilha-imutavel.md) | Assincronismo, Polling e Trilha Imutável | Resposta imediata `202`, polling com backoff respeitando `Retry-After: 2` e auditoria append-only garantida por trigger SQL. |
 | [**ADR-0004**](docs/adr/0004-contrato-openapi-versionamento-e-i18n.md) | OpenAPI First, Versionamento e i18n | Contratos OpenAPI 3.1 como fonte da verdade, Spectral, oasdiff e i18n nativo (`pt-BR`, `en`, `es`). |
 | [**ADR-0005**](docs/adr/0005-frontend-rsc-design-e-renderizacao.md) | Frontend RSC sem Next.js e Design Matrix | React 19.2 com Vite RSC oficial, streaming SSR, hidratação seletiva e design tokens Matrix em Tailwind 4. |
-| [**ADR-0006**](docs/adr/0006-gitflow-ci-cd-docker-e-performance.md) | Gitflow, CI/CD, Docker e Performance | Fluxo Gitflow rigoroso (`main` $\leftarrow$ `staging` $\leftarrow$ `develop`), k6 para performance em CI e sem commits diretos em branches protegidas. |
+| [**ADR-0006**](docs/adr/0006-gitflow-ci-cd-docker-e-performance.md) | Gitflow, CI/CD, Docker e Performance | Fluxo Gitflow rigoroso (`main` ← `staging` ← `develop`), k6 para performance em CI e sem commits diretos em branches protegidas. |
+
+---
+
+## ⚖️ Trade-offs
+
+Cada decisão acima tem um custo. Estes são os que o projeto aceitou pagar:
+
+| Decisão | O que se ganha | O que se paga |
+|---|---|---|
+| **Hexagonal + ACL** | Trocar a Central (ou o banco) sem tocar no domínio; o vocabulário dela não vaza para o código. | Portas, tradutores e adapters: mais código e mais indireção para ler um caso simples. |
+| **Contrato primeiro** (OpenAPI, Spectral, `oasdiff`) | Nenhum consumidor quebra sem o CI dizer; o contrato publicado é comparável com o do código. | Ceremony antes de codar, e um snapshot que precisa ser atualizado a cada mudança legítima. |
+| **Assíncrono com polling** | A API responde `202` na hora e a Central não precisa garantir callback (com webhook, o callback perdido é operação perdida). | Atraso até o estado terminal e um worker que precisa de escala horizontal. |
+| **Idempotência por constraint no banco** | A garantia final é do banco: nenhum duplo clique, nenhum retry de rede, cria duas operações. | A chave precisa ser gerada antes do envio, e a constraint ocupa espaço no banco. |
+| **Trilha append-only com trigger SQL** | O histórico não pode ser reescrito nem apagado — nem por um bug da aplicação. | Um evento errado não pode ser corrigido: só pode ser compensado por outro evento. |
+| **Mock da Central em módulo Java separado** | O backend nunca é testado contra a Central real; a simulação é reproduzível e tem contrato próprio em português. | Dois contratos para manter (o público e o da Central) e a camada de tradução entre eles. |
+| **Frontend RSC sem Next.js** | Controle do build, sem o runtime do Next e com RSC oficial do Vite. | A configuração de RSC, do preview e do bundle é nossa — e a imagem de runtime carrega o `node_modules` inteiro. |
+| **Digest no deploy, em vez de tag** | A tag diz a versão, o digest diz o conteúdo: uma republicação não muda a stack no ar. | Um passo a mais (resolver o digest) e um rollback que republica a tag anterior. |
+| **Trivy como portão de CVE do Java** | Roda sem credencial e sem os ~20 GB da base do NVD. | O OWASP Dependency-Check fica pronto, mas **depende** de `NVD_API_KEY` ou `OSSINDEX_TOKEN` para ter fonte de vulnerabilidade. |
+| **Contrato de segurança no diff do PR** | O portão é barato e rápido, e roda em todo PR. | Um segredo que entrou antes da adoção do Gitleaks só é pego se o arquivo for tocado de novo. |
+| **Branch protection desligada** | Ninguém fica esperando revisão para avançar; a decisão é do responsável. | O CI verde é a única rede: um merge sem revisão passa se os 11 checks estiverem verdes. |
+| **Medição de performance no CI** | O número que o portão mostra é o do runner (2 vCPUs), que é o pior caso prático. | ~1m20s de CI por PR com o smoke do k6. |
+
+---
+
+## 🛡️ Portões de Qualidade (Quality Gates)
+
+O desenvolvimento segue a política de **Portões de Qualidade Automatizados** definida em [`docs/quality/GATES.md`](docs/quality/GATES.md):
+
+* **Localmente:**
+  * Validação de documentação e links relativos: `node SDD/SKILLS/check-docs/check-docs.mjs .`
+  * Validação de regras e especificações SDD: `node scripts/check-specs.mjs`
+  * Validação de desenhos e arquitetura: `node scripts/check-architecture.mjs`
+  * Formatação e testes unitários: `./mvnw spotless:check` e `npm test`
+* **No CI/CD (GitHub Actions) — 11 checks em todo PR:**
+  * Lint e quebra de contratos OpenAPI via **Spectral** e **oasdiff**.
+  * Contrato dinâmico com **Schemathesis** contra a API em execução.
+  * Regras arquiteturais e isolamento de domínio via **ArchUnit**.
+  * Cobertura de testes ≥ 80% via **JaCoCo**.
+  * Testes ponta a ponta via **Playwright**, contra a stack real.
+  * Testes de performance via **k6** — thresholds do ADR-0006: `http_req_failed < 1%` e `p95 < 800 ms`.
+  * Segurança via **Gitleaks** (diff), **`npm audit`**, **Trivy** e **OWASP Dependency-Check**.
+  * Entrega contínua: `release-please` → tag → imagens no GHCR → **staging** → **produção com aprovação manual**.
+
+O fluxo de release está em [`docs/process/RELEASE.md`](docs/process/RELEASE.md).
+
+---
+
+## 🤖 Governança de IA (AI Harness)
+
+O ConsigPort segue o protocolo **SDD (Spec-Driven Development)** para interação segura e auditável com agentes de Inteligência Artificial:
+* **Contexto em 3 Camadas (Tiers):** Detalhado no [`AGENTS.md`](AGENTS.md).
+* **Visão Geral do Protocolo:** [`docs/ai-harness/HARNESS_OVERVIEW.md`](docs/ai-harness/HARNESS_OVERVIEW.md).
+* **Diário de Sessões e Modelos:** [`docs/ai-harness/AI_USAGE_LOG.md`](docs/ai-harness/AI_USAGE_LOG.md).
+* **Registro de Evidências:** [`SDD/docs/EVIDENCE.md`](SDD/docs/EVIDENCE.md).
 
 ---
 
@@ -177,52 +377,32 @@ O projeto disponibiliza uma **Matriz de Rastreabilidade Interativa em HTML/CSS**
 
 ---
 
-## 🛡️ Portões de Qualidade (Quality Gates)
+## 🛣️ Próximos Passos
 
-O desenvolvimento segue a política de **Portões de Qualidade Automatizados** definida em [`docs/quality/GATES.md`](docs/quality/GATES.md):
+O que está em aberto, em ordem de impacto. A lista viva (com o porquê de cada
+item) está em [`SDD/specs/BACKLOG.md`](SDD/specs/BACKLOG.md).
 
-* **Localmente:**
-  * Validação de documentação e links relativos: `node SDD/SKILLS/check-docs/check-docs.mjs .`
-  * Validação de regras e especificações SDD: `node scripts/check-specs.mjs`
-  * Validação de desenhos e arquitetura: `node scripts/check-architecture.mjs`
-  * Formatação e testes unitários: `./mvnw spotless:check` e `npm test`
-* **No CI/CD (GitHub Actions):**
-  * Lint e quebra de contratos OpenAPI via **Spectral** e **oasdiff**.
-  * Regras arquiteturais e isolamento de domínio via **ArchUnit**.
-  * Cobertura de testes &ge; 80% via **JaCoCo**.
-  * Testes ponta a ponta via **Playwright** (exclusivamente em ambiente Docker Compose).
-  * Testes de performance via **k6** (p95 < 200ms em leitura; p95 < 500ms em escrita).
-
----
-
-## 🤖 Governança de IA (AI Harness)
-
-O ConsigPort segue o protocolo **SDD (Spec-Driven Development)** para interação segura e auditável com agentes de Inteligência Artificial:
-* **Contexto em 3 Camadas (Tiers):** Detalhado no [`AGENTS.md`](AGENTS.md).
-* **Visão Geral do Protocolo:** [`docs/ai-harness/HARNESS_OVERVIEW.md`](docs/ai-harness/HARNESS_OVERVIEW.md).
-* **Diário de Sessões e Modelos:** [`docs/ai-harness/AI_USAGE_LOG.md`](docs/ai-harness/AI_USAGE_LOG.md).
-* **Registro de Evidências:** [`SDD/docs/EVIDENCE.md`](SDD/docs/EVIDENCE.md).
-
----
-
-## 🚀 Como Executar
-
-### Pré-requisitos
-* **Docker & Docker Compose** (versão 24+)
-* **Java 21 JDK** (para desenvolvimento local)
-* **Node.js 20+** (para validação de documentação e frontend)
-
-### Subindo o ambiente completo
-```bash
-# Sobe o banco PostgreSQL, Backend Core, Mock da Central e Frontend
-docker compose up -d --build
-
-# Verifica a integridade e health dos serviços
-docker compose ps
-```
-
-### URLs e Endpoints
-* **Frontend Web:** `http://localhost:5173`
-* **Backend API Swagger:** `http://localhost:8080/swagger-ui.html`
-* **Central Mock OpenAPI:** `http://localhost:8081/swagger-ui.html`
-* **Matriz de Rastreabilidade:** Abra `docs/architecture/traceability-matrix.html` diretamente no navegador.
+1. **Credencial para o OWASP Dependency-Check** — `NVD_API_KEY` (gratuita na
+   NVD) ou `OSSINDEX_TOKEN`. Sem elas o check de Java não roda, e o portão de
+   CVE fica só no Trivy.
+2. **Host persistente de staging e produção** — hoje o deploy roda no runner do
+   GitHub, que é efêmero: a aprovação, o digest e o compose já são os de
+   produção; o host é o que falta.
+3. **Alinhar o contrato com o que a API já responde** — `400 VALIDATION_ERROR`,
+   `403 AUTHORIZATION_REQUIRED` no `POST /portability-operations` e
+   `503 CENTRAL_UNAVAILABLE`; `page` sem `maximum`; `installmentIds` sem
+   `maxLength`; e o `500 INTERNAL_ERROR` que um `Content-Type` malformado
+   provoca.
+4. **Escalar o worker de polling** — 20 operações a cada 2 s contra ~16
+   criações por segundo: a fila de pendentes cresce. Falta o lock
+   distribuído para rodar mais de uma instância.
+5. **Ligar a Central real** — `CENTRAL_BASE_URL`, credenciamento e o segredo
+   HMAC de verdade; o mock sai da stack no mesmo dia.
+6. **Injetar `VITE_API_BASE_URL` no build de staging e produção** — hoje o
+   bundle embute `http://localhost:8080`, o que só funciona porque o deploy
+   roda no mesmo runner que a API.
+7. **Religar as fases de fuzzing do Schemathesis** — estão desligadas até o
+   contrato alinhar (item 3).
+8. **Atualizar as dependências defasadas do frontend** — React 19.3, i18next
+   27, `openapi-fetch` 0.17 e TypeScript 7. O Dependabot abre os PRs
+   automaticamente, contra `develop`.
