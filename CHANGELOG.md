@@ -2,11 +2,36 @@
 
 ## [1.0.0](https://github.com/marcelinosandroni/consigport-platform/compare/v0.4.0...v1.0.0) (2026-11-29)
 
+Primeira release estável do ConsigPort: as cinco fases do roadmap entregues — 54
+tasks, o núcleo hexagonal, a Central simulada, a interface React RSC e, nesta
+release, a prova do sistema no CI/CD e a vitrine do repositório.
+
+### Testes
+
+* **quality:** exercitar a API em execução contra o contrato com Schemathesis — 94 casos, qualquer resposta fora do contrato reprova o job ([#72](https://github.com/marcelinosandroni/consigport-platform/issues/72))
+* **quality:** dirigir a interface contra a stack completa com Playwright — caminho feliz, rejeição e idempotência, com relatório, traces e vídeos ([#73](https://github.com/marcelinosandroni/consigport-platform/issues/73))
+* **quality:** medir a jornada real sob carga com k6 — smoke de 5 VUs no PR, load de 50 VUs no nightly e na release, com os thresholds do ADR-0006 ([#74](https://github.com/marcelinosandroni/consigport-platform/issues/74))
+
+### Integração contínua
+
+* **quality:** armar os gates de contrato — Spectral, `oasdiff` contra `main`, snapshot do springdoc comparado ao contrato versionado ([#70](https://github.com/marcelinosandroni/consigport-platform/issues/70))
+* **quality:** bloquear segredo e vulnerabilidade conhecida — Gitleaks no diff, `npm audit`, Trivy, OWASP Dependency-Check e Dependabot semanal ([#75](https://github.com/marcelinosandroni/consigport-platform/issues/75))
+* **release:** promover a release até a produção — tag → imagens por digest no GHCR → staging → produção com aprovação manual; changelog com seções em pt-BR ([#76](https://github.com/marcelinosandroni/consigport-platform/issues/76))
+
+### Documentação
+
+* **showcase:** reescrever o README e escrever o roteiro de demo de 5 minutos — execução, variáveis, decisões, trade-offs e próximos passos, provados contra a stack real ([#77](https://github.com/marcelinosandroni/consigport-platform/issues/77))
+
+### Correções
+
+* **stack:** unificar o segredo HMAC do backend e do mock — os defaults divergentes faziam toda operação responder `503 CENTRAL_UNAVAILABLE`; a jornada completa volta a rodar com `docker compose up` ([#77](https://github.com/marcelinosandroni/consigport-platform/issues/77))
+* **frontend:** substituir as três métricas inventadas da home por garantias verificáveis, nos três idiomas ([#77](https://github.com/marcelinosandroni/consigport-platform/issues/77))
+* **spec:** alinhar o `APP-STACK.md` §3 às variáveis que o código usa — a spec ainda listava `POLLING_INTERVAL_MS` e `POLLING_BATCH_SIZE`, que não existem mais ([#77](https://github.com/marcelinosandroni/consigport-platform/issues/77))
 
 ### Diversos
 
-* **release:** force the phase 4 release as v1.0.0. (Agent: OpenCode - Step 5 Preview) ([#81](https://github.com/marcelinosandroni/consigport-platform/issues/81)) ([0a10520](https://github.com/marcelinosandroni/consigport-platform/commit/0a10520abc2331cc7ca07cca94fe30792b108177))
-* **release:** promote phase 4 to staging ([#78](https://github.com/marcelinosandroni/consigport-platform/issues/78)) ([#79](https://github.com/marcelinosandroni/consigport-platform/issues/79)) ([95bf122](https://github.com/marcelinosandroni/consigport-platform/commit/95bf12286a0883e4023b7dde5c56acc90f186777))
+* promoção da fase 4: `develop → staging → main` ([#78](https://github.com/marcelinosandroni/consigport-platform/issues/78), [#79](https://github.com/marcelinosandroni/consigport-platform/issues/79))
+* reescrita do changelog em pt-BR antes do merge — passo humano previsto pelo rodapé do PR de release
 
 ## [0.4.0](https://github.com/marcelinosandroni/consigport-platform/compare/v0.3.0...v0.4.0) (2026-11-28)
 
