@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0](https://github.com/marcelinosandroni/consigport-platform/compare/v0.4.0...v1.0.0) (2026-11-29)
+
+
+### Diversos
+
+* **release:** force the phase 4 release as v1.0.0. (Agent: OpenCode - Step 5 Preview) ([#81](https://github.com/marcelinosandroni/consigport-platform/issues/81)) ([0a10520](https://github.com/marcelinosandroni/consigport-platform/commit/0a10520abc2331cc7ca07cca94fe30792b108177))
+* **release:** promote phase 4 to staging ([#78](https://github.com/marcelinosandroni/consigport-platform/issues/78)) ([#79](https://github.com/marcelinosandroni/consigport-platform/issues/79)) ([95bf122](https://github.com/marcelinosandroni/consigport-platform/commit/95bf12286a0883e4023b7dde5c56acc90f186777))
+
 ## [0.4.0](https://github.com/marcelinosandroni/consigport-platform/compare/v0.3.0...v0.4.0) (2026-11-28)
 
 
