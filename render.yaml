@@ -5,8 +5,10 @@
 
 services:
   # ── Backend core — Java 21 / Spring Boot (hexagonal + DDD + ACL) ───────────
+  # `api` (e não `backend`): o domínio público é a API — o nome vira o hostname
+  # na rede privada e o subdomínio .onrender.com.
   - type: web
-    name: consigport-backend
+    name: consigport-api
     runtime: docker
     repo: https://github.com/marcelinosandroni/consigport-platform
     branch: main # produção: cada push em main reconstrói e reconduz o serviço
@@ -66,7 +68,7 @@ services:
       # que não consegue reproduzir (500 no backend se divergirem).
       - key: MOCK_HMAC_SECRET
         fromService:
-          name: consigport-backend
+          name: consigport-api
           type: web
           envVarKey: HMAC_SECRET
       - key: MOCK_HMAC_TOLERANCE_SECONDS
