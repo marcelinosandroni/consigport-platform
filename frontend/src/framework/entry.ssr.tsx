@@ -8,6 +8,20 @@ import { renderToReadableStream } from 'react-dom/server.edge'
 import { injectRSCPayload } from 'rsc-html-stream/server'
 import type { RscPayload } from './entry.rsc'
 
+// Na Vercel o servidor é o Nitro (`serverHandler: false`): o handler da
+// aplicação é o default export deste entry — o mesmo formato do plugin para
+// o handler próprio (o rsc entry exporta `{ fetch }`). No caminho de sempre
+// (Docker/preview) o plugin ignora este export e usa o handler que ele mesmo
+// gera, que consome `renderHTML` abaixo.
+export default {
+  fetch: async (request: Request): Promise<Response> => {
+    const rscEntryModule = await import.meta.viteRsc.loadModule<
+      typeof import('./entry.rsc')
+    >('rsc', 'index')
+    return rscEntryModule.default.fetch(request)
+  },
+}
+
 export async function renderHTML(
   rscStream: ReadableStream<Uint8Array>,
   options: {
