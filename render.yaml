@@ -24,13 +24,14 @@ services:
       # valor, então o port scanner e a aplicação concordam.
       - key: SERVER_PORT
         value: "10000"
-      # URL JDBC. O Render entrega postgresql://<usuário>:***@<host>:5432/<db>;
-      # cole a connection string INTERNA com o schema trocado para jdbc:postgresql://.
-      # O Blueprint não tem interpolação de string, por isso este valor é manual —
-      # preencha no Dashboard depois que o banco existir (mudar o env reconduz o
-      # serviço automaticamente).
+      # URL JDBC. ATENÇÃO ao formato: o driver do PostgreSQL NÃO aceita
+      # usuário:senha na autoridade da URL (trata tudo como host e falha com
+      # UnknownHostException). Credenciais vão em POSTGRES_USER/POSTGRES_PASSWORD
+      # (injetados via fromDatabase abaixo). O host é o interno do Render —
+      # alcançável só da rede privada; se o banco for recriado, troque o host
+      # aqui (nada de segredo neste valor).
       - key: DATABASE_URL
-        sync: false
+        value: jdbc:postgresql://dpg-dc6621ijnfac73dpk980-a:5432/consigport
       - key: POSTGRES_USER
         fromDatabase:
           name: consigport-db
