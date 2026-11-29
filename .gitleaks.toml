@@ -1,0 +1,28 @@
+# Gitleaks configuration for ConsigPort.
+#
+# The default rules are the base: the repository adds no secret of its own,
+# only the exceptions below for the values that exist on purpose to be fake.
+title = "ConsigPort"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = """
+The values that exist on purpose to be fake: the HMAC secret the tests sign
+with, the fixture of the drifted contract, the example vectors of the Central
+and the idempotency keys the documentation prints as examples. They are not
+secrets and must not be hidden by a broad path rule.
+"""
+# The idempotency key is a UUID the caller draws: the documentation prints
+# examples of it, and the generic key rule cannot tell an example from a
+# credential. The exception is limited to that context.
+regexTarget = "match"
+regexes = [
+  '''consigport-hmac-test-secret-2026''',
+  '''(?i)idempotency-key[:=]\s*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''',
+]
+paths = [
+  '''tests/contract/fixtures/''',
+  '''contracts/hmac-vector.json''',
+]

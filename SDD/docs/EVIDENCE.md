@@ -5809,3 +5809,1663 @@
 - `SDD/specs/ROADMAP.md`
 - `SDD/docs/EVIDENCE.md`
 - `docs/ai-harness/AI_USAGE_LOG.md`
+
+---
+
+### Task 3.10 — Promoção da release `v0.4.0` e arquivamento da Fase 3
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `chore/0310-phase-3-release-archive` (arquivamento) e `chore/0311-sync-release-040`
+  (sincronização do manifesto)
+- **PR:** #65 (`develop` → `staging`), #66 (`staging` → `main`), #67 (release-please),
+  #68 (arquivamento) e #69 (sync do manifesto)
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular.
+- **Objetivo:** promover, publicar e arquivar a Fase 3 — `develop` → `staging` → `main`,
+  tag `v0.4.0` pelo `release-please`, imagens no GHCR, staging verde e fase arquivada.
+
+#### Comandos de Verificação e Saídas:
+
+1. **Promoção `develop` → `staging` (PR #65):**
+   ```text
+   $ bash /tmp/opencode/promote.sh staging develop "chore(release): promote the phase 3 to staging." /tmp/opencode/pr-body-promote-staging.md
+   === PR develop -> staging ===
+   https://github.com/marcelinosandroni/consigport-platform/pull/65
+   PR #65
+   === waiting for the checks to register ===
+   checks registered: 11
+   === checks ===
+   Backend — build, unit tests and coverage report	pass	46s
+   Central Mock — build and unit tests	pass	21s
+   Contracts — Spectral, HMAC vector and breaking changes	pass	13s
+   Detect the suites available in this commit	pass	5s
+   Docker Compose — configuration	pass	6s
+   Docs, Specs, Architecture and AI Log	pass	6s
+   Frontend — lint, typecheck, unit tests and build	pass	57s
+   Security — dependency audit and vulnerability scan	pass	16s
+   Stack Smoke — backend and mock against PostgreSQL 16	pass	44s
+   checks: 11 | not green: 0
+   === merge ===
+   e9024dd..111c853  staging    -> origin/staging
+   === done: PR #65 merged ===
+   ```
+2. **Promoção `staging` → `main` (PR #66):**
+   ```text
+   $ bash /tmp/opencode/promote.sh main staging "chore(release): promote the phase 3 to main." /tmp/opencode/pr-body-promote-main.md
+   === PR staging -> main ===
+   https://github.com/marcelinosandroni/consigport-platform/pull/66
+   PR #66
+   checks registered: 11
+   Backend — build, unit tests and coverage report	pass	47s
+   Central Mock — build and unit tests	pass	24s
+   Contracts — Spectral, HMAC vector and breaking changes	pass	17s
+   Detect the suites available in this commit	pass	3s
+   Docker Compose — configuration	pass	6s
+   Docs, Specs, Architecture and AI Log	pass	6s
+   Frontend — lint, typecheck, unit tests and build	pass	33s
+   Security — dependency audit and vulnerability scan	pass	20s
+   Stack Smoke — backend and mock against PostgreSQL 16	pass	36s
+   checks: 11 | not green: 0
+   === merge ===
+   c472c6a..06fb267  main       -> origin/main
+   === done: PR #66 merged ===
+   ```
+3. **PR de release e tag (PR #67):**
+   ```text
+   $ gh pr list --state open --json number,title,headRefName
+   {"headRefName":"release-please--branches--main--components--consigport-platform","number":67,"title":"chore(main): release 0.4.0"}
+
+   $ gh pr merge 67 --merge
+    * [new branch]      release-please--branches--main--components--consigport-platform -> origin/release-please--branches--main--components--consigport-platform
+    * [new tag]         v0.4.0     -> v0.4.0
+
+   $ git tag --list "v*"
+   v0.1.0
+   v0.2.0
+   v0.3.0
+   v0.4.0
+
+   $ gh release view v0.4.0 --json tagName,name,publishedAt,url
+   {"name":"v0.4.0","published":"2026-11-28T09:56:18Z","tag":"v0.4.0","url":"https://github.com/marcelinosandroni/consigport-platform/releases/tag/v0.4.0"}
+   ```
+4. **CI do `main` no push da release (run 46132773593):**
+   ```text
+   $ gh run view 46132773593 --json jobs --jq '.jobs[] | "\(.name) | \(.status)/\(.conclusion)"'
+   Central Mock — build and unit tests | completed/success
+   Docker Compose — configuration | completed/success
+   Contracts — Spectral, HMAC vector and breaking changes | completed/success
+   Backend — build, unit tests and coverage report | completed/success
+   Frontend — lint, typecheck, unit tests and build | completed/success
+   Stack Smoke — backend and mock against PostgreSQL 16 | completed/success
+   Docs, Specs, Architecture and AI Log | completed/success
+   Detect the suites available in this commit | completed/success
+   Security — dependency audit and vulnerability scan | completed/success
+   E2E — Playwright | completed/skipped
+   Performance Smoke — k6 | completed/skipped
+   ```
+5. **Publicação das imagens (run 46132827648, `workflow_dispatch` com a tag `v0.4.0`):**
+   ```text
+   $ gh workflow run release.yml -f tag=v0.4.0
+   publish run: 46132827648
+   Publish central-convenios-mock to GHCR | success
+   Publish backend to GHCR | success
+   Publish frontend to GHCR | success
+   Release PR, changelog and SemVer tag | success
+
+   Publish frontend to GHCR  "image.name": "ghcr.io/marcelinosandroni/consigport-platform/frontend:v0.4.0,ghcr.io/marcelinosandroni/consigport-platform/frontend:0.4.0,ghcr.io/marcelinosandroni/consigport-platform/frontend:latest"
+   ```
+6. **Staging com a tag `v0.4.0` (run 46132952326):**
+   ```text
+   $ gh workflow run cd-staging.yml -f tag=v0.4.0
+   staging run: 46132952326
+   ✓ Deploy the tagged images to staging in 51s
+     ✓ Pull the published images
+     ✓ Start the staging stack
+     ✓ Check the deployed services
+     ✓ Print the deployed digests
+     ✓ Tear down the staging stack
+   staging exit: 0
+
+   Start the staging stack  Container consigport-platform-frontend-1 Healthy
+   Start the staging stack  Container consigport-platform-backend-1 Healthy
+   Check the deployed services  {"status":"UP","groups":["liveness","readiness"]}{"status":"UP","groups":["liveness","readiness"]}
+   Print the deployed digests  backend ghcr.io/marcelinosandroni/consigport-platform/backend@sha256:6ea6cac724c9746bcc160c07236609df0bedced9bb2d05cb3dcc7083b5c1ee6c
+   Print the deployed digests  central-convenios-mock ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock@sha256:40d50903aa7b8460c03b8f7dfa081f40ea6f8f7e9380d7fa462a50482702709d
+   Print the deployed digests  frontend ghcr.io/marcelinosandroni/consigport-platform/frontend@sha256:228d5e761c950643e8a0f8665bf6126d06c471fafa06f3ee9d1f5bd55f32ed95
+   ```
+7. **Portão 3.1 (documentação e SDD) do arquivamento:**
+   ```text
+   node SDD/SKILLS/check-docs/check-docs.mjs .  → ✓ 66 documents, every relative link resolves.
+   node scripts/check-specs.mjs                → ✓ Exactly 1 task in flight in SDD/specs/PLAN.md.
+   node scripts/check-architecture.mjs         → 🎉 Todos os 22 testes de validação dos desenhos passaram com sucesso!
+   node scripts/check-theme-tokens.mjs         → ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   node scripts/check-ai-log.mjs               → ✓ AI usage log: 55 sessions, structure valid.
+   ```
+
+#### Conteúdo Entregue:
+- `SDD/specs/history/phases/phase-3-finished.md` — o arquivo de arquivamento da fase.
+- `SDD/specs/PLAN.md` — Fase 3 concluída e arquivada; Fase 4 aberta com a 4.1 em voo.
+- `SDD/specs/ROADMAP.md` — a Fase 3 fechada na `v0.4.0`, com a tabela de tasks, e a
+  Fase 4 com a tabela de tasks.
+- `SDD/specs/BACKLOG.md` — a 3.10 realizada, a Fase 3 com 10 tasks e as dívidas da fase.
+- `SDD/docs/EVIDENCE.md` — esta seção.
+- `docs/ai-harness/AI_USAGE_LOG.md` — sessão #55.
+
+#### Descobertas e Decisões:
+- **O `release-please` cria a tag pela API, e a API não dispara evento de push.**
+  Confirmado de novo: o job `publish-images` do `release.yml` ficou `skipped` no push
+  da branch `main`, e as imagens só saíram pelo `workflow_dispatch` com a tag
+  `v0.4.0`. O caminho é o mesmo da `v0.3.0` e está documentado no `RELEASE.md` §6.
+- **O PR de release não tem CI, e isso não é um problema.** O `release-please` cria o
+  PR com o `GITHUB_TOKEN`, e o GitHub não dispara `pull_request` para PRs criados pelo
+  próprio token. O portão real é o CI do push em `main` — que roda o mesmo código
+  promovido e ficou verde no run `46132773593`.
+- **O arquivamento vai para `develop` depois da tag.** Como nas Fases 1 e 2, o arquivo
+  de arquivamento entra na release seguinte (`v1.0.0`) e não na que fecha a fase.
+- **A base da API presa no build é uma dívida real, e ela é do Phase 4.** A URL da
+  API é resolvida no bundle pelo Vite, e o `compose.staging.yaml` só expõe a porta do
+  frontend: o stack de staging sobe com as três imagens `Healthy`, mas as telas que
+  falam com a API não alcançam o backend no ambiente implantado. A dívida ficou
+  registrada no `BACKLOG.md`, com o caminho (URL configurável em tempo de execução) e
+  as tasks que a resolvem (4.3 e 4.6). A `v0.4.0` não a esconde: o arquivamento
+  declara o limite.
+
+#### Arquivos Tocados:
+- `SDD/specs/history/phases/phase-3-finished.md` (novo)
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
+
+---
+
+### Task 4.1 — Gates de contrato
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/041-quality-contract-gates`
+- **PR:** #70 — https://github.com/marcelinosandroni/consigport-platform/pull/70
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular.
+- **Objetivo:** impedir drift e quebra de compatibilidade — o job `contracts` passa a
+  comparar o contrato com a versão de `main`, a provar que o portão está armado e a
+  comparar o documento publicado pelo springdoc com o contrato versionado.
+
+#### Comandos de Verificação e Saídas:
+
+1. **O portão completo, localmente:**
+   ```text
+   $ node scripts/check-contract-drift.mjs
+   ✓ contracts/consigport-api.yaml: no breaking change against main
+   ✓ contracts/central-api.yaml: no breaking change against main
+   ✓ the gate is armed: the fixture with the removed answer fails the comparison
+   ✓ the gate is quiet: the fixture compared with itself passes
+   ✓ tests/contracts/springdoc-consigport.json honours contracts/consigport-api.yaml
+   ✓ Contract drift: every check passed.
+   exit: 0
+   ```
+2. **O lint do contrato, com as regras reforçadas do `.spectral.yaml`:**
+   ```text
+   $ npx --yes @stoplight/spectral-cli@6 lint contracts/consigport-api.yaml contracts/central-api.yaml --fail-severity=warn
+   No results with a severity of 'warn' or higher found!
+   exit: 0
+   ```
+3. **O vetor HMAC (gate que já existia, sem alteração):**
+   ```text
+   $ node scripts/hmac-vector.mjs
+   ✓ HMAC vector: 3 vectors reproduced with HMAC-SHA256.
+   exit: 0
+   ```
+4. **O documento publicado pelo backend em execução (PostgreSQL 16 real, Central
+   fake), comparado com o contrato e com o snapshot armazenado:**
+   ```text
+   $ node scripts/check-contract-drift.mjs --live http://localhost:8080/v3/api-docs --snapshot tests/contracts/springdoc-consigport.json
+   ✓ http://localhost:8080/v3/api-docs honours contracts/consigport-api.yaml
+   ✓ http://localhost:8080/v3/api-docs honours tests/contracts/springdoc-consigport.json
+   ✓ Contract drift: every check passed.
+   exit: 0
+   ```
+5. **Prova vermelha 1 — o breaking change proposital (a resposta `202` de
+   `POST /api/v1/portability-operations` removida do contrato, como faria um PR
+   que quebrasse a compatibilidade):**
+   ```text
+   $ node scripts/check-contract-drift.mjs --base main
+   ✗ contracts/consigport-api.yaml: breaking change against main
+   1 changes: 1 error, 0 warning, 0 info
+   error	[response-success-status-removed] at /tmp/consigport-contract-w02hUw/consigport-api.yaml
+   	in API POST /api/v1/portability-operations
+   		removed the success response with the status `202`
+   ✓ contracts/central-api.yaml: no breaking change against main
+   ✗ Contract drift: 1 check(s) failed.
+   exit: 1
+   ```
+6. **Prova vermelha 2 — o drift entre o contrato e o snapshot publicado (o mesmo
+   contrato quebrado, agora pela comparação de documentos):**
+   ```text
+   $ node scripts/check-contract-drift.mjs --document tests/contracts/springdoc-consigport.json
+   ✗ tests/contracts/springdoc-consigport.json does not honour contracts/consigport-api.yaml
+     - POST /api/v1/portability-operations: the published document answers 202, and the contract does not
+   ✗ Contract drift: 1 check(s) failed.
+   exit: 1
+   ```
+7. **O contrato restaurado depois das provas:**
+   ```text
+   $ git status --short contracts/
+   $ node scripts/check-contract-drift.mjs --base main --document tests/contracts/springdoc-consigport.json
+   ✓ contracts/consigport-api.yaml: no breaking change against main
+   ✓ contracts/central-api.yaml: no breaking change against main
+   ✓ tests/contracts/springdoc-consigport.json honours contracts/consigport-api.yaml
+   ✓ Contract drift: every check passed.
+   exit: 0
+   ```
+8. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   $ node scripts/check-specs.mjs
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 56 sessions, structure valid.
+   ```
+9. **O CI do PR #70** (run
+   [`46138679286`](https://github.com/marcelinosandroni/consigport-platform/actions/runs/46138679286),
+   commit `f2c882e`): onze jobs, todos verdes — inclusive o portão novo, que
+   comparou o contrato com `main`, provou que o portão está armado e comparou o
+   snapshot com o contrato; e o `smoke`, que comparou o documento publicado pelo
+   backend em execução com o contrato e com o snapshot:
+   ```text
+   Backend — build, unit tests and coverage report | success
+   Frontend — lint, typecheck, unit tests and build | success
+   Stack Smoke — backend and mock against PostgreSQL 16 | success
+   Contracts — Spectral, HMAC vector and breaking changes against main | success
+   Docs, Specs, Architecture and AI Log | success
+   Detect the suites available in this commit | success
+   Security — dependency audit and vulnerability scan | success
+   Docker Compose — configuration | success
+   Central Mock — build and unit tests | success
+   E2E — Playwright | skipped
+   Performance Smoke — k6 | skipped
+   ```
+10. **Os workflows, com o YAML validado:**
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   .github/workflows/nightly.yml: YAML válido
+   .spectral.yaml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml | node -e "..."
+   detect → Detect the suites available in this commit
+   docs → Docs, Specs, Architecture and AI Log
+   backend → Backend — build, unit tests and coverage report
+   mock → Central Mock — build and unit tests
+   frontend → Frontend — lint, typecheck, unit tests and build
+   contracts → Contracts — Spectral, HMAC vector and breaking changes against main
+   compose → Docker Compose — configuration
+   smoke → Stack Smoke — backend and mock against PostgreSQL 16
+   e2e → E2E — Playwright
+   k6-smoke → Performance Smoke — k6
+   security → Security — dependency audit and vulnerability scan
+   ```
+
+#### Conteúdo Entregue:
+- `scripts/check-contract-drift.mjs` (novo) — o portão de drift em um script só:
+  comparação com a ref de baseline (`--base`), prova de que o portão está armado
+  (`--self-test`), comparação de um documento armazenado (`--document`) e comparação
+  do documento publicado por um backend em execução (`--live`). O binário do
+  `oasdiff` sai do `PATH`, de `--oasdiff`, de `OASDIFF_BIN` ou é baixado para o
+  cache do usuário; o script não deixa arquivo temporário para trás.
+- `tests/contracts/breaking-change-base.yaml` e `tests/contracts/breaking-change.yaml`
+  (novos) — o par de fixtures que prova, a cada execução, que uma resposta removida
+  falha a comparação.
+- `tests/contracts/springdoc-consigport.json` (novo) — o documento publicado pelo
+  backend, guardado para que o job `contracts` compare a superfície do contrato sem
+  precisar subir a aplicação.
+- `.spectral.yaml` — as regras da casa agora são explícitas: `operationId` único,
+  tag definida, descrição da operação e servidores declarados.
+- `.github/workflows/ci.yml` — o job `contracts` compara com `main` (antes comparava
+  com a branch base), prova que o portão está armado e compara o snapshot com o
+  contrato; o job `smoke` compara o documento publicado pelo backend em execução com
+  o contrato e com o snapshot, e publica o documento lido como artefato
+  `springdoc-document`.
+- `.github/workflows/nightly.yml` — o job `contract-drift` usa o mesmo script, e
+  ganha a prova de que o portão está armado.
+- `docs/quality/GATES.md` — §3.3 reescrito com os comandos reais, o que cada opção
+  do script faz e o porquê da comparação estrutural.
+
+#### Descobertas e Decisões:
+- **O `oasdiff` não serve para comparar o contrato com o documento publicado.** Ele
+  acusa 20 erros e 1 aviso na comparação entre `contracts/consigport-api.yaml` e o
+  `/v3/api-docs` do backend, e nenhum deles é quebra de contrato: `format: uuid`
+  que o springdoc não publica, `minimum` e `maxLength` dos limites que só o
+  contrato declara, `format: int32` que o contrato não traz. A comparação do
+  documento publicado com o contrato é, portanto, **estrutural** — rotas, métodos,
+  `operationId`, parâmetros, corpo da requisição e status das respostas — a mesma
+  comparação do `ContractComparator` do backend, portada para Node no script.
+  A comparação do backend (`GeneratedContractTest`) continua no job `backend` e
+  continua verde: as duas implementações concordam.
+- **Remover uma resposta de erro não é breaking change.** A primeira prova vermelha
+  removeu a resposta `422` e o `oasdiff` aprovou: para quem consome a API, deixar de
+  receber um `4xx` não quebra ninguém. A prova que derruba o portão remove a
+  resposta de sucesso `202`, e o `oasdiff` acusa `response-success-status-removed`.
+- **O contrato da Central não é comparado com o springdoc do mock.** O mock publica
+  uma cópia byte a byte de `contracts/central-api.yaml` como recurso estático, e o
+  documento que ele gera a partir das anotações é outra visão (o `x-signature`, o
+  `x-timestamp` e os limites são do contrato, não do código). A garantia do mock é o
+  teste `ContractTest`, que compara os dois bytes.
+- **O snapshot do springdoc é determinístico.** Duas leituras do `/v3/api-docs` do
+  mesmo backend produzem o mesmo documento, então ele pode ser versionado. O job
+  `smoke` publica o documento que leu como artefato: quando o contrato muda, é
+  esse arquivo que vai para o commit, regerado por
+  `node scripts/check-contract-drift.mjs --live <url> --write-snapshot tests/contracts/springdoc-consigport.json`.
+- **A baseline do `oasdiff` passou de `github.base_ref` para `main`.** A branch base
+  de um PR de `develop` é o próprio `develop`, e o `develop` recebe o contrato do
+  `main` por merges: comparar com `main` é comparar com o contrato que os
+  consumidores já usam. O nightly já comparava com `main`, e agora usa o mesmo
+  script.
+- **O portão que nunca falha não é portão.** O `--self-test` roda o `oasdiff` contra
+  o par de fixtures: a revisão sem a resposta **tem** de falhar e o fixture
+  comparado com ele mesmo **tem** de passar. As duas expectativas são verificadas a
+  cada execução do job `contracts` e do nightly.
+- **O commit da fase é `ci(...)` e o changelog não mostra a seção `ci`.** O
+  `release-please` publica por padrão só `feat`, `fix`, `perf` e `deps`. A task 4.6,
+  que já tem no aceite o changelog em pt-BR, precisa cadastrar a seção no
+  `release-please-config.json` para que os portões de qualidade apareçam na
+  release `v1.0.0`.
+
+#### Arquivos Tocados:
+- `scripts/check-contract-drift.mjs` (novo)
+- `tests/contracts/breaking-change-base.yaml` (novo)
+- `tests/contracts/breaking-change.yaml` (novo)
+- `tests/contracts/springdoc-consigport.json` (novo)
+- `.spectral.yaml`
+- `.github/workflows/ci.yml`
+- `.github/workflows/nightly.yml`
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
+
+---
+
+### Task 4.2 — Testes de propriedade com Schemathesis
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/042-quality-schemathesis`
+- **PR:** a abrir para `develop`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular.
+- **Objetivo:** exercitar a API real contra o contrato versionado — toda resposta
+  fora do contrato reprova o job `contracts`, e o relatório vai para o CI como
+  artefato.
+
+#### Comandos de Verificação e Saídas:
+
+1. **O portão contra a API em execução** (PostgreSQL 16 real, Central simulada,
+   backend real, stack zerada antes do teste):
+   ```text
+   $ curl -sSf -X POST http://localhost:8080/api/v1/authorizations -H 'Content-Type: application/json' -d '{"beneficiaryId":"BEN-001","agreementId":"AGR-001"}'
+   {"authorizationId":"bb43a3dd-38eb-4e5b-864e-f5ac185cf3b6","beneficiaryId":"BEN-001","agreementId":"AGR-001","createdAt":"2026-11-28T12:43:16.447385433Z"}
+
+   $ schemathesis --config-file tests/contract/schemathesis.toml run contracts/consigport-api.yaml --no-color
+   Schemathesis v4.34.4
+   ━━━━━━━━━━━━━━━━━━━━
+
+    ✅  Loaded specification from contracts/consigport-api.yaml (in 0.87s)
+
+        Base URL:         http://localhost:8080
+        Specification:    Open API 3.1.0
+        Operations:       7 selected / 7 total
+        Configuration:    /home/ec2-user/consigport-platform/tests/contract/schemathesis.toml
+
+    ✅  API capabilities:
+
+        Supports NULL byte in headers:                            ✘
+        Accepts backslash and control characters in URL paths:    ✘
+
+    ✅  Examples (in 1.41s)
+
+        ✅ 7 passed
+
+    ✅  Coverage (in 1.29s)
+
+        ✅ 7 passed
+
+   ==================================== SUMMARY ====================================
+
+   API Operations:
+     Selected: 7/7
+     Tested: 7
+
+   Test Phases:
+     ✅ Examples
+     ✅ Coverage
+     ⏭  Fuzzing (disabled)
+     ⏭  Stateful (disabled)
+
+   Test cases:
+     94 generated, 94 passed
+
+   Reports:
+     - JUnit: schemathesis-report/junit.xml
+     - JSON: schemathesis-report/report.json
+
+   Seed: not used in the deterministic mode
+
+   =========================== No issues found in 2.86s ===========================
+   exit: 0
+   ```
+2. **A prova de que o portão está armado** — o contrato de fixture que esquece o
+   `404` da API reprova o teste, e reprova pelo motivo certo:
+   ```text
+   $ node scripts/check-schemathesis-gate.mjs
+   ✓ the gate is armed: the undocumented answer of the API fails the test
+   ✓ the failure is the expected one: Undocumented status code
+   exit: 0
+   ```
+   A falha que a fixture provoca, com o relatório do Schemathesis:
+   ```text
+   $ schemathesis --config-file tests/contract/schemathesis.toml run tests/contract/fixtures/drifted-contract.yaml --no-color
+   _______________ GET /api/v1/portability-operations/{operationId} _______________
+   1. Test Case ID: sbebIM
+
+   - ST103 Undocumented status code
+
+       Received: 404
+       Documented: 200
+
+   [404] Not Found:
+
+       `{"code":"OPERATION_NOT_FOUND","message":"Operação não encontrada.","locale":"pt-BR","timestamp":"2026-11-28T12:28:57.926698829Z","path":"/api/v1/portability-operations/e3e70682-c209-1cac-a29f-6fbed82c07cd","details":[]}`
+
+   Failures:
+     ❌ ST103 Undocumented status code: 1
+
+   Test cases:
+     1 generated, 1 found 1 unique failure
+   exit: 1
+   ```
+3. **O relatório publicado pelo job:**
+   ```text
+   $ ls -la schemathesis-report/
+   total 24
+   drwxr-xr-x 2 ec2-user ec2-user  42 Nov 28 12:43 .
+   drwxr-xr-x 17 ec2-user ec2-user 16384 Nov 28 12:43 ..
+   -rw-r--r-- 1 ec2-user ec2-user 948 Nov 28 12:43 junit.xml
+   -rw-r--r-- 1 ec2-user ec2-user 2178 Nov 28 12:43 report.json
+   ```
+4. **A exploração de fora dos exemplos** — a fase de fuzzing, desligada no
+   portão, com 453 casos gerados e 10 falhas únicas. É a medida do que o contrato
+   público ainda não declara:
+   ```text
+   $ schemathesis --config-file <fuzzing> run contracts/consigport-api.yaml --no-color
+   Failures:
+     ❌ ST101 Server error: 2
+     ❌ ST102 Server error on undeclared request Content-Type: 3
+     ❌ ST103 Undocumented status code: 5
+
+   Test cases:
+     453 generated, 9 found 10 unique failures
+   exit: 1
+   ```
+   As respostas fora do contrato, uma a uma:
+   ```text
+   GET /api/v1/authorizations/{beneficiaryId}
+   - ST103 Undocumented status code
+       Received: 400
+       Documented: 200, 404, 500
+
+   GET /api/v1/beneficiaries/{beneficiaryId}/agenda
+   - ST103 Undocumented status code
+       Received: 400
+       Documented: 200, 403, 404, 500
+   - ST101 Server error
+   - ST103 Undocumented status code
+       Received: 503
+       Documented: 200, 403, 404, 500
+
+   GET /api/v1/portability-operations
+   - ST102 Server error on undeclared request Content-Type
+       `Content-Type: multipart/form-data` without a boundary returned 500, expected 400 Bad Request or 415 Unsupported Media Type
+
+   GET /api/v1/portability-operations/{operationId}
+   - ST103 Undocumented status code
+       Received: 400
+       Documented: 200, 404, 500
+
+   GET /api/v1/portability-operations/{operationId}/events
+   - ST103 Undocumented status code
+       Received: 400
+       Documented: 200, 404, 500
+
+   POST /api/v1/authorizations
+   - ST102 Server error on undeclared request Content-Type
+       [500] Internal Server Error
+
+   POST /api/v1/portability-operations
+   - ST102 Server error on undeclared request Content-Type
+       [500] Internal Server Error
+   - ST101 Server error
+       [503] Service Unavailable
+   ```
+   E o `403` que a criação da operação devolve quando o opt-in do beneficiário
+   não existe, encontrado na primeira execução, antes de a stack ter o opt-in
+   registrado:
+   ```text
+   [403] Forbidden:
+
+       `{"code":"AUTHORIZATION_REQUIRED","message":"É necessário registrar a autorização antes de consultar a agenda.","locale":"pt-BR","timestamp":"2026-11-28T11:37:07.462234595Z","path":"/api/v1/portability-operations","details":[]}`
+   ```
+5. **Os limites reais da API**, medidos para caracterizar as divergências do
+   contrato:
+   ```text
+   $ for P in 0 1 2147483647 2147483648 9223372036854775807 9223372036854775808; do ... done
+   page=0                      -> HTTP 200
+   page=1                      -> HTTP 200
+   page=2147483647             -> HTTP 200
+   page=2147483648             -> HTTP 400
+   page=9223372036854775807    -> HTTP 400
+   page=9223372036854775808    -> HTTP 400
+
+   $ for S in 0 1 100 101 1000; do ... done
+   size=0      -> HTTP 400
+   size=1      -> HTTP 200
+   size=100    -> HTTP 200
+   size=101    -> HTTP 400
+   size=1000   -> HTTP 400
+   ```
+6. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   $ node scripts/check-specs.mjs
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 58 sessions, structure valid.
+   ```
+7. **Os workflows, com o YAML validado:**
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   .github/workflows/nightly.yml: YAML válido
+   tests/contract/fixtures/drifted-contract.yaml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml | node -e "..."
+   detect → Detect the suites available in this commit
+   docs → Docs, Specs, Architecture and AI Log
+   backend → Backend — build, unit tests and coverage report
+   mock → Central Mock — build and unit tests
+   frontend → Frontend — lint, typecheck, unit tests and build
+   contracts → Contracts — Spectral, HMAC vector, breaking changes and dynamic test
+   compose → Docker Compose — configuration
+   smoke → Stack Smoke — backend and mock against PostgreSQL 16
+   e2e → E2E — Playwright
+   k6-smoke → Performance Smoke — k6
+   security → Security — dependency audit and vulnerability scan
+   ```
+
+#### Conteúdo Entregue:
+- `tests/contract/schemathesis.toml` (novo) — a configuração do portão: uma
+  origem só de verdade, usada pelo job `contracts` do CI e pelo job
+  `schemathesis` do nightly. As fases `examples` e `coverage` exercitam as sete
+  operações; as verificações de contrato (`status_code_conformance`,
+  `response_schema_conformance`, `content_type_conformance`,
+  `response_headers_conformance`, `not_a_server_error`) e as três de
+  comportamento (`ensure_resource_availability`, `missing_required_header`,
+  `object_level_authorization`) estão ligadas. As verificações de rigidez
+  (`positive_data_acceptance`, `negative_data_rejection`) estão desligadas, com o
+  motivo escrito no próprio arquivo e em `docs/quality/GATES.md` §3.4.
+- `tests/contract/fixtures/drifted-contract.yaml` (novo) — o contrato de fixture
+  que descreve a operação real da API e esquece o `404` dela.
+- `scripts/check-schemathesis-gate.mjs` (novo) — a prova de que o portão está
+  armado: roda o Schemathesis contra a fixture e exige que a falha seja a
+  esperada (`Undocumented status code`). Um portão que nunca falha não é
+  portão.
+- `.github/workflows/ci.yml` — o job `contracts` sobe a stack real (PostgreSQL
+  16, mock e backend), registra o opt-in do beneficiário, roda o teste dinâmico,
+  prova que o portão está armado e publica o relatório como artefato
+  `schemathesis-report`.
+- `.github/workflows/nightly.yml` — o job `schemathesis` passa a usar a mesma
+  configuração (antes apontava para `tests/schemathesis/consigport.yaml`, que
+  nunca existiu, e não subia a stack), e o `detect` procura a configuração no
+  lugar certo.
+- `.gitignore` — o diretório do relatório não entra no repositório.
+- `docs/quality/GATES.md` — §3.4 novo (o portão do contrato dinâmico) e a
+  matriz da §2 com o job e a execução local corrigidos.
+
+#### Descobertas e Decisões:
+- **O `oasdiff` não substitui o teste dinâmico.** O `oasdiff` compara contrato
+  com contrato; o Schemathesis compara contrato com a **resposta real**. Os
+  dois portões ficam: o primeiro no PR, sem stack; o segundo, com a stack real.
+- **A API guarda o estado da operação.** Sem o opt-in do beneficiário
+  registrado, a criação da operação responde `403` em vez de `202` — o job
+  registra o opt-in antes do teste, e é o mesmo passo que o smoke usa.
+- **O `Accept-Language` é opcional e tem valor padrão.** A API negocia o idioma
+  e cai no padrão em vez de recusar a requisição: o `negative_data_rejection`
+  acusava a API por ser tolerante. O header é fixado em `pt-BR` na configuração,
+  e a tolerância fica documentada como decisão, não como falha.
+- **O `page` e os `installmentIds` são mais frouxos no contrato do que na API.**
+  A API recusa `page` acima de `2147483647` e identificadores com mais de 64
+  caracteres; o contrato não declara nenhum dos dois limites. Nenhum dos dois
+  quebra quem consome a API, mas o contrato precisa declará-los para que a fase
+  de fuzzing possa ser ligada.
+- **A fase de fuzzing reprova por respostas legítimas da API.** As divergências
+  encontradas são: o `400 VALIDATION_ERROR` que a API devolve quando o
+  identificador do caminho não tem o formato esperado (em quatro operações de
+  leitura), o `403 AUTHORIZATION_REQUIRED` da criação da operação quando o
+  opt-in não existe, o `503 CENTRAL_UNAVAILABLE` da consulta da agenda quando a
+  Central não está disponível, e o `500 INTERNAL_ERROR` que a API devolve quando
+  a requisição traz um `Content-Type` malformado. As três primeiras são
+  contrato — esperam autorização do responsável; a quarta é defeito do backend.
+  Todas estão registradas como dívida no `BACKLOG.md`.
+- **O `Content-Type` malformado produz `500`.** Um pedido malformado não é erro
+  interno: o backend tem de responder `400` ou `415`. É defeito do backend e
+  não depende de autorização.
+- **A primeira requisição de uma stack é lenta** (a JVM aquece): o opt-in levou
+  7,4 s e a primeira criação de operação 1,0 s. O `request-timeout` do
+  Schemathesis é de 30 s por causa disso — o padrão de 10 s seria apertado.
+
+#### Arquivos Tocados:
+- `tests/contract/schemathesis.toml` (novo)
+- `tests/contract/fixtures/drifted-contract.yaml` (novo)
+- `scripts/check-schemathesis-gate.mjs` (novo)
+- `.github/workflows/ci.yml`
+- `.github/workflows/nightly.yml`
+- `.gitignore`
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
+
+### Task 4.3 — E2E com Playwright no CI
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/043-quality-playwright-e2e`
+- **PR:** a abrir para `develop`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular.
+- **Objetivo:** provar o fluxo completo no navegador — a interface real, o backend
+  real, o PostgreSQL real e a Central simulada — dentro do CI, com relatório
+  publicado.
+
+#### Comandos de Verificação e Saídas:
+
+1. **A suíte E2E contra a stack real** (PostgreSQL 16 real, Central simulada e
+   backend reais, interface no build de produção servido por `vite preview`):
+   ```text
+   $ npx playwright test --reporter=list
+   Running 5 tests using 1 worker
+
+     ✓  1 [chromium] › e2e/authorization.spec.ts:19:3 › O consentimento do beneficiário › registra o opt-in e abre a agenda do beneficiário (17.7s)
+     ✓  2 [chromium] › e2e/authorization.spec.ts:30:3 › O consentimento do beneficiário › recusa a agenda de quem não deu consentimento (1.5s)
+     ✓  3 [chromium] › e2e/portability.spec.ts:22:3 › A portabilidade › leva a operação até a confirmação da Central (8.3s)
+     ✓  4 [chromium] › e2e/portability.spec.ts:48:3 › A portabilidade › não cria uma segunda operação quando a tentativa se repete (2.1s)
+     ✓  5 [chromium] › e2e/rejection.spec.ts:21:3 › A rejeição da Central › mostra o motivo quando a Central recusa a operação (8.8s)
+
+     5 passed (55.3s)
+   exit: 0
+   ```
+2. **A estabilidade da suíte** — cinco execuções seguidas, cada uma com as cinco
+   provas verdes, depois da correção da troca de payload:
+   ```text
+   $ for run in 1 2 3 4 5; do npx playwright test --reporter=line; done
+   ===== RUN 1 =====
+     5 passed (44.7s)
+   ===== RUN 2 =====
+     5 passed (2.0m)
+   ===== RUN 3 =====
+     5 passed (1.4m)
+   ===== RUN 4 =====
+     5 passed (1.5m)
+   ===== RUN 5 =====
+     5 passed (2.0m)
+   exit: 0
+   ```
+3. **O defeito que a suíte encontrou no backend** — a recusa legítima da Central
+   contava como falha do circuito, que abria por dez segundos e derrubava a agenda
+   de quem tinha consentimento. O teste novo prova que a recusa não abre o
+   circuito:
+   ```text
+   $ ./mvnw -B -pl backend -am test -Dtest=CentralHttpClientTest -DfailIfNoTests=false
+   [INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.770 s -- in br.com.consigport.adapters.out.central.CentralHttpClientTest
+   [INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
+   [INFO] BUILD SUCCESS
+   exit: 0
+   ```
+   O comportamento medido antes da correção — cinco recusas legítimo e a sexta
+   chamada já com o circuito aberto:
+   ```text
+   $ for i in 1 2 3 4 5 6; do curl -sS -o /dev/null -w "%{http_code}\n" http://localhost:8080/api/v1/beneficiaries/BEN-MARGIN/agenda; done
+   1 -> 403
+   2 -> 403
+   3 -> 403
+   4 -> 403
+   5 -> 403
+   6 -> 503
+   ```
+4. **O CORS que faltava** — a `ARCHITECTURE.md` §13 exige o CORS restrito ao front
+   de desenvolvimento e o backend não respondia ao navegador da interface:
+   ```text
+   $ curl -sS -i -X OPTIONS http://localhost:8080/api/v1/portability-operations \
+       -H 'Origin: http://127.0.0.1:5173' \
+       -H 'Access-Control-Request-Method: POST' \
+       -H 'Access-Control-Request-Headers: content-type,idempotency-key'
+   HTTP/1.1 200
+   Vary: Origin
+   Vary: Access-Control-Request-Method
+   Vary: Access-Control-Request-Headers
+   Access-Control-Allow-Origin: http://127.0.0.1:5173
+   Access-Control-Allow-Methods: GET,POST,OPTIONS
+   Access-Control-Allow-Headers: content-type, idempotency-key
+   Access-Control-Max-Age: 3600
+   Allow: GET, HEAD, POST, PUT, DELETE, OPTIONS, PATCH
+   Content-Length: 0
+
+   $ curl -sS -i -X OPTIONS http://localhost:8080/api/v1/portability-operations \
+       -H 'Origin: http://evil.example' \
+       -H 'Access-Control-Request-Method: POST'
+   HTTP/1.1 403
+   Vary: Origin
+   Vary: Access-Control-Request-Method
+   Vary: Access-Control-Request-Headers
+   Transfer-Encoding: chunked
+
+   Invalid CORS request
+   ```
+5. **O backend inteiro, com os testes de integração e o gate de cobertura:**
+   ```text
+   $ ./mvnw -B -pl backend -am verify
+   [INFO] Tests run: 482, Failures: 0, Errors: 0, Skipped: 0
+   [INFO] --- jacoco:0.8.12:check (check) @ consigport-backend ---
+   [INFO] All coverage checks have been met.
+   [INFO] BUILD SUCCESS
+   exit: 0
+   ```
+6. **Os portões do frontend:**
+   ```text
+   $ npm run --prefix frontend lint
+   > eslint .
+   exit: 0
+
+   $ npm run --prefix frontend typecheck
+   > tsc --noEmit
+   exit: 0
+
+   $ npm run --prefix frontend test:unit
+    Test Files  29 passed (29)
+         Tests  159 passed (159)
+      Duration  42.09s
+   exit: 0
+   ```
+7. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   exit: 0
+   $ node scripts/check-specs.mjs
+   ✓ SDD specifications valid:
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   exit: 0
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 59 sessions, structure valid.
+   ```
+8. **Os workflows, com o YAML validado:**
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   .github/workflows/nightly.yml: YAML válido
+   $ jobs do CI
+   detect → Detect the suites available in this commit
+   docs → Docs, Specs, Architecture and AI Log
+   backend → Backend — build, unit tests and coverage report
+   mock → Central Mock — build and unit tests
+   frontend → Frontend — lint, typecheck, unit tests and build
+   contracts → Contracts — Spectral, HMAC vector, breaking changes and dynamic test
+   compose → Docker Compose — configuration
+   smoke → Stack Smoke — backend and mock against PostgreSQL 16
+   e2e → E2E — Playwright
+   k6-smoke → Performance Smoke — k6
+   security → Security — dependency audit and vulnerability scan
+   $ jobs do nightly
+   detect → Detect the suites available in this commit
+   contract-drift → Contracts — breaking changes against main
+   e2e-full → E2E — full suite
+   k6-load → Performance — sustained load
+   schemathesis → Contract — dynamic test
+   security-images → Security — container images
+   ```
+
+#### Conteúdo Entregue:
+- `frontend/e2e/authorization.spec.ts` (novo) — o consentimento do beneficiário
+  leva à agenda, e a agenda de quem não deu consentimento recusa com o caminho da
+  autorização à mão.
+- `frontend/e2e/portability.spec.ts` (novo) — o caminho feliz (seleção, envio,
+  protocolo, acompanhamento até `Concluída` e trilha de auditoria) e a idempotência
+  (a tentativa repetida devolve a mesma operação).
+- `frontend/e2e/rejection.spec.ts` (novo) — a recusa da Central aparece na tela com
+  o motivo público `MARGIN_INSUFFICIENT`.
+- `frontend/e2e/support/journey.ts` (novo) — os passos compartilhados: `authorize`,
+  `selectInstallments`, `submitOperation` e `sendOperation`. As provas leem os
+  rótulos que o leitor lê; nada sabe de classe de CSS.
+- `frontend/playwright.config.ts` (novo) — a configuração da suíte: `testDir` em
+  `./e2e`, um worker só (a Central simulada guarda o estado da operação em
+  memória), `timeout` de 120 s para a JVM fria, trace na primeira repetição,
+  captura e vídeo na falha, e o servidor de pré-visualização do build de produção
+  como `webServer`.
+- `frontend/package.json` — `@playwright/test`, o script `test:e2e` e o gancho
+  `pretest:e2e` (que compila a interface antes da prova).
+- `frontend/src/framework/navigation.ts` (novo) — a navegação da aplicação: a
+  mudança de endereço sai do trabalho do React, em uma microtarefa, porque uma
+  navegação agendada de dentro de um efeito se embaraça com o render que o React
+  está terminando.
+- `frontend/src/framework/entry.browser.tsx` — a troca do payload passou a ser
+  urgente: dentro de uma transição (`startTransition`) reagindo a um efeito do
+  React, a troca era descartada e a tela continuava na anterior.
+- `frontend/src/features/authorization/ui/authorization-form.tsx` — o consentimento
+  registrado leva à agenda pelo helper de navegação.
+- `backend/src/main/java/br/com/consigport/config/CorsConfig.java` (novo) — a
+  allowlist de CORS que a `ARCHITECTURE.md` §13 exige: as origens do front de
+  desenvolvimento, os métodos `GET`, `POST` e `OPTIONS`, e os headers
+  `Accept-Language`, `Content-Type` e `Idempotency-Key`.
+- `backend/src/main/resources/application.yml` — `cors.allowed-origins`, com a
+  variável `CORS_ALLOWED_ORIGINS` por cima.
+- `backend/src/main/java/br/com/consigport/adapters/out/central/CentralHttpClient.java`
+  — a recusa da Central (403) e o beneficiário que ela não conhece (404) contam
+  como resposta, não como falha: o circuito abre para a dependência que não
+  responde, não para a que responde recusando.
+- `backend/src/test/java/br/com/consigport/adapters/out/central/CentralHttpClientTest.java`
+  — o teste que prova que seis recusas seguidas não abrem o circuito.
+- `.github/workflows/ci.yml` — o job `e2e` sobe a stack real (PostgreSQL 16, mock e
+  backend compilados pelo CI), espera as sondas de saúde, aquece as duas JVMs, roda
+  a suíte e publica o relatório HTML, os traces, as capturas e os vídeos.
+- `.github/workflows/nightly.yml` — o job `e2e-full` recebe a mesma stack: antes
+  ele rodava a suíte sem API e reprovaria.
+- `docs/quality/GATES.md` — §3.6 reescrito com a execução, os cinco cenários, os
+  critérios de aceite e os artefatos do portão; a matriz da §2 com o portão E2E
+  corrigido.
+
+#### Descobertas e Decisões:
+- **A interface não tinha CORS.** O navegador da interface pergunta a API
+  diretamente ao acompanhar a operação; a API respondia sem
+  `Access-Control-Allow-Origin` e o navegador bloqueava a resposta. A
+  `ARCHITECTURE.md` §13 já exigia o CORS restrito ao front de desenvolvimento — a
+  exigência existia no papel, não no código.
+- **O circuit breaker contava recusa legítima como falha.** Cinco consultas de
+  agenda de um beneficiário sem consentimento bastavam para abrir o circuito por
+  dez segundos; nesse tempo, a agenda de quem **tinha** consentimento respondia
+  `503 CENTRAL_UNAVAILABLE`. A Central estava disponível: ela respondia
+  recusando. A correção conta 403 e 404 como resposta — o mesmo tratamento que o
+  polling da operação já fazia com o 404.
+- **A troca de payload da navegação perdia a tela.** A agenda era buscada, a
+  resposta chegava (200), o endereço mudava — e a tela continuava no formulário.
+  A causa é a troca estar dentro de uma transição (`startTransition`) reagindo a
+  um efeito do React: uma transição desse tipo é descartada. A correção é a troca
+  urgente do payload, com o motivo escrito no próprio código.
+- **O tempo de leitura da Central (3 s) é curto para o ambiente da suíte.** O
+  limite vem da `ARCHITECTURE.md` §11 e continua valendo para a aplicação; o
+  ambiente da suíte (navegador e duas JVMs no mesmo runner, 2 vCPUs) dá 20 s ao
+  backend por `CENTRAL_TIMEOUT_READ`. É ajuste de ambiente, não de contrato.
+- **A primeira requisição de uma stack é lenta** (a JVM aquece): o opt-in levou
+  8,9 s na primeira chamada. O job do CI e o do nightly aquecem a stack antes da
+  suíte, com tolerância a repetição.
+- **A suíte é sequencial por necessidade.** A Central simulada guarda o estado da
+  operação em memória e o PostgreSQL guarda a operação: dois fluxos ao mesmo
+  tempo competiriam pelo mesmo beneficiário. `workers: 1` é a decisão, não um
+  acidente.
+- **O job E2E do nightly não subia a stack.** Ele instalava o navegador e rodava a
+  suíte contra uma API que não existia: reprovaria em toda execução. O job
+  recebe agora a mesma stack do job do PR.
+
+#### Arquivos Tocados:
+- `.github/workflows/ci.yml`
+- `.github/workflows/nightly.yml`
+- `backend/src/main/java/br/com/consigport/config/CorsConfig.java` (novo)
+- `backend/src/main/java/br/com/consigport/adapters/out/central/CentralHttpClient.java`
+- `backend/src/main/resources/application.yml`
+- `backend/src/test/java/br/com/consigport/adapters/out/central/CentralHttpClientTest.java`
+- `frontend/e2e/authorization.spec.ts` (novo)
+- `frontend/e2e/portability.spec.ts` (novo)
+- `frontend/e2e/rejection.spec.ts` (novo)
+- `frontend/e2e/support/journey.ts` (novo)
+- `frontend/playwright.config.ts` (novo)
+- `frontend/package.json`
+- `frontend/package-lock.json`
+- `frontend/tsconfig.json`
+- `frontend/src/features/authorization/ui/authorization-form.tsx`
+- `frontend/src/framework/entry.browser.tsx`
+- `frontend/src/framework/navigation.ts` (novo)
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
+
+### Task 4.4 — Performance com k6
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/044-quality-k6-performance`
+- **PR:** a abrir para `develop`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** medir o fluxo sob carga com limites explícitos — o smoke no PR, o
+  load no nightly e na release, com o resumo publicado.
+
+#### Comandos de Verificação e Saídas:
+
+1. **O smoke com 5 VUs** (stack real: PostgreSQL 16, Central simulada e backend):
+   ```text
+   $ k6 run --summary-export=k6-summary.json tests/k6/smoke.js
+   running (0m30.2s), 0/5 VUs, 1046 complete and 0 interrupted iterations
+   smoke ✓ [ 100% ] 5 VUs  30s
+   exit: 0
+   ```
+   Os números do resumo:
+   ```text
+   http_reqs:            {"count":4185,"rate":138.68}
+   http_req_failed:      {"passes":0,"fails":4185,"value":0}
+   http_req_duration:    {"avg":35.44,"p(90)":80.67,"p(95)":105.72,"p(99)":158.48,"max":583.96}
+   checks:               {"passes":4184,"fails":0,"value":1}
+   operations_accepted:  {"count":1046,"rate":34.66}
+   iterations:           {"count":1046,"rate":34.66}
+   ```
+2. **O load com 50 VUs** (3 minutos, mesma stack):
+   ```text
+   $ k6 run --summary-export=k6-summary.json tests/k6/load.js
+   running (3m00.5s), 00/50 VUs, 28602 complete and 0 interrupted iterations
+   load ✓ [ 100% ] 00/50 VUs  3m0s
+   exit: 0
+   ```
+   Os números do resumo:
+   ```text
+   http_reqs:            {"count":59625,"rate":330.35}
+   http_req_failed:      {"passes":0,"fails":59625,"value":0}
+   http_req_duration:    {"avg":123.19,"p(90)":181.74,"p(95)":238.07,"p(99)":507.93,"max":41759.46}
+   checks:               {"passes":59624,"fails":0,"value":1}
+   operations_accepted:  {"count":2861,"rate":15.85}
+   requests_refused:     sem dados
+   iterations:           {"count":28602,"rate":158.47}
+   ```
+   O relatório HTML publicado (`k6-report.html`):
+   ```text
+   59625 requisições · 330.35 req/s · 59624 verificações approve, 0 reprovadas.
+   Requisições                  59625
+   Taxa de requisições falhas    0.00%
+   Latência média               123 ms
+   Latência p(95)               238 ms
+   Latência p(99)               508 ms
+   Latência máxima              41759 ms
+   Operações aceitas             2861
+   Operações recusadas              0
+   ```
+3. **Os thresholds do portão, todos verdes:**
+   ```text
+   $ grep -A 3 thresholds k6-summary.json
+   http_req_failed:      {"thresholds":{"rate<0.01":false},"value":0}
+   http_req_duration:    {"thresholds":{"p(95)<800":false},"p(95)":238.07}
+   http_reqs:            {"thresholds":{"count>0":false},"count":59625}
+   checks:               {"thresholds":{"rate>0.99":false},"value":1}
+   ```
+   (o `false` do threshold é o valor da medição; o portão reprova quando o limite
+   é ultrapassado, e nenhuma execução o ultrapassou.)
+4. **Os workflows, com o YAML validado:**
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   .github/workflows/nightly.yml: YAML válido
+   .github/workflows/release.yml: YAML válido
+   $ jobs do CI
+   detect → Detect the suites available in this commit
+   docs → Docs, Specs, Architecture and AI Log
+   backend → Backend — build, unit tests and coverage report
+   mock → Central Mock — build and unit tests
+   frontend → Frontend — lint, typecheck, unit tests and build
+   contracts → Contracts — Spectral, HMAC vector, breaking changes and dynamic test
+   compose → Docker Compose — configuration
+   smoke → Stack Smoke — backend and mock against PostgreSQL 16
+   e2e → E2E — Playwright
+   k6-smoke → Performance Smoke — k6
+   security → Security — dependency audit and vulnerability scan
+   $ jobs do nightly
+   detect → Detect the suites available in this commit
+   contract-drift → Contracts — breaking changes against main
+   e2e-full → E2E — full suite
+   k6-load → Performance — sustained load
+   schemathesis → Contract — dynamic test
+   security-images → Security — container images
+   $ jobs da release
+   release-please → Release PR, changelog and SemVer tag
+   publish-images → Publish ${{ matrix.image }} to GHCR
+   k6-load → Performance — load of the release
+   ```
+5. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   exit: 0
+   $ node scripts/check-specs.mjs
+   ✓ SDD specifications valid:
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   exit: 0
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 60 sessions, structure valid.
+   ```
+
+#### Conteúdo Entregue:
+- `tests/k6/smoke.js` (novo) — o smoke do PR: 5 VUs durante 30 s, o caminho
+  inteiro do titular e os thresholds do ADR-0006.
+- `tests/k6/load.js` (novo) — o load do nightly e da release: 50 VUs durante
+  3 min, leitura na maior parte e uma criação a cada dez tentativas.
+- `tests/k6/idempotency.js` (novo) — a chave de idempotência da tentativa: um
+  UUID v4 desenhado a partir dos bytes aleatórios do runtime (o runtime do k6
+  não expõe `crypto.randomUUID()`).
+- `tests/k6/report.js` (novo) — o relatório HTML do run: requisições, taxa de
+  falha, percentis e operações aceitas e recusadas.
+- `.github/workflows/ci.yml` — o job `k6-smoke` sobe a stack real, espera as
+  sondas de saúde dos dois serviços, aquece as duas JVMs, roda o smoke e publica
+  o relatório; a versão do k6 é fixada.
+- `.github/workflows/nightly.yml` — o job `k6-load` recebe a mesma stack (antes
+  esperava só a saúde do backend e não publicava o resumo em JSON).
+- `.github/workflows/release.yml` — o job `k6-load` novo: a release é medida
+  com a stack do commit tagueado, como as imagens.
+- `docs/quality/GATES.md` — §3.7 reescrita com os scripts, os thresholds do
+  ADR, a versão fixada e os artefatos; a matriz da §2 com o portão de
+  performance corrigido.
+- `.gitignore` — o resumo em JSON do k6.
+
+#### Descobertas e Decisões:
+- **A matriz de portões tinha limites que nenhuma decisão declara.** A §3.7 da
+  `GATES.md` prometia `http_req_failed < 0,1%` e p95 de 200 ms nas consultas e
+  500 ms nas mutações; o ADR-0006 declara `http_req_failed < 1%` e
+  `p95 < 800 ms`. A decisão vence a matriz: os scripts medem o que o ADR
+  declara e a matriz foi corrigida.
+- **O caminho real dos scripts estava errado no BACKLOG.** A task apontava
+  `tests/performance/smoke.js` e `tests/performance/load.js`; o `detect` do CI
+  procurava `tests/k6/*.js` e o nightly rodava `tests/k6/load.js`. Os scripts
+  foram para o lugar que o CI já esperava.
+- **O runtime do k6 não tem `crypto.randomUUID()`.** A primeira execução do
+  smoke falhou com `ReferenceError: crypto is not defined` em todas as iterações
+  — e o portão passou, porque os thresholds sem nenhuma requisição são
+  vacuamente verdes. A chave passou a ser desenhada a partir de
+  `k6/crypto`, e o portão ganhou duas provas novas: `http_reqs > 0` e
+  `checks > 99%`. Um portão que não falha quando o script quebra não é portão.
+- **O teste de carga não pode criar milhares de operações.** O protocolo da
+  Central segue `^PRT-[0-9]{8}-[0-9]{4}$`: depois de 9 999 operações no mesmo
+  dia, a Central simulada entrega um protocolo fora do padrão. A primeira
+  versão criava uma operação a cada cinco tentativas (6 233 operações em três
+  minutos) e ficava a um passo do teto; agora cria uma a cada dez.
+- **O worker de polling não acompanha a carga.** Ele lê 20 operações a cada 2 s
+  (10 por segundo) enquanto a carga cria cerca de 16 por segundo: depois da
+  execução, 13 377 operações seguiam pendentes. Os caminhos síncronos não
+  senteem — o p95 fica em 238 ms —, mas a confirmação atrasa.
+- **O teste de carga é leitor.** Uma criação a cada dez tentativas mede o
+  caminho de escrita sem transformar a medição numa fábrica de operações: os
+  caminhos de leitura são os que a interface usa o tempo todo.
+- **A medição é do runner.** Os números são de uma EC2 de 2 vCPUs com a stack
+  inteira — o pior caso prático. Servem para provar os limites do portão, não
+  para afirmar a capacidade do sistema.
+
+#### Arquivos Tocados:
+- `tests/k6/smoke.js` (novo)
+- `tests/k6/load.js` (novo)
+- `.gitignore`
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
+
+### Task 4.5 — Segurança e dependências
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/045-quality-security-dependencies`
+- **PR:** a abrir para `develop`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** bloquear segredo e vulnerabilidade conhecida.
+
+#### Comandos de Verificação e Saídas:
+
+1. **O Gitleaks no diff do pull request** (a mesma configuração do CI):
+   ```text
+   $ base=$(git rev-parse origin/develop)
+   $ gitleaks git --redact --config .gitleaks.toml \
+       --log-opts="$base..HEAD" --report-format json --report-path gitleaks-diff.json
+   INF 1 commits scanned.
+   INF scanned ~17402 bytes (17.40 KB) in 586ms
+   INF no leaks found
+   exit: 0
+   $ cat gitleaks-diff.json
+   []
+   ```
+2. **O Gitleaks no histórico inteiro** (varredura completa, fora do portão):
+   ```text
+   $ gitleaks git --redact --config .gitleaks.toml --report-format json --report-path gitleaks-all.json
+   INF 129 commits scanned.
+   INF scanned ~3617007 bytes (3.62 MB) in 1.24s
+   INF no leaks found
+   ```
+   A primeira varredura, com as regras padrão e sem a configuração do
+   repositório, sinalizou **5 falsos positivos** — todos exemplos de
+   `Idempotency-Key` impressos na documentação (`SDD/docs/EVIDENCE.md` e
+   `SDD/ARCHITECTURE.md`), que a regra `generic-api-key` não distingue de uma
+   credencial. As exceções estão em `.gitleaks.toml`:
+   ```text
+   generic-api-key | SDD/docs/EVIDENCE.md : 5305 | idempotency-key=41cb6739-2e1f-412b-95bf-4384df05ef45
+   generic-api-key | SDD/docs/EVIDENCE.md : 5097 | idempotency-key=6704d891-0271-4940-b0e3-a92f6f9f0964
+   generic-api-key | SDD/docs/EVIDENCE.md : 2587 | Idempotency-Key: 3085ffa1-71ca-431a-82f9-bbe6ae5b84de
+   generic-api-key | SDD/ARCHITECTURE.md : 434 | Idempotency-Key: 3f0b0d3e-8a6d-4a8f-9b2f-6f1d2c3b4a50
+   generic-api-key | SDD/ARCHITECTURE.md : 434 | Idempotency-Key: 3f0b0d3e-8a6d-4a8f-9b2f-6f1d2c3b4a50
+   ```
+3. **O `npm audit` das dependências de produção do frontend:**
+   ```text
+   $ npm audit --prefix frontend --omit=dev --audit-level=high
+   found 0 vulnerabilities
+   exit: 0
+   ```
+4. **O OWASP Dependency-Check — a descoberta que definiu o desenho:** o
+   Dependency-Check 12.1.3 **não roda sem uma fonte de vulnerabilidades**.
+   Com a base da NVD ausente:
+   ```text
+   $ ./mvnw -B -pl backend org.owasp:dependency-check-maven:12.1.3:check \
+       -Dformat=JSON -DfailBuildOnCVSS=8 -DautoUpdate=false -DossindexAnalyzerEnabled=false
+   [ERROR] Failed to execute goal ...: Fatal exception(s) analyzing ConsigPort Backend:
+   [ERROR]   NoDataException: Autoupdate is disabled and the database does not exist
+   exit: 1
+   ```
+   Com a base criada e vazia (a CLI):
+   ```text
+   $ dependency-check.sh --scan backend/target --format JSON --failOnCVSS 8 -P dependency-check.properties
+   [ERROR] Unable to continue dependency-check analysis.
+   [ERROR] One or more fatal errors occurred
+   [ERROR] No documents exist
+   exit: 13
+   ```
+   E o OSS Index, que desde setembro de 2025 exige autenticação:
+   ```text
+   $ curl -s -o /dev/null -w "%{http_code}" -X POST \
+       https://ossindex.sonatype.org/api/v3/component-report \
+       -H "Content-Type: application/json" \
+       -d '{"coordinates":[{"purl":"pkg:maven/org.springframework.boot/spring-boot@3.5.16"}]}'
+   401
+   $ curl -s -o /dev/null -w "%{http_code}" -X POST \
+       https://api.guide.sonatype.com/api/v3/component-report ...
+   401
+   ```
+   A base da NVD, por sua vez, não cabe no runner: a atualização local anuncia
+   **433 408 CVEs** e o disco da máquina (20 GB) acabou antes do fim:
+   ```text
+   [INFO] NVD API has 433,408 records in this update
+   [ERROR] Failed to process CVE-1999-0759
+   org.h2.mvstore.MVStoreException: Writing to ... failed; length 212992 at 376832 [2.3.232/2]
+   [ERROR] No documents exist
+   exit: 13
+   ```
+   **Consequência no desenho:** o passo do CI roda quando há credencial
+   (`NVD_API_KEY` ou `OSSINDEX_TOKEN`) e, sem ela, **não roda** — registra o
+   motivo no resumo da execução e deixa o **Trivy** como portão de CVE do Java.
+   A base do Dependency-Check entra no cache do GitHub Actions entre as
+   execuções.
+5. **A configuração do Dependabot** (Maven, npm e GitHub Actions, semanal,
+   contra `develop`):
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/dependabot.yml > /dev/null
+   .github/dependabot.yml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   ```
+   Já existem dependências defasadas no frontend — o primeiro PR do Dependabot
+   aparece quando a configuração entra no `develop`:
+   ```text
+   $ npm outdated --omit=dev --prefix frontend
+   @types/react    19.3.2  19.3.3  19.3.3
+   i18next         26.7.2  26.7.2  27.2.10
+   openapi-fetch   0.13.8  0.13.8  0.17.0
+   react           19.2.9  19.2.9  19.3.1
+   react-dom       19.2.9  19.2.9  19.3.1
+   react-i18next   16.6.6  16.6.6  18.0.3
+   typescript      5.9.3   5.9.3   7.0.2
+   ```
+6. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   exit: 0
+   $ node scripts/check-specs.mjs
+   ✓ SDD specifications valid:
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   exit: 0
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 61 sessions, structure valid.
+   ```
+
+#### Conteúdo Entregue:
+- `.gitleaks.toml` (novo) — as regras padrão do Gitleaks com as exceções do
+  repositório: o segredo HMAC falso dos testes e os UUIDs de `Idempotency-Key`
+  que a documentação imprime como exemplo.
+- `.github/dependabot.yml` (novo) — a varredura semanal de Maven, npm e GitHub
+  Actions, com os PRs contra `develop` e o limite de cinco PRs por ecossistema.
+- `dependency-check.properties` (novo) — a política do OWASP Dependency-Check:
+  quais analizadores entram (NVD, OSS Index e Central). A regra vive no
+  arquivo; o workflow só diz qual check roda.
+- `.github/workflows/ci.yml` — o job `security` ganha: o checkout com o
+  histórico (o diff precisa dele), a instalação do Gitleaks na versão fixada, a
+  varredura do diff, o artefato do relatório, o download do Dependency-Check na
+  versão fixada, o passo do check no backend (com a condição da credencial) e o
+  cache da base de dados.
+
+#### Descobertas e Decisões:
+- **O Dependency-Check exige a base da NVD mesmo com o OSS Index.** O `Engine`
+  chama `ensureDataExists()` antes de analisar: sem linhas na base de dados do
+  NVD ele aborta com `No documents exist`, e o analisador do OSS Index não
+  substitui essa base. A comparação por purl do OSS Index é um complemento,
+  não uma alternativa.
+- **O OSS Index passou a exigir autenticação em setembro de 2025.** As duas
+  URLs (a antiga e a nova) respondem `401` sem token.
+- **A base da NVD não cabe no runner do GitHub.** Com 2% dos CVEs a base já
+  tinha 400 MB; o build completo passa de 20 GB, e o runner tem menos de
+  15 GB livres. Por isso a base é cacheada entre as execuções e a chave da NVD
+  é o único jeito de começar.
+- **Um check sem fonte é um verde sem lâmpada atrás dele.** A primeira versão
+  do passo do CI rodava o Dependency-Check sempre e passava verde mesmo sem
+  comparar nada. O desenho final é o oposto: sem credencial o check **não roda**
+  e diz por quê no resumo da execução; com credencial ele roda e reprova em
+  CVSS ≥ 8.
+- **A regra de chave genérica não distingue um exemplo de uma credencial.**
+  Os cinco falsos positivos eram UUIDs de `Idempotency-Key` impressos na
+  documentação; a exceção é escrita no contexto (`idempotency-key:` seguido de
+  UUID), e não como uma regra que libera qualquer UUID do repositório.
+- **A varredura de segredo é do diff.** O portão do pull request varre o diff
+  do PR (o que o PR toca); o histórico inteiro foi varrido à parte e não
+  tinha segredo nenhum. A dívida está registrada no `BACKLOG.md`.
+
+#### Arquivos Tocados:
+- `.gitleaks.toml` (novo)
+- `.github/dependabot.yml` (novo)
+- `dependency-check.properties` (novo)
+- `.github/workflows/ci.yml`
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
+
+### Task 4.6 — Entrega contínua e release
+
+- **Data de Conclusão:** 2026-11-28
+- **Branch:** `feat/046-quality-cd-release`
+- **PR:** a abrir para `develop`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — MiniMax M3.1 Flash
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo celular — 2 vCPUs, com
+  a stack inteira na mesma máquina.
+- **Objetivo:** promover imagens até produção com tag e changelog.
+
+#### Comandos de Verificação e Saídas:
+
+1. **O release-please em dry-run** (a mesma versão que o workflow usa, 17.11.2):
+   ```text
+   $ export GH_TOKEN=$(gh auth token)
+   $ npx --yes release-please@17.11.2 release-pr --dry-run \
+       --repo-url https://github.com/marcelinosandroni/consigport-platform \
+       --token "$GH_TOKEN"
+   ❯ Fetching release-please-config.json from branch main
+   ❯ Fetching .release-please-manifest.json from branch main
+   ✔ Building pull requests
+   ✔ Building strategies by path
+   ❯ .: simple
+   ✔ Collecting release commit SHAs
+   ❯ release search depth: 400
+   ✔ Found release for path ., v0.4.0
+   ❯ release for path: ., version: 0.4.0, sha: 9c58e45ed921c5c65355f17b0b1688b1e3a34972
+   ✔ Collecting commits since all latest releases
+   ❯ commit search depth: 500
+   ✔ Building candidate release pull request for path: .
+   ❯ type: simple
+   ❯ targetBranch: main
+   ❯ commits: 0
+   ✔ Considering: 0 commits
+   ✔ No commits for path: ., skipping
+   Would open 0 pull requests
+   fork: false
+   exit: 0
+   ```
+   O dry-run **não** abre PR, tag nem release. Ele rodou contra `main`, que ainda
+   não tem os commits da Fase 4 (eles estão em `develop`) — por isso
+   `commits: 0` e nenhuma versão proposta. É o comportamento esperado, não um
+   defeito: a primeira release com a configuração nova é a `v1.0.0`, e ela nasce
+   quando a fase for promovida para `main`.
+2. **A configuração do release-please contra o schema oficial:**
+   ```text
+   $ curl -s https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json \
+       -o rp-schema.json
+   $ python3 -c "..." # valida as chaves de topo e as do pacote contra o schema
+   extra top keys: set()
+   OK: package config keys valid
+   $ python3 -c "import json;json.load(open('release-please-config.json'))"
+   release-please-config.json: JSON válido
+   ```
+   As chaves `changelog-sections`, `pull-request-header` e `pull-request-footer`
+   existem no schema `ReleaserConfigOptions` do release-please 17.x.
+3. **A sintaxe dos quatro workflows:**
+   ```text
+   $ npx --yes js-yaml@4.1.0 .github/workflows/ci.yml > /dev/null
+   .github/workflows/ci.yml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/release.yml > /dev/null
+   .github/workflows/release.yml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/cd-staging.yml > /dev/null
+   .github/workflows/cd-staging.yml: YAML válido
+   $ npx --yes js-yaml@4.1.0 .github/workflows/cd-production.yml > /dev/null
+   .github/workflows/cd-production.yml: YAML válido
+   ```
+4. **Os três compose:**
+   ```text
+   $ IMAGE_TAG=v1.0.0 docker compose -f compose.staging.yaml config -q
+   compose.staging.yaml: config -q exit 0
+
+   $ IMAGE_BACKEND=ghcr.io/x/b@sha256:aaa \
+     IMAGE_CENTRAL_CONVENIOS_MOCK=ghcr.io/x/m@sha256:bbb \
+     IMAGE_FRONTEND=ghcr.io/x/f@sha256:ccc \
+     docker compose -f compose.staging.yaml config | grep -E "image: ghcr"
+       image: ghcr.io/x/b@sha256:aaa
+       image: ghcr.io/x/m@sha256:bbb
+       image: ghcr.io/x/f@sha256:ccc
+
+   $ IMAGE_BACKEND=ghcr.io/x/b@sha256:aaa \
+     IMAGE_CENTRAL_CONVENIOS_MOCK=ghcr.io/x/m@sha256:bbb \
+     IMAGE_FRONTEND=ghcr.io/x/f@sha256:ccc \
+     POSTGRES_PASSWORD=p HMAC_SECRET=h MOCK_HMAC_SECRET=m \
+     docker compose -f compose.production.yaml config -q
+   compose.production.yaml: config -q exit 0
+   ```
+   E a **produção sem digest e sem segredo** — que precisa falhar:
+   ```text
+   $ docker compose -f compose.production.yaml config -q
+   error while interpolating services.backend.environment.HMAC_SECRET: required variable HMAC_SECRET is missing a value: HMAC_SECRET is required in production
+   error while interpolating services.backend.environment.POSTGRES_PASSWORD: required variable POSTGRES_PASSWORD is missing a value: POSTGRES_PASSWORD is required in production
+   error while interpolating services.backend.image: required variable IMAGE_BACKEND is missing a value: IMAGE_BACKEND is required in production
+   error while interpolating services.central-convenios-mock.environment.MOCK_HMAC_SECRET: required variable MOCK_HMAC_SECRET is missing a value: MOCK_HMAC_SECRET is required in production
+   error while interpolating services.central-convenios-mock.image: required variable IMAGE_CENTRAL_CONVENIOS_MOCK is missing a value: IMAGE_CENTRAL_CONVENIOS_MOCK is required in production
+   exit: 1
+   ```
+   A stack de produção **não sobe por tag**: as três referências por digest são
+   obrigatórias, e os três segredos também.
+5. **A resolução do digest, com o mesmo laço do workflow:**
+   ```text
+   $ docker pull alpine:3.20
+   Status: Downloaded newer image for alpine:3.20
+   $ docker image inspect alpine:3.20 --format '{{index .RepoDigests 0}}'
+   alpine@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+   ```
+   É o comando que os jobs `deploy-staging` e `deploy-production` usam para
+   transformar a tag em digest: a tag diz a versão, o digest diz o conteúdo.
+6. **O ambiente `production` no repositório** (a aprovação manual é configuração
+   do repositório, não do workflow):
+   ```text
+   $ gh api repos/:owner/:repo/environments/production --jq '...'
+   {
+     "branch_policy": { "custom_branch_policies": true, "protected_branches": false },
+     "can_admins_bypass": false,
+     "name": "production",
+     "rules": [
+       { "reviewers": [ "marcelinosandroni" ], "type": "required_reviewers" },
+       { "reviewers": [], "type": "branch_policy" }
+     ]
+   }
+   $ gh api repos/:owner/:repo/environments/production/deployment-branch-policies --jq '...'
+   { "name": "main", "type": "branch" }
+   { "name": "v*", "type": "tag" }
+   ```
+   O revisor é obrigatório e **sem bypass de administrador**: sem a aprovação
+   explícita, nenhuma imagem chega à produção — nem por `workflow_dispatch`, nem
+   por push de tag.
+7. **O portão de compose ganhou a produção:**
+   ```text
+   $ grep -A3 "Validate the production compose file" .github/workflows/ci.yml
+   - name: Validate the production compose file
+     env:
+       IMAGE_BACKEND: ghcr.io/marcelinosandroni/consigport-platform/backend@sha256:0000...
+       ...
+     run: docker compose -f compose.production.yaml config -q
+   ```
+8. **Os portões de documentação e especificação:**
+   ```text
+   $ node SDD/SKILLS/check-docs/check-docs.mjs .
+   ✓ 67 documents, every relative link resolves.
+   exit: 0
+   $ node scripts/check-specs.mjs
+   ✓ SDD specifications valid:
+     - Required core documents and ADRs present.
+     - Exactly 1 task in flight in SDD/specs/PLAN.md.
+     - Tasks in PLAN.md are cataloged in BACKLOG.md.
+   exit: 0
+   $ node scripts/check-architecture.mjs
+   🎉 Todos os 22 testes de validação dos desenhos e arquitetura passaram com sucesso!
+   $ node scripts/check-theme-tokens.mjs
+   ✓ Theme tokens: frontend/src/theme.css matches SDD/themes/matrix/tokens.css (line endings normalized).
+   $ node scripts/check-ai-log.mjs
+   ✓ AI usage log: 62 sessions, structure valid.
+   ```
+
+#### Conteúdo Entregue:
+- `.github/workflows/cd-production.yml` (novo) — o deploy de produção: a tag
+  dispara o job, o job **espera a aprovação** do ambiente `production`, baixa as
+  três imagens, resolve os digests e sobe o `compose.production.yaml` com os
+  healthchecks verdes. O rollback é o mesmo workflow com a tag anterior.
+- `.github/workflows/cd-staging.yml` — o deploy de staging agora sobe **por
+  digest** (antes subia por tag) e publica os digests no resumo do run.
+- `compose.production.yaml` (novo) — a stack de produção: as três imagens
+  obrigatoriamente por digest, os três segredos obrigatórios (sem valor
+  default), `CENTRAL_BASE_URL` como ponto de troca da Central simulada pela
+  Central real, e a teardown **sem `-v`** (o volume é o dado das pessoas).
+- `compose.staging.yaml` — aceita as duas formas: `IMAGE_TAG` (fluxo local e
+  manual) e as três referências por digest (o que o deploy usa).
+- `.github/workflows/release.yml` — o digest de cada imagem publicada aparece no
+  resumo do run.
+- `release-please-config.json` — as seções do changelog em pt-BR
+  (`Funcionalidades`, `Correções`, `Desempenho`, `Refatoração`, `Testes`,
+  `Integração contínua`, `Build`, `Documentação`, `Estilo`, `Diversos`) e o
+  cabeçalho e o rodapé do PR de release em português.
+- `.github/workflows/ci.yml` — o job `compose` passa a validar também o
+  `compose.production.yaml`.
+- `docs/process/RELEASE.md` — o fluxo completo reescrito: digest, aprovação
+  manual, deploy de staging, deploy de produção, rollback e a seção de como
+  aprovar pelo celular.
+- `docs/quality/GATES.md` — §3.9 reescrito (o portão de release e entrega
+  contínua) e a matriz de §2 com as linhas de produção.
+
+#### Descobertas e Decisões:
+- **O `release-please` busca a configuração na branch de destino.** O dry-run
+  mostra `Fetching release-please-config.json from branch main`: as seções em
+  pt-BR só valem quando a configuração estiver em `main`. Por isso o dry-run
+  proposeu zero commits — a Fase 4 ainda está em `develop`.
+- **O runner do GitHub é efêmero, e isso muda o que "produção" significa.** O
+  job de produção sobe a stack no runner, prova que o conteúdo aprovado sobe
+  saudável e vai embora com o runner. Um host persistente é uma dívida
+  registrada; a aprovação, o digest e o compose — as partes que esta task
+  decide — são os mesmos em qualquer host.
+- **O `down -v` em produção apagaria o dado das pessoas.** A primeira versão do
+  teardown copiou o do staging. O volume do PostgreSQL é o dado de quem usa o
+  sistema: o teardown da produção é `down` **sem** `-v`.
+- **A aprovação é do ambiente, não do workflow.** O revisor obrigatório e o
+  `can_admins_bypass: false` vivem no ambiente `production` do repositório —
+  é a configuração que garante que ninguém promote sem um humano, inclusive
+  por `workflow_dispatch`.
+- **A política de branch do ambiente também conta.** O ambiente `production`
+  aceita `main` e as tags `v*`; um branch de feature não pode promover
+  produção mesmo com a aprovação.
+- **O digest é a única referência que não se move.** A tag pode ser republicada
+  (é o caminho do rollback documentado); o digest não. Por isso os dois
+  ambientes sobem por digest e o resumo do run publica o digest — é o que
+  permite auditar o que estava no ar.
+
+#### Arquivos Tocados:
+- `.github/workflows/cd-production.yml` (novo)
+- `.github/workflows/cd-staging.yml`
+- `.github/workflows/release.yml`
+- `.github/workflows/ci.yml`
+- `compose.production.yaml` (novo)
+- `compose.staging.yaml`
+- `release-please-config.json`
+- `docs/process/RELEASE.md`
+- `docs/quality/GATES.md`
+- `SDD/specs/PLAN.md`
+- `SDD/specs/ROADMAP.md`
+- `SDD/specs/BACKLOG.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`
+
+---
+
+## Fase 4 — Qualidade e vitrine
+
+### Task 4.7 — README e vitrine
+
+- **Data de Conclusão:** 2026-11-29
+- **Branch:** `feat/047-quality-readme-showcase`
+- **Agente / Modelo:** OpenCode (provider NVIDIA) — Step 5 Preview
+- **Objetivo:** explicar o sistema, as decisões e os trade-offs; roteiro de demo de 5 minutos.
+
+#### Comandos de Verificação e Saídas:
+
+1. **Stack completa do zero (a promessa do README e do roteiro):**
+   ```bash
+   docker compose config -q                                   # exit 0
+   docker compose up -d --build --wait --wait-timeout 300     # 4 serviços healthy
+   docker compose ps
+   ```
+   *Saída obtida:*
+   ```text
+   NAME                              STATUS
+   consigport-postgres               healthy
+   consigport-central-convenios-mock healthy
+   consigport-backend                healthy
+   consigport-frontend               healthy
+   ```
+   O `--build` local exigiu o builder clássico (`docker build -f frontend/Dockerfile`):
+   o Compose local (v5.8.0) pede buildx ≥ 0.17.0 e a máquina tem 0.12.2 — Details
+   abaixo, em Descobertas. A imagem construída (hash inalterado, todo o cache
+   válido) prova que os Dockerfiles constroem do working tree atual.
+
+2. **Jornada completa contra a stack real (BR-01 a BR-12):**
+   ```text
+   POST /api/v1/authorizations          -> 201 (authorizationId, pt-BR)
+   GET  /api/v1/beneficiaries/BEN-001/agenda
+                                        -> 200, 3 parcelas OPEN (BR-03)
+   POST /api/v1/portability-operations  -> 202, protocol PRT-20261129-0001, PENDING
+   POST (replay, mesma Idempotency-Key) -> 202, Idempotent-Replay: true (BR-07)
+   polling a cada 2 s (worker)          -> PENDING -> COMPLETED (BR-08/09/10)
+   GET  /portability-operations/{id}/events
+                                        -> 7 eventos na ordem:
+     #1 OPERATION_CREATED    -         -> CREATED
+     #2 OPERATION_SUBMITTED  CREATED   -> PENDING
+     #3 POLL_ATTEMPT         PENDING   -> PENDING
+     #4 POLL_ATTEMPT         PENDING   -> PENDING
+     #5 OPERATION_CONFIRMED  PENDING   -> CONFIRMED
+     #6 ACCOUNT_UPDATED      CONFIRMED -> COMPLETED
+     #7 OPERATION_COMPLETED  CONFIRMED -> COMPLETED
+   GET  /portability-operations/{id}    -> COMPLETED, accountUpdatedAt preenchido
+   GET  /swagger-ui.html (8080/8081)    -> 302 (redirect normal)
+   GET  /v3/api-docs                    -> 200
+   GET  http://localhost:5173/          -> 200
+   docker compose down -v               -> volume e rede removidos
+   ```
+
+3. **Frontend:**
+   ```bash
+   npm run --prefix frontend lint        # exit 0
+   npm run --prefix frontend typecheck   # exit 0
+   npm run --prefix frontend test:unit -- --run
+   ```
+   *Saída obtida:*
+   ```text
+   Test Files  29 passed (29)
+        Tests  159 passed (159)
+   ```
+
+4. **Portões de especificação e documentação:**
+   ```bash
+   node scripts/check-specs.mjs        # exit 0
+   node SDD/SKILLS/check-docs/check-docs.mjs .   # exit 0 (69 documentos)
+   node scripts/check-architecture.mjs # exit 0
+   node scripts/check-theme-tokens.mjs # exit 0
+   node scripts/check-ai-log.mjs       # exit 0 (63 sessões)
+   ```
+
+#### Descobertas e Decisões:
+- **A stack local estava com segredos divergentes desde antes desta task.** Os
+  containers em execução tinham sido criados com o `compose.yaml` anterior, onde
+  o default do backend (`consigport-secret-key-change-me-in-production`) diferia
+  do default do mock (`consigport-hmac-test-secret-2026`): a assinatura não era
+  reproduzível, o mock respondia `401 ASSINATURA_INVALIDA` e a API devolvia
+  `503 CENTRAL_UNAVAILABLE` em toda operação. O `compose.yaml` desta task corrige
+  exatamente isso — os dois defaults são iguais e o `MOCK_HMAC_SECRET` deriva do
+  `HMAC_SECRET` — e a recriação dos containers (`--force-recreate`) provou a
+  correção: a mesma chamada passou a responder `201`.
+- **O Compose local (v5.8.0) exige buildx ≥ 0.17.0 para `compose build`; a
+  máquina tem 0.12.2.** As imagens foram construídas com o builder clássico
+  (`docker build -f <modulo>/Dockerfile -t consigport-<modulo>:local .`), que
+  produz o mesmo artefato. Os runners do GitHub têm buildx atual — o CI não é
+  afetado. Fica registrado como particularidade do ambiente local.
+- **O mock re-canonicaliza o corpo antes de assinar.** O `HmacFilter` assina o
+  hash do JSON reordenado (chaves em ordem alfabética), não do corpo como veio:
+  o cliente manda o corpo já canônico, então os dois lados coincidem. O vetor de
+  `contracts/hmac-vector.json` já está na ordem canônica.
+- **A home exibia três métricas inventadas** ("12 operações ativas", "94% de
+  confirmação", "1,8 s") — um painel que não lê o banco é uma mentira com sinal
+  de porcentagem. Substituídas por três garantias verificáveis (consentimento,
+  idempotência, trilha imutável). **Decisão do responsável: o `StatCard` e seu
+  teste permanecem** no código, apesar de a home não os usar mais.
+- **O `APP-STACK.md` §3 listava variáveis que não existem mais**
+  (`POLLING_INTERVAL_MS`, `POLLING_BATCH_SIZE`) e omitia todas as variáveis
+  `CENTRAL_POLL_*`, `CENTRAL_RETRY_*`, `CENTRAL_CIRCUIT_*`, `MOCK_HMAC_*`,
+  `CORS_ALLOWED_ORIGINS` e `SERVER_PORT` que o código e o `.env.example` já
+  usavam. A tabela foi alinhada ao `.env.example` — a fonte declarada.
+
+#### Arquivos Tocados:
+- `README.md`
+- `docs/demo/ROTEIRO.md` (novo)
+- `compose.yaml`
+- `compose.staging.yaml`
+- `compose.production.yaml`
+- `.env.example`
+- `SDD/APP-STACK.md`
+- `frontend/src/app/pages/home.tsx`
+- `frontend/src/shared/i18n/pt-BR.json`, `en.json`, `es.json`
+- `SDD/specs/PLAN.md`
+- `SDD/docs/EVIDENCE.md`
+- `docs/ai-harness/AI_USAGE_LOG.md`

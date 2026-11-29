@@ -28,22 +28,26 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 | **Backend Unit & Arch** | JUnit 5 + AssertJ + ArchUnit | `backend` | ✅ | ✅ | — |
 | **Backend Integration** | Testcontainers (PostgreSQL 16) + JaCoCo | `backend` | ✅ | ✅ | — |
 | **Mock Unit** | JUnit 5 da Central simulada | `mock` | ✅ | ✅ | — |
-| **Contratos OpenAPI** | Spectral + HMAC + oasdiff (breaking change) | `contracts` | ✅ | ✅ | ✅ (contra `main`) |
+| **Contratos OpenAPI** | Spectral + HMAC + oasdiff (breaking change contra `main`) + documento publicado | `contracts` e `smoke` | ✅ | ✅ | ✅ (contra `main`) |
 | **Frontend Checks** | ESLint + TypeScript (`tsc`) + Vitest + Build | `frontend` | ✅ | ✅ | — |
 | **Docker Compose** | Validação sintática e compose config | `compose` | ✅ | ✅ | — |
 | **Stack Smoke** | Backend e mock contra PostgreSQL 16 | `smoke` | ❌ | ✅ | — |
-| **E2E Smoke** | Playwright (fluxo completo em Docker) | `e2e` | ❌ | ✅ (quando a suíte existe) | ✅ |
-| **Performance Smoke** | k6 smoke test (thresholds estritos) | `k6-smoke` | ❌ | ✅ (quando o script existe) | — |
-| **Performance Load** | k6 load test sustentado + relatório HTML | `k6-load` | ❌ | ❌ | ✅ |
-| **Contrato Dinâmico** | Schemathesis (property-based) | `schemathesis` | ❌ | ✅ (smoke) | ✅ (full) |
-| **Segurança** | `npm audit` + Trivy (fs e imagens) | `security` | ❌ | ✅ | ✅ |
+| **E2E Smoke** | Playwright (fluxo completo contra o build de produção e a stack real) | `e2e` | ✅ | ✅ (quando a suíte existe) | ✅ |
+| **Performance Smoke** | k6 smoke test (5 VUs, 30 s, thresholds do ADR-0006) | `k6-smoke` | ✅ | ✅ (quando o script existe) | — |
+| **Performance Load** | k6 load test (50 VUs, 3 min) + relatório HTML | `k6-load` | ✅ | — | ✅ (nightly e release) |
+| **Contrato Dinâmico** | Schemathesis (property-based) contra a API em execução | `contracts` e `schemathesis` | ✅ | ✅ | ✅ |
+| **Segurança** | Gitleaks (diff) + `npm audit` + Trivy (fs e imagens) + OWASP Dependency-Check | `security` | ✅ | ✅ | ✅ |
+| **Dependências** | Dependabot semanal para Maven, npm e GitHub Actions (PRs contra `develop`) | — | — | ✅ | ✅ |
 | **Release** | release-please: PR de release, CHANGELOG e tag `vX.Y.Z` | `release-please` | ❌ | — | ✅ (push em `main`) | — |
 | **Imagens GHCR** | Build e push das três imagens (tag SemVer + `latest`) | `publish-images` | ❌ | — | ✅ (tag) | — |
-| **Deploy de staging** | Stack da tag no GHCR com healthchecks verdes | `deploy-staging` | ❌ | — | ✅ (tag) | — |
+| **Deploy de staging** | Stack da tag no GHCR por digest, com healthchecks verdes | `deploy-staging` | ❌ | — | ✅ (tag) | — |
+| **Deploy de produção** | Stack da tag por digest, depois da aprovação manual do ambiente `production` | `deploy-production` | ❌ | — | ✅ (tag) | — |
 
 > Os jobs `e2e`, `k6-smoke`, `k6-load`, `schemathesis` e `security-images` ficam
 > condicionados à existência da suíte no commit: eles acendem sozinhos quando o
-> artefato chega, em vez de fingir um verde que não existe.
+> artefato chega, em vez de fingir um verde que não existe. O portão do contrato
+> dinâmico roda no job `contracts` de todo PR e também no nightly, com a mesma
+> configuração — [`tests/contract/schemathesis.toml`](../../tests/contract/schemathesis.toml).
 
 ---
 
@@ -95,21 +99,95 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 - **Workflow:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), job `contracts` (e `contract-drift` no nightly, comparando com `main`).
 - **Comandos:**
   ```bash
-  npx --yes @stoplight/spectral-cli@6 lint contracts/*.yaml --fail-severity=warn
+  npx --yes @stoplight/spectral-cli@6 lint contracts/consigport-api.yaml contracts/central-api.yaml --fail-severity=warn
   node scripts/hmac-vector.mjs
-  oasdiff breaking <contrato da branch base> contracts/consigport-api.yaml --fail-on ERR
-  oasdiff breaking <contrato da branch base> contracts/central-api.yaml --fail-on ERR
+  node scripts/check-contract-drift.mjs --base main
+  node scripts/check-contract-drift.mjs --self-test
+  node scripts/check-contract-drift.mjs --document tests/contracts/springdoc-consigport.json
   ```
+  E, no job `smoke`, com o backend em execução:
+  ```bash
+  node scripts/check-contract-drift.mjs \
+    --live http://localhost:8080/v3/api-docs \
+    --snapshot tests/contracts/springdoc-consigport.json
+  ```
+- **O que o script [`check-contract-drift.mjs`](../../scripts/check-contract-drift.mjs) faz:**
+  - `--base <ref>`: extrai o contrato da ref (`main`, por padrão) e roda
+    `oasdiff breaking <baseline> <contrato> --fail-on ERR` nos dois contratos.
+  - `--self-test`: prova que o portão está armado — o par de fixtures com a resposta
+    removida **tem** de falhar, e o fixture comparado com ele mesmo **tem** de passar.
+    Um portão que nunca falha não é portão.
+  - `--document <path>`: compara o documento OpenAPI armazenado com o contrato
+    versionado (rotas, métodos, `operationId`, parâmetros, corpo da requisição e
+    status das respostas).
+  - `--live <url>`: compara o documento publicado pelo backend em execução com o
+    contrato versionado e com o snapshot armazenado.
 - **Critérios de Aceite:**
   - Contratos `contracts/consigport-api.yaml` e `contracts/central-api.yaml` válidos e sem erros no linter Spectral.
-  - Ausência de breaking changes em relação ao contrato da branch base; a primeira introdução
+  - Ausência de breaking changes em relação ao contrato de `main`; a primeira introdução
     do contrato é aceita e o diff é pulado com aviso no log do workflow (`oasdiff`).
   - Coerência estrita entre endpoints expostos pelo Springdoc (`/v3/api-docs`) e o contrato versionado.
+  - O portão armado: as fixtures da task 4.1 provam que uma resposta removida falha a comparação.
   - Vetor de assinatura HMAC validado deterministicamente contra `contracts/hmac-vector.json`.
+- **Por que a comparação do documento publicado é estrutural:** o `oasdiff` acusa
+  diferenças de representação — `format: uuid` que o springdoc não publica,
+  `minimum` e `maxLength` dos limites que só o contrato declara — e não de contrato.
+  O que importa para quem consome a API é a superfície: as rotas, os métodos, o
+  `operationId`, os parâmetros, o corpo da requisição e os status das respostas.
+  Essa é a mesma comparação do `ContractComparator` do backend, portada para Node.
 
 ---
 
-### 3.4. Portão de Frontend (React 19.2 + RSC + Tailwind 4)
+### 3.4. Portão do Contrato Dinâmico (Schemathesis — CI e Nightly)
+- **Workflow:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), job `contracts`
+  (e job `schemathesis` do [nightly](../../.github/workflows/nightly.yml), que usa a
+  mesma configuração).
+- **Configuração:** [`tests/contract/schemathesis.toml`](../../tests/contract/schemathesis.toml).
+- **Comandos:**
+  ```bash
+  # A stack no ar: PostgreSQL 16 real, Central simulada, backend real.
+  docker compose up -d --wait postgres
+  # O opt-in do beneficiário é registrado antes do teste: a API guarda o
+  # estado da operação e, sem o opt-in, a criação responde 403 em vez de 202.
+  curl -sSf -X POST http://localhost:8080/api/v1/authorizations \
+    -H 'Content-Type: application/json' \
+    -d '{"beneficiaryId":"BEN-001","agreementId":"AGR-001"}'
+
+  schemathesis --config-file tests/contract/schemathesis.toml \
+    run contracts/consigport-api.yaml --no-color
+
+  # A prova de que o portão está armado.
+  node scripts/check-schemathesis-gate.mjs
+  ```
+- **O que o portão mede:** a resposta da API em execução contra o contrato
+  versionado. As verificações ligadas são as que medem o contrato —
+  `status_code_conformance` (o status não declarado), `response_schema_conformance`
+  (o corpo fora do esquema), `content_type_conformance`, `response_headers_conformance`,
+  `not_a_server_error` — e três que medem o comportamento da API:
+  `ensure_resource_availability` (o recurso inexistente responde 404),
+  `missing_required_header` (o header obrigatório ausente responde 400) e
+  `object_level_authorization` (o recurso de outro beneficiário responde 404).
+- **Por que as verificações de rigidez estão desligadas:** `positive_data_acceptance`
+  e `negative_data_rejection` medem se a API aceita ou recusa um conteúdo
+  específico — uma pergunta de regra de negócio, não de contrato. O `Accept-Language`
+  é opcional e tem valor padrão: a API negocia o idioma e cai no padrão em vez de
+  recusar a requisição, o que é um comportamento deliberado. O header é fixado em
+  `pt-BR` na configuração para que o teste nunca envie um locale fora do enum.
+- **Fases:** `examples` (os exemplos do contrato, enviados como estão escritos) e
+  `coverage` (um caso gerado por operação, com todas as verificações). A fase
+  `fuzzing` — que gera valores fora dos exemplos — espera o contrato declarar
+  todas as respostas da API; o que ela encontrou está registrado como dívida no
+  [`../../SDD/specs/BACKLOG.md`](../../SDD/specs/BACKLOG.md).
+- **Critérios de Aceite:**
+  - Todas as operações do contrato exercitadas contra a API em execução, sem
+    nenhuma resposta fora do contrato.
+  - Relatório publicado como artefato `schemathesis-report` (JUnit e JSON).
+  - O portão armado: o contrato de fixture que esquece o `404` da API reprova o
+    teste com a violação esperada (`Undocumented status code`).
+
+---
+
+### 3.5. Portão de Frontend (React 19.2 + RSC + Tailwind 4)
 - **Comandos:**
   ```bash
   npm run --prefix frontend lint
@@ -125,64 +203,165 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 
 ---
 
-### 3.5. Portão de Testes Ponta a Ponta (Playwright — CI Only)
+### 3.6. Portão de Testes Ponta a Ponta (Playwright — CI Only)
+- **Workflow:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), job `e2e`.
 - **Execução:**
-  - O pipeline do GitHub Actions inicia o ambiente completo via `docker compose up -d --wait` (PostgreSQL, Backend, Mock da Central e Frontend).
-  - Executa a suite de testes Playwright contra `http://localhost:5173`.
-- **Cenários Cobertos:**
-  1. Fluxo de Autorização (Opt-in) do beneficiário com replicação no Mock.
-  2. Consulta de Agenda de Descontos e listagem de parcelas elegíveis (`OPEN`).
-  3. Solicitação de Portabilidade com chave de idempotência e dados de conta.
-  4. Acompanhamento assíncrono do polling (transição de `PENDING` para `COMPLETED` ou `REJECTED`).
-  5. Visualização da linha do tempo e auditoria imutável de eventos.
-
----
-
-### 3.6. Portão de Performance (k6 — CI & Nightly)
-- **Execução:**
-  - Executado via runner de k6 no CI contra os serviços em Docker.
-- **Thresholds Estabelecidos:**
-  - `http_req_duration`:
-    - Consultas (`GET /beneficiaries/{id}/agenda`, `GET /portability-operations/{id}`): p95 < 200ms.
-    - Mutações (`POST /portability-operations`, `POST /authorizations`): p95 < 500ms.
-  - `http_req_failed`: taxa de erro < 0.1% (falhas inesperadas).
-  - Respostas 202/204 no fluxo assíncrono contabilizadas dentro do padrão acordado.
-- **Artefatos:**
-  - Geração de relatório HTML consolidado (`k6-report.html`) anexado como artefato do workflow no GitHub Actions.
-
----
-
-### 3.7. Portão de Segurança e Imagens
-- **Execução:**
-  - No PR, o job `security` roda `npm audit --omit=dev --audit-level=high` e a varredura de filesystem com Trivy, que lê `pom.xml` e `package-lock.json` e cobre a superfície de dependências do repositório.
-  - No nightly, o job `security-images` constrói as três imagens (`backend`, `central-convenios-mock`, `frontend`) a partir da raiz do repositório e escaneia cada uma com Trivy.
+  ```bash
+  npm run --prefix frontend test:e2e
+  ```
+  - O job sobe a stack real: PostgreSQL 16 (Docker Compose), a Central simulada e o
+    backend compilados pelo próprio CI; espera as sondas de saúde dos dois serviços e
+    aquece as duas JVMs antes da primeira prova.
+  - A suíte roda contra o **build de produção** servido por `vite preview` — o mesmo
+    artefato que o contêiner da interface publica — com `workers: 1`, porque a Central
+    simulada guarda o estado da operação em memória e dois fluxos ao mesmo tempo
+    competiriam pelo mesmo beneficiário.
+  - O job é condicionado à existência da suíte no commit: ele acende sozinho quando
+    `frontend/e2e/*.spec.ts` chega, em vez de fingir um verde que não existe.
+- **Cenários Cobertos (cinco provas, três arquivos):**
+  1. **Consentimento (opt-in):** o registro do consentimento leva à agenda do
+     beneficiário, com as três parcelas elegíveis.
+  2. **Agenda sem consentimento:** a tela nomeia o estado e oferece o caminho da
+     autorização.
+  3. **Caminho feliz da portabilidade:** seleção das parcelas, envio, protocolo da
+     Central, acompanhamento até `Concluída` e trilha de auditoria com cada estado da
+     operação, na ordem em que os eventos foram escritos.
+  4. **Idempotência:** a tentativa repetida devolve a mesma operação, nunca uma
+     segunda.
+  5. **Rejeição da Central:** a operação recusada mostra o motivo público
+     (`MARGIN_INSUFFICIENT`).
 - **Critérios de Aceite:**
-  - Nenhuma vulnerabilidade `CRITICAL` ou `HIGH` sem mitigação conhecida nos pacotes base das imagens.
-  - Nenhuma dependência de produção com vulnerabilidade `high` ou `critical`.
+  - Cinco provas verdes no Chromium, sem `test.only` e sem mock de `fetch`: o
+    PostgreSQL é real, a Central é simulada e a interface é o build de produção.
+  - Nenhum teste conhece classe de CSS: as provas leem rótulos, regiões e botões.
+  - A falha publica evidência: relatório HTML, trace, captura de tela e vídeo.
+- **Artefatos:**
+  - `playwright-report` — relatório HTML do Playwright.
+  - `playwright-traces` — traces, capturas de tela e vídeos de cada prova.
+- **Ambiente:**
+  - O timeout de leitura da Central (3 s, `ARCHITECTURE.md` §11) vale para a
+    aplicação; o ambiente da suíte dá 20 s ao backend por `CENTRAL_TIMEOUT_READ`,
+    porque o navegador e as duas JVMs disputam o mesmo runner.
 
 ---
 
-### 3.8. Portão de Release e Entrega Contínua
-- **Workflows:** [`.github/workflows/release.yml`](../../.github/workflows/release.yml) e
-  [`.github/workflows/cd-staging.yml`](../../.github/workflows/cd-staging.yml).
+### 3.7. Portão de Performance (k6 — CI, Nightly e Release)
+- **Workflows:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (job `k6-smoke`),
+  [`.github/workflows/nightly.yml`](../../.github/workflows/nightly.yml) (job `k6-load`) e
+  [`.github/workflows/release.yml`](../../.github/workflows/release.yml) (job `k6-load`).
+- **Scripts:** [`tests/k6/smoke.js`](../../tests/k6/smoke.js) (5 VUs, 30 s, no PR),
+  [`tests/k6/load.js`](../../tests/k6/load.js) (50 VUs, 3 min, no nightly e na
+  release). O caminho da jornada é o mesmo nos dois: o consentimento, a agenda de
+  descontos, a criação da operação e a leitura do estado. O teste de carga é
+  **leitor** — uma em cada dez tentativas cria uma operação — porque um teste
+  que só cria mede o caminho de escrita e nada mais, e porque o protocolo da
+  Central tem quatro dígitos (`^PRT-[0-9]{8}-[0-9]{4}$`): uma carga que criasse
+  milhares de operações empurraria a sequência da Central simulada para fora do
+  padrão que o contrato declara.
+- **Execução:**
+  - O job sobe a stack real (PostgreSQL 16, Central simulada e backend), espera as
+    sondas de saúde dos dois serviços e aquece as duas JVMs antes da medição.
+  - A versão do k6 é fixada (`K6_VERSION`) para que a medição seja a mesma no PR,
+    no nightly e na release.
+- **Thresholds Estabelecidos:**
+  - `http_req_failed`: taxa de erro **< 1%** (falhas inesperadas).
+  - `http_req_duration`: **p(95) < 800 ms**.
+  - `checks`: **> 99%** das verificações aprovadas e `http_reqs > 0` — um script
+    que quebra antes da primeira requisição passaria os thresholds sem nenhum
+    dado.
+  - Os limites são os do
+    [`docs/adr/0006-gitflow-ci-cd-docker-e-performance.md`](../../docs/adr/0006-gitflow-ci-cd-docker-e-performance.md);
+    o valor mais estrito que esta matriz trazia antes (0,1% e 200/500 ms) não
+    estava em nenhuma decisão e foi corrigido aqui.
+- **Ambiente:**
+  - O timeout de leitura da Central (3 s, `ARCHITECTURE.md` §11) vale para a
+    aplicação; o ambiente da medição dá 20 s ao backend por
+    `CENTRAL_TIMEOUT_READ`, porque as duas JVMs e o banco disputam o mesmo runner.
+- **Artefatos:**
+  - `k6-report.html` — relatório HTML com as requisições, a taxa de falha, os
+    percentis de latência e as operações aceitas e recusadas.
+  - `k6-summary.json` — o resumo do k6 em JSON, para quem quiser medir de novo.
+
+---
+
+### 3.8. Portão de Segurança, Segredos e Dependências
+- **Workflow:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), job `security`;
+  o nightly escaneia as três imagens no job `security-images`.
+- **Ferramentas e o que cada uma cobre:**
+  - **Gitleaks** (v8.28.0, versão fixada): varre o **diff** do pull request em busca
+    de segredo commitado. A configuração é [`.gitleaks.toml`](../../.gitleaks.toml) —
+    as regras padrão do Gitleaks com as exceções do repositório: o segredo HMAC
+    falso dos testes, o fixture do contrato divergente e os UUIDs de
+    `Idempotency-Key` que a documentação imprime como exemplo (a regra de chave
+    genérica não distingue um exemplo de uma credencial).
+  - **`npm audit --prefix frontend --omit=dev --audit-level=high`**: as
+    dependências de produção do frontend.
+  - **Trivy**: o filesystem do repositório no PR (lê `pom.xml` e
+    `package-lock.json`) e as três imagens no nightly.
+  - **OWASP Dependency-Check** (12.1.3, versão fixada): as dependências do
+    backend, lidas do jar que é publicado. A política do que a comparação
+    significa está em
+    [`dependency-check.properties`](../../dependency-check.properties) — a regra
+    vive no arquivo, o workflow só diz qual check roda.
+  - **Dependabot**: a atualização semanal de Maven, npm e GitHub Actions, com os
+    pull requests contra `develop` e o limite de cinco PRs abertos por
+    ecossistema ([`.github/dependabot.yml`](../../.github/dependabot.yml)).
+- **A fonte das vulnerabilidades do Dependency-Check é uma credencial.** O
+  OWASP Dependency-Check compara as dependências com uma fonte pública de
+  vulnerabilidades e não roda sem ela: a chave da NVD API (segredo
+  `NVD_API_KEY`) ou o token do Sonatype OSS Index (segredo `OSSINDEX_TOKEN`).
+  Sem essas credenciais o passo **não roda** e o job registra o motivo no
+  resumo da execução — e o **Trivy é o portão de CVE** do Java nesse caso. Um
+  check sem fonte é um verde sem lâmpada atrás dele: preferimos o portão
+  honesto ao portão vazio.
+- **Critérios de Aceite:**
+  - Nenhum segredo no diff do pull request.
+  - Nenhuma vulnerabilidade `CRITICAL` ou `HIGH` sem mitigação conhecida nos
+    pacotes base das imagens.
+  - Nenhuma dependência de produção com vulnerabilidade `high` ou `critical`.
+  - Nenhuma dependência do backend com CVSS ≥ 8 no relatório do
+    Dependency-Check, quando a fonte de vulnerabilidades está configurada.
+- **Artefatos:**
+  - `gitleaks-report.json` — o relatório da varredura do diff.
+  - `dependency-check-report.json` — o relatório do Dependency-Check, quando ele
+    roda.
+
+---
+
+### 3.9. Portão de Release e Entrega Contínua
+- **Workflows:** [`.github/workflows/release.yml`](../../.github/workflows/release.yml),
+  [`.github/workflows/cd-staging.yml`](../../.github/workflows/cd-staging.yml) e
+  [`.github/workflows/cd-production.yml`](../../.github/workflows/cd-production.yml).
 - **Versionamento:**
   - `release-please` (tipo `simple`, uma versão para a plataforma) lê os Conventional
     Commits e abre o PR de release; o merge desse PR cria a tag `vX.Y.Z` e o
     CHANGELOG. Configuração em
     [`../../release-please-config.json`](../../release-please-config.json) e
     [`../../.release-please-manifest.json`](../../.release-please-manifest.json).
+  - As seções do changelog nascem em pt-BR (`Funcionalidades`, `Correções`,
+    `Integração contínua`, …) e o texto de cada entrada é reescrito em pt-BR no PR
+    de release, antes do merge.
 - **Publicação no GHCR:**
   - Cada tag publica as três imagens em `ghcr.io/marcelinosandroni/consigport-platform/<imagem>`
     com as tags `vX.Y.Z`, `X.Y.Z` e `latest`. Uma pré-release nunca move a `latest`.
+  - O digest de cada imagem publicada aparece no resumo do run.
 - **Deploy de staging:**
   - A tag dispara [`../../compose.staging.yaml`](../../compose.staging.yaml): as imagens
-    publicadas sob aquela tag sobem com PostgreSQL 16 e os healthchecks de backend,
-    mock e frontend são obrigatórios para o run ser verde.
+    publicadas sob aquela tag sobem **por digest**, com PostgreSQL 16 e os healthchecks
+    de backend, mock e frontend obrigatórios para o run ser verde.
+- **Deploy de produção:**
+  - A mesma tag dispara [`../../compose.production.yaml`](../../compose.production.yaml),
+    que **espera a aprovação manual** do ambiente `production` (revisor obrigatório,
+    sem bypass de administrador) antes de baixar qualquer imagem. O compose exige as
+    três referências por digest e não tem segredo padrão.
 - **Critérios de Aceite:**
   - `release-please` em dry-run propõe a próxima versão SemVer.
-  - `docker build` das três imagens e `docker compose config -q` dos dois arquivos de
+  - `docker build` das três imagens e `docker compose config -q` dos três arquivos de
     compose com exit 0.
   - O run de staging mostra `UP` nos três serviços.
+  - O run de produção fica **esperando a aprovação** — e só sobe depois dela.
+  - O rollback para a tag anterior passa pelo mesmo caminho, com os digests da tag
+    anterior.
 
 Fluxo completo, com rollback e comandos: [`../process/RELEASE.md`](../process/RELEASE.md).
 

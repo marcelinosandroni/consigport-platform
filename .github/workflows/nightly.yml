@@ -19,6 +19,8 @@ env:
   NPM_VERSION: '12.0.2'
   JAVA_VERSION: '21'
   OASDIFF_VERSION: 'v1.39.0'
+  SCHEMATHESIS_VERSION: '4.34.4'
+  K6_VERSION: 'v0.57.0'
 
 jobs:
   detect:
@@ -46,7 +48,7 @@ jobs:
           else
             echo "k6=false" >> "$GITHUB_OUTPUT"
           fi
-          if [ -n "$(find tests/schemathesis -type f -print -quit 2>/dev/null)" ]; then
+          if [ -n "$(find tests/contract -name 'schemathesis.toml' -print -quit 2>/dev/null)" ]; then
             echo "schemathesis=true" >> "$GITHUB_OUTPUT"
           else
             echo "schemathesis=false" >> "$GITHUB_OUTPUT"
@@ -79,17 +81,10 @@ jobs:
           oasdiff --version
 
       - name: Compare the contracts with main
-        run: |
-          if git cat-file -e origin/main:contracts/consigport-api.yaml 2>/dev/null; then
-            git show origin/main:contracts/consigport-api.yaml > "$RUNNER_TEMP/main-consigport-api.yaml"
-            git show origin/main:contracts/central-api.yaml > "$RUNNER_TEMP/main-central-api.yaml"
-            oasdiff breaking "$RUNNER_TEMP/main-consigport-api.yaml" \
-              contracts/consigport-api.yaml --fail-on ERR
-            oasdiff breaking "$RUNNER_TEMP/main-central-api.yaml" \
-              contracts/central-api.yaml --fail-on ERR
-          else
-            echo "::notice::main has no contract yet; nothing to compare."
-          fi
+        run: node scripts/check-contract-drift.mjs --base main
+
+      - name: Prove that the contract gate is armed
+        run: node scripts/check-contract-drift.mjs --self-test
 
   e2e-full:
     name: E2E — full suite
@@ -99,6 +94,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -116,6 +118,55 @@ jobs:
       - name: Install the browsers
         run: npm exec --prefix frontend -- playwright install --with-deps chromium
 
+      # The suite drives the interface against the running stack: the API, the
+      # Central and the PostgreSQL are the ones the nightly builds.
+      - name: Start PostgreSQL 16
+        run: docker compose up -d --wait postgres
+
+      - name: Build the jars
+        run: ./mvnw -B -DskipTests package
+
+      - name: Boot the mock and the backend
+        run: |
+          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+            --server.port=8081 > mock.log 2>&1 &
+          mock_pid=$!
+          nohup env CENTRAL_TIMEOUT_READ=20s \
+            java -jar backend/target/consigport-backend-0.1.0-SNAPSHOT.jar \
+            --server.port=8080 > backend.log 2>&1 &
+          backend_pid=$!
+          echo "mock_pid=${mock_pid}" >> "$GITHUB_ENV"
+          echo "backend_pid=${backend_pid}" >> "$GITHUB_ENV"
+
+      - name: Wait for the health probes
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:8081/actuator/health > mock-health.json \
+              && curl -fsS http://localhost:8080/actuator/health > backend-health.json; then
+              cat mock-health.json backend-health.json
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "the stack did not become healthy" >&2
+          tail -n 100 mock.log backend.log >&2 || true
+          exit 1
+
+      - name: Warm up the stack
+        run: |
+          for attempt in $(seq 1 15); do
+            if curl -sSf --max-time 180 -X POST http://localhost:8080/api/v1/authorizations \
+              -H 'Content-Type: application/json' \
+              -d '{"beneficiaryId":"BEN-001","agreementId":"AGR-001"}' > /dev/null; then
+              echo "the stack answered after ${attempt} attempts"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "the stack did not answer the first call" >&2
+          tail -n 100 mock.log backend.log >&2 || true
+          exit 1
+
       - name: Run the end-to-end suite
         run: npm run --prefix frontend test:e2e
 
@@ -126,6 +177,22 @@ jobs:
           name: nightly-playwright-report
           path: frontend/playwright-report
           if-no-files-found: ignore
+
+      - name: Upload the traces, the screenshots and the videos
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-playwright-traces
+          path: frontend/test-results
+          if-no-files-found: ignore
+
+      - name: Stop the services
+        if: always()
+        run: kill "${{ env.mock_pid }}" "${{ env.backend_pid }}" || true
+
+      - name: Stop PostgreSQL 16
+        if: always()
+        run: docker compose down -v
 
   k6-load:
     name: Performance — sustained load
@@ -145,6 +212,8 @@ jobs:
 
       - name: Set up k6
         uses: grafana/setup-k6-action@v1.3.0
+        with:
+          version: ${{ env.K6_VERSION }}
 
       - name: Start PostgreSQL 16
         run: docker compose up -d --wait postgres
@@ -152,22 +221,49 @@ jobs:
       - name: Build the jars
         run: ./mvnw -B -DskipTests package
 
-      - name: Boot the stack
+      - name: Boot the mock and the backend
         run: |
           nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
-          nohup java -jar backend/target/consigport-backend-0.1.0-SNAPSHOT.jar \
+          mock_pid=$!
+          nohup env CENTRAL_TIMEOUT_READ=20s \
+            java -jar backend/target/consigport-backend-0.1.0-SNAPSHOT.jar \
             --server.port=8080 > backend.log 2>&1 &
+          backend_pid=$!
+          echo "mock_pid=${mock_pid}" >> "$GITHUB_ENV"
+          echo "backend_pid=${backend_pid}" >> "$GITHUB_ENV"
+
+      - name: Wait for the health probes
+        run: |
           for attempt in $(seq 1 60); do
-            if curl -fsS http://localhost:8080/actuator/health > /dev/null; then
+            if curl -fsS http://localhost:8081/actuator/health > mock-health.json \
+              && curl -fsS http://localhost:8080/actuator/health > backend-health.json; then
+              cat mock-health.json backend-health.json
               exit 0
             fi
             sleep 2
           done
+          echo "the stack did not become healthy" >&2
+          tail -n 100 mock.log backend.log >&2 || true
+          exit 1
+
+      - name: Warm up the stack
+        run: |
+          for attempt in $(seq 1 15); do
+            if curl -sSf --max-time 180 -X POST http://localhost:8080/api/v1/authorizations \
+              -H 'Content-Type: application/json' \
+              -d '{"beneficiaryId":"BEN-001","agreementId":"AGR-001"}' > /dev/null; then
+              echo "the stack answered after ${attempt} attempts"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "the stack did not answer the first call" >&2
+          tail -n 100 mock.log backend.log >&2 || true
           exit 1
 
       - name: Run the sustained load test
-        run: k6 run tests/k6/load.js
+        run: k6 run --summary-export=k6-summary.json tests/k6/load.js
 
       - name: Upload the k6 report
         if: always()
@@ -177,7 +273,19 @@ jobs:
           path: k6-report.html
           if-no-files-found: ignore
 
-      - name: Stop the stack
+      - name: Upload the k6 summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-k6-summary
+          path: k6-summary.json
+          if-no-files-found: ignore
+
+      - name: Stop the services
+        if: always()
+        run: kill "${{ env.mock_pid }}" "${{ env.backend_pid }}" || true
+
+      - name: Stop PostgreSQL 16
         if: always()
         run: docker compose down -v
 
@@ -190,16 +298,82 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: '3.13'
 
       - name: Install Schemathesis
-        run: pip install schemathesis
+        run: pip install "schemathesis==${SCHEMATHESIS_VERSION}"
 
+      - name: Start PostgreSQL 16
+        run: docker compose up -d --wait postgres
+
+      - name: Build the jars
+        run: ./mvnw -B -DskipTests package
+
+      - name: Boot the mock and the backend
+        run: |
+          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+            --server.port=8081 > mock.log 2>&1 &
+          mock_pid=$!
+          nohup java -jar backend/target/consigport-backend-0.1.0-SNAPSHOT.jar \
+            --server.port=8080 > backend.log 2>&1 &
+          backend_pid=$!
+          echo "mock_pid=${mock_pid}" >> "$GITHUB_ENV"
+          echo "backend_pid=${backend_pid}" >> "$GITHUB_ENV"
+
+      - name: Wait for the health probes
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:8081/actuator/health > /dev/null \
+              && curl -fsS http://localhost:8080/actuator/health > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "the stack did not become healthy" >&2
+          tail -n 100 mock.log backend.log >&2 || true
+          exit 1
+
+      - name: Register the opt-in of the beneficiary
+        run: |
+          curl -sSf -X POST http://localhost:8080/api/v1/authorizations \
+            -H 'Content-Type: application/json' \
+            -d '{"beneficiaryId":"BEN-001","agreementId":"AGR-001"}'
+
+      # The same configuration of the pull request gate: the nightly is the
+      # canary of the contract, not a second truth.
       - name: Run the dynamic contract test
-        run: schemathesis run tests/schemathesis/consigport.yaml
+        run: >
+          schemathesis --config-file tests/contract/schemathesis.toml
+          run contracts/consigport-api.yaml --no-color
+
+      - name: Prove that the dynamic contract gate is armed
+        run: node scripts/check-schemathesis-gate.mjs
+
+      - name: Upload the Schemathesis report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nightly-schemathesis-report
+          path: schemathesis-report
+          if-no-files-found: ignore
+
+      - name: Stop the services
+        if: always()
+        run: kill "${{ env.mock_pid }}" "${{ env.backend_pid }}" || true
+
+      - name: Stop PostgreSQL 16
+        if: always()
+        run: docker compose down -v
 
   security-images:
     name: Security — container images

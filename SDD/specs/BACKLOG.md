@@ -362,7 +362,7 @@
 
 ---
 
-## Fase 3 — Frontend RSC (9 tasks)
+## Fase 3 — Frontend RSC (10 tasks)
 
 ### 3.1 — Cliente OpenAPI tipado
 - **Objetivo:** consumir a API sem duplicar tipos.
@@ -751,45 +751,286 @@
 - **Aceite:** `develop` promovido para `staging` e `main` por PR; tag `v0.4.0` criada pelo release-please; release no GitHub com o CHANGELOG; imagens no GHCR com `v0.4.0`; run de staging verde; fase arquivada.
 - **Verificação:** `git tag --list "v*"` mostra `v0.4.0`; `gh release view v0.4.0`; run do `cd-staging` verde; `node scripts/check-specs.mjs` com exit 0.
 
+### Dívidas da Fase 3 (frontend e entrega)
+- **Base da API presa no build:** a URL da API é resolvida no build (`VITE_API_BASE_URL`,
+  com o fallback `http://localhost:8080`), porque o Vite substitui `import.meta.env` na
+  hora do bundle. A imagem do frontend publicada no GHCR leva, portanto, o valor do
+  build — e o `compose.staging.yaml` só expõe a porta do frontend, sem a variável de
+  ambiente que a tornaria configurável. O `compose.staging.yaml` já registra o problema
+  ("the typed OpenAPI client arrives with task 3.1"), e a task 3.1 chegou: a dívida
+  agora é real. **Consequência:** o stack de staging sobe e as três imagens ficam
+  *healthy*, mas as telas que falam com a API (agenda, portabilidade, operações e
+  auditoria) não alcançam o backend no ambiente implantado — o navegador do visitante
+  resolveria `localhost:8080` na própria máquina. **Caminho:** tornar a URL da API
+  configurável em tempo de execução (variável de ambiente do container lida pelo
+  servidor, exposta ao navegador por `<meta>` ou por um proxy de `/api` no preview do
+  Vite) e provar o fluxo implantado de ponta a ponta. Tarefa própria, na Fase 4, junto
+  do E2E no compose (4.3) e da entrega contínua (4.6).
+- **Prova geométrica da responsividade:** as quatro regras do `DESIGN.md` §4b.2 têm
+  prova estrutural (breakpoints do `DESIGN.md` §4, nome acessível de todo controle,
+  alvo de toque de 44px, anel de foco visível) e prova estática (nenhum conteúdo
+  escondido, nenhuma largura fixa). A prova **geométrica** — `scrollWidth` real de
+  390px, caixa real de cada alvo, tamanho real do texto renderizado — exige um
+  navegador e chega com o Playwright da task 4.3.
+- **`nextPollAt` fora do contrato publicado:** o domínio e o `ARCHITECTURE.md` §11
+  definem o campo, mas o `OperationDetail` do contrato público ainda não o publica. O
+  frontend o lê de forma defensiva (`readNextPollAt`), sem tocar no contrato. Alinhar o
+  contrato exige autorização do responsável.
+- **Fase 3 sem E2E próprio:** a fase entregou 159 testes de unidade e smoke manual
+  contra uma API falsa local; nenhum teste de navegador. É a task 4.3 que fecha essa
+  lacuna, com o Playwright rodando contra o build de produção e o compose.
+
 ---
 
 ## Fase 4 — Qualidade e vitrine (7 tasks)
 
-### 4.1 — Gates de contrato
+### 4.1 — Gates de contrato — Realizado
 - **Objetivo:** impedir drift e quebra de compatibilidade.
-- **Arquivos:** `.spectral.yaml`, `.github/workflows/ci.yml`, `scripts/check-contract-drift.mjs`.
+- **Arquivos:** `.spectral.yaml`, `.github/workflows/ci.yml`,
+  `.github/workflows/nightly.yml`, `scripts/check-contract-drift.mjs`,
+  `tests/contracts/breaking-change-base.yaml`, `tests/contracts/breaking-change.yaml`,
+  `tests/contracts/springdoc-consigport.json`, `docs/quality/GATES.md`,
+  `SDD/specs/PLAN.md`, `SDD/specs/ROADMAP.md`, `SDD/specs/BACKLOG.md`,
+  `SDD/docs/EVIDENCE.md`, `docs/ai-harness/AI_USAGE_LOG.md`.
 - **Aceite:** Spectral sem erro; `oasdiff` compara com a versão de `main` e falha em breaking change; snapshot do springdoc comparado ao contrato.
 - **Verificação:** job `contracts` verde e PR proposital com breaking change vermelho.
+- **Realizado:** o job `contracts` agora compara o contrato com a versão de `main`
+  (antes comparava com a branch base), prova que o portão está armado com um par de
+  fixtures e compara o documento publicado pelo springdoc com o contrato versionado.
+  O job `smoke` compara o documento publicado pelo backend em execução com o
+  contrato e com o snapshot armazenado. O `nightly` usa o mesmo script.
+- **Dívidas da Fase 4 (contratos):**
+  - **O `oasdiff` não serve para comparar o contrato com o documento publicado:**
+    ele acusa diferenças de representação (`format: uuid` que o springdoc não
+    publica, `minimum` e `maxLength` dos limites que só o contrato declara) e não
+    de contrato. A comparação do documento publicado com o contrato é, portanto,
+    estrutural — rotas, métodos, `operationId`, parâmetros, corpo da requisição e
+    status das respostas — como no `ContractComparator` do backend, portado para
+    Node em `scripts/check-contract-drift.mjs`.
+  - **O snapshot do springdoc é um artefato versionado:** `tests/contracts/springdoc-consigport.json`
+    é o documento publicado pelo backend. Quando o contrato muda, o snapshot tem de
+    ser regerado (`node scripts/check-contract-drift.mjs --live <url> --write-snapshot
+    tests/contracts/springdoc-consigport.json`); o job `smoke` publica o documento
+    que ele leu como artefato `springdoc-document`, e é esse arquivo que vai para o
+    commit.
+  - **O contrato da Central não é comparado com o springdoc do mock:** o mock
+    publica uma cópia byte a byte de `contracts/central-api.yaml` como recurso
+    estático, e o documento gerado a partir das anotações do mock é uma visão
+    diferente (o `x-signature`, o `x-timestamp` e os limites são do contrato, não
+    do código). A garantia do mock é o teste `ContractTest`, que compara os dois
+    bytes.
+  - **O trabalho da fase 4 é commit `ci(...)`, e o `release-please` não publica a
+    seção `ci` por padrão:** a task 4.6, que já tem no aceite o changelog em
+    pt-BR, precisa cadastrar a seção no `release-please-config.json` para que os
+    portões de qualidade apareçam na release `v1.0.0`.
 
-### 4.2 — Testes de propriedade com Schemathesis
+### 4.2 — Testes de propriedade com Schemathesis — Realizado
 - **Objetivo:** exercitar a API real contra o contrato.
-- **Arquivos:** `.github/workflows/ci.yml`, `tests/contract/schemathesis.toml`.
+- **Arquivos:** `.github/workflows/ci.yml`, `.github/workflows/nightly.yml`,
+  `tests/contract/schemathesis.toml`, `tests/contract/fixtures/drifted-contract.yaml`,
+  `scripts/check-schemathesis-gate.mjs`, `.gitignore`, `docs/quality/GATES.md`,
+  `SDD/specs/PLAN.md`, `SDD/specs/ROADMAP.md`, `SDD/specs/BACKLOG.md`,
+  `SDD/docs/EVIDENCE.md`, `docs/ai-harness/AI_USAGE_LOG.md`.
 - **Aceite:** Schemathesis roda contra o compose; qualquer resposta fora do contrato falha o job; relatório anexado.
 - **Verificação:** job `contracts` com Schemathesis verde e relatório publicado.
+- **Realizado:** o job `contracts` sobe a stack real (PostgreSQL 16, Central
+  simulada e backend), registra o opt-in do beneficiário e exercita as sete
+  operações do contrato contra a API em execução — 94 casos, 94 aprovados. O
+  relatório JUnit e JSON é publicado como artefato `schemathesis-report`. O
+  portão está armado: o contrato de fixture que esquece o `404` da API reprova
+  o teste, e a prova roda a cada PR (`scripts/check-schemathesis-gate.mjs`). O
+  nightly usa a mesma configuração, então há uma única verdade.
+- **Dívidas da Fase 4 (contrato dinâmico):**
+  - **O contrato público não declara todas as respostas que a API dá.** A fase de
+    fuzzing (desligada no portão) encontrou cinco divergências reais, com o
+    contrato como responsável: o `400 VALIDATION_ERROR` que a API devolve quando o
+    identificador do caminho não tem o formato esperado (em
+    `GET /authorizations/{beneficiaryId}`,
+    `GET /beneficiaries/{beneficiaryId}/agenda`,
+    `GET /portability-operations/{operationId}` e
+    `GET /portability-operations/{operationId}/events`); o `403
+    AUTHORIZATION_REQUIRED` que a criação da operação devolve quando o opt-in do
+    beneficiário não existe; e o `503 CENTRAL_UNAVAILABLE` que a consulta da
+    agenda devolve quando a Central não está disponível. **Cada correção exige
+    autorização para alterar o contrato público** — é a lista de perguntas
+    levadas ao responsável.
+  - **O contrato é mais frouxo do que a API em dois limites.** O parâmetro `page`
+    não declara `maximum` e a API recusa `page` acima de `2147483647`; os
+    `installmentIds` não declaram `maxLength` e a API recusa identificadores com
+    mais de 64 caracteres. Nenhum dos dois quebra quem consome a API — a API é
+    mais estrita —, mas o contrato precisa declarar o limite para que a fase de
+    fuzzing possa ser ligada.
+  - **A API devolve `500` quando a requisição traz um `Content-Type` não
+    declarado.** O certo é `400` ou `415`: um pedido malformado não é erro
+    interno. É um defeito do backend, não do contrato, e não depende de
+    autorização — fica para uma task própria.
+  - **A fase de fuzzing só pode ser ligada depois dessas correções.** Com o
+    contrato como está, ela reprova por respostas legítimas da API que o
+    contrato não declara. O portão de hoje usa as fases `examples` e `coverage`,
+    que medem o contrato.
 
-### 4.3 — E2E com Playwright no CI
+### 4.3 — E2E com Playwright no CI — Realizado
 - **Objetivo:** provar o fluxo completo no navegador.
-- **Arquivos:** `frontend/e2e/authorization.spec.ts`, `frontend/e2e/portability.spec.ts`, `frontend/e2e/rejection.spec.ts`, `frontend/playwright.config.ts`.
+- **Arquivos:** `.github/workflows/ci.yml`,
+  `backend/src/main/java/br/com/consigport/config/CorsConfig.java`,
+  `backend/src/main/java/br/com/consigport/adapters/out/central/CentralHttpClient.java`,
+  `backend/src/main/resources/application.yml`,
+  `backend/src/test/java/br/com/consigport/adapters/out/central/CentralHttpClientTest.java`,
+  `frontend/e2e/authorization.spec.ts`, `frontend/e2e/portability.spec.ts`,
+  `frontend/e2e/rejection.spec.ts`, `frontend/e2e/support/journey.ts`,
+  `frontend/playwright.config.ts`, `frontend/package.json`,
+  `frontend/package-lock.json`, `frontend/tsconfig.json`,
+  `frontend/src/features/authorization/ui/authorization-form.tsx`,
+  `frontend/src/framework/entry.browser.tsx`, `frontend/src/framework/navigation.ts`,
+  `docs/quality/GATES.md`, `SDD/specs/PLAN.md`, `SDD/specs/ROADMAP.md`,
+  `SDD/specs/BACKLOG.md`, `SDD/docs/EVIDENCE.md`, `docs/ai-harness/AI_USAGE_LOG.md`.
 - **Aceite:** três cenários cobrindo caminho feliz, rejeição e idempotência; execução contra build de produção e compose; artefatos de trace e vídeo.
 - **Verificação:** job `e2e` verde no GitHub Actions com relatório HTML.
+- **Realizado:** a suíte tem cinco testes em três arquivos e roda contra o build de
+  produção servido por `vite preview` — o mesmo artefato que o contêiner publica.
+  O job `e2e` do CI sobe a stack real (PostgreSQL 16, Central simulada e backend),
+  espera as sondas de saúde, aquece as duas JVMs, roda a suíte e publica o
+  relatório HTML, os traces, as capturas e os vídeos. Os testes leem os rótulos que
+  o leitor lê e clicam nos botões que a tela oferece: nada sabe de classe de CSS.
+  A suíte encontrou dois defeitos reais, corrigidos aqui: a API não respondia ao
+  navegador da interface (faltava o CORS que a `ARCHITECTURE.md` §13 exige) e o
+  circuit breaker contava a recusa legítima da Central como falha, abrindo o
+  circuito por dez segundos e derrubando a agenda de quem tinha consentimento.
+- **Dívidas da Fase 4 (E2E):**
+  - **A troca de payload da navegação perdia a tela.** A agenda era buscada, a
+    resposta chegava e o endereço mudava, mas o React descartava a troca do
+    payload: a URL apontava para a agenda e a tela continuava no formulário.
+    A causa é a troca estar dentro de uma transição (`startTransition`) reagindo
+    a um efeito do React — uma transição desse tipo é descartada. A correção é
+    a troca urgente do payload, com o motivo escrito no próprio código.
+  - **O tempo de leitura da Central (3 s) é curto para o ambiente da suíte.** O
+    limite vem da `ARCHITECTURE.md` §11 e continua valendo para a aplicação; o
+    ambiente da suíte (navegador e duas JVMs no mesmo runner) dá 20 s ao backend
+    por `CENTRAL_TIMEOUT_READ`. É ajuste de ambiente, não de contrato.
+  - **A suíte cobre cinco cenários, não a tela de listagem.** Não existe tela de
+    listagem de operações na interface — a trilha e o painel são por operação —
+    e as operações pendentes e concluídas já são provadas pelo caminho feliz.
 
-### 4.4 — Performance com k6
+### 4.4 — Performance com k6 — Realizado
 - **Objetivo:** medir o fluxo sob carga com limites explícitos.
-- **Arquivos:** `tests/performance/smoke.js`, `tests/performance/load.js`, `.github/workflows/nightly.yml`.
+- **Arquivos:** `tests/k6/smoke.js`, `tests/k6/load.js`, `tests/k6/report.js`,
+  `tests/k6/idempotency.js`, `.github/workflows/ci.yml`,
+  `.github/workflows/nightly.yml`, `.github/workflows/release.yml`, `.gitignore`,
+  `docs/quality/GATES.md`, `SDD/specs/PLAN.md`, `SDD/specs/ROADMAP.md`,
+  `SDD/specs/BACKLOG.md`, `SDD/docs/EVIDENCE.md`, `docs/ai-harness/AI_USAGE_LOG.md`.
 - **Aceite:** smoke com 5 VUs no PR; load com 50 VUs no nightly e no release; thresholds `http_req_failed < 1%` e `p95 < 800 ms`; resumo HTML.
 - **Verificação:** execução no CI com thresholds verdes e resumo publicado.
+- **Realizado:** os dois scripts medem a jornada real do titular contra a stack
+  real (PostgreSQL 16, Central simulada e backend): o consentimento, a agenda de
+  descontos, a criação da operação e a leitura do estado. O smoke roda com 5 VUs
+  durante 30 s no PR; o load sobe para 50 VUs durante 3 min no nightly e na
+  release. Os thresholds são os do ADR-0006 — `http_req_failed < 1%` e
+  `p95 < 800 ms` — e o script carrega mais duas provas: `http_reqs > 0` e
+  `checks > 99%`, para que um script quebrado antes da primeira requisição não
+  passe o portão sem nenhum dado. A versão do k6 é fixada nos três workflows
+  (`K6_VERSION`) e o resumo sai em HTML (`k6-report.html`) e em JSON
+  (`k6-summary.json`).
+- **Dívidas da Fase 4 (performance):**
+  - **A matriz de portões tinha limites que nenhuma decisão declara.** A
+    `GATES.md` §3.7 prometia `http_req_failed < 0,1%` e p95 de 200 ms nas
+    consultas e 500 ms nas mutações; o ADR-0006 — a decisão — declara `http_req_failed
+    < 1%` e `p95 < 800 ms`, e é o que os scripts medem. A matriz foi corrigida
+    para o que foi decidido.
+  - **A sequência de protocolo da Central simulada não tem teto.** O padrão do
+    contrato da Central é `^PRT-[0-9]{8}-[0-9]{4}$`: depois de 9 999 operações no
+    mesmo dia, o protocolo sai do padrão. O teste de carga cria uma operação a
+    cada dez tentativas para ficar abaixo do teto, mas a Central simulada
+    deveria reiniciar a sequência ou recusar.
+  - **O worker de polling não acompanha milhares de operações pendentes.** Ele
+    lê 20 operações a cada 2 s (10 por segundo) enquanto a carga cria cerca de
+    16 por segundo: a fila de pendentes cresce (13 377 pendentes depois de uma
+    execução) e as operações terminam de ser confirmadas muito depois do fim da
+    carga. Os caminhos síncronos não senteem — o p95 fica em 238 ms —, mas a
+    confirmação atrasa.
+  - **A medição é do runner, não de uma máquina de produção.** Os números dizem
+    que a API responde dentro dos limites em uma EC2 de 2 vCPUs com a stack
+    inteira; não são uma afirmação de capacidade.
 
-### 4.5 — Segurança e dependências
+### 4.5 — Segurança e dependências — Realizado
 - **Objetivo:** bloquear segredo e vulnerabilidade conhecida.
-- **Arquivos:** `.github/workflows/ci.yml`, `.github/dependabot.yml`, `.gitleaks.toml`.
+- **Arquivos:** `.github/workflows/ci.yml`, `.github/dependabot.yml`,
+  `.gitleaks.toml`, `dependency-check.properties`, `docs/quality/GATES.md`,
+  `SDD/specs/PLAN.md`, `SDD/specs/ROADMAP.md`, `SDD/specs/BACKLOG.md`,
+  `SDD/docs/EVIDENCE.md`, `docs/ai-harness/AI_USAGE_LOG.md`.
 - **Aceite:** Gitleaks no diff; `npm audit --audit-level=high`; OWASP dependency check no backend; Dependabot semanal para Maven, npm e Actions.
 - **Verificação:** job `security` verde e PR de teste do Dependabot aberto.
+- **Realizado:** o job `security` do CI agora varre o **diff** do pull request
+  com o Gitleaks (versão fixada, configuração no repositório), roda o
+  `npm audit` das dependências de produção do frontend, mantém a varredura de
+  filesystem do Trivy e executa o **OWASP Dependency-Check** sobre o jar do
+  backend — o mesmo jar que é publicado. A política do que a comparação
+  significa (quais analizadores entram) está no
+  `dependency-check.properties`, e o workflow só diz qual check roda. O
+  Dependabot entra com varredura semanal de Maven, npm e GitHub Actions, com
+  os PRs contra `develop` e o limite de cinco PRs abertos por ecossistema.
+- **Dívidas da Fase 4 (segurança):**
+  - **O Dependency-Check precisa de uma credencial para ter fonte de
+    vulnerabilidade.** A chave da NVD API (`NVD_API_KEY`) e o token do Sonatype
+    OSS Index (`OSSINDEX_TOKEN`) são segredos do repositório que ainda não
+    existem. Sem eles o passo não roda — o job registra o motivo no resumo da
+    execução e o **Trivy é o portão de CVE** do Java. A chave da NVD, sozinha,
+    resolve o portão e ainda traz o custo da base de dados local (gigabytes e
+    horas no primeiro build); o token do OSS Index é o caminho leve, mas o
+    Dependency-Check 12.x ainda exige a base da NVD para arrancar.
+  - **O OSS Index passou a exigir autenticação em setembro de 2025.** A API
+    pública responde 401 sem token, e sem `OSSINDEX_TOKEN` o analisador não
+    encontra purl nenhum.
+  - **A base de dados do NVD não cabe no runner.** A cópia local do histórico
+    da NVD passou de 400 MB com 2% dos CVEs — o build completo passa de 20 GB,
+    e o runner do GitHub tem menos de 15 GB livres. Por isso a base do
+    Dependency-Check é cacheada entre as execuções e a chave da NVD é a única
+    forma de começar.
+  - **A varredura de segredo é do diff, não do histórico inteiro.** Um segredo
+    que entrou antes da adoção do Gitleaks só é pego se o arquivo for tocado
+    de novo. A varredura completa do repositório foi feita à parte (os 129
+    commits do início da Fase 4 não têm segredo nenhum), mas ela não é o
+    portão do pull request.
 
-### 4.6 — Entrega contínua e release
+### 4.6 — Entrega contínua e release — Realizado
 - **Objetivo:** promover imagens até produção com tag e changelog.
-- **Arquivos:** `.github/workflows/cd-staging.yml`, `.github/workflows/release.yml`, `release-please-config.json`.
-- **Aceite:** tag dispara deploy em staging; aprovação manual promove produção; imagens com digest fixo; changelog gerado em pt-BR.
-- **Verificação:** release `v1.0.0` de teste com deploy em staging e rollback documentado.
+- **Arquivos:** `.github/workflows/release.yml`, `.github/workflows/cd-staging.yml`,
+  `.github/workflows/cd-production.yml` (novo), `compose.staging.yaml`,
+  `compose.production.yaml` (novo), `release-please-config.json`,
+  `docs/process/RELEASE.md`, `docs/quality/GATES.md`, `SDD/specs/PLAN.md`,
+  `SDD/specs/ROADMAP.md`, `SDD/specs/BACKLOG.md`, `SDD/docs/EVIDENCE.md`,
+  `docs/ai-harness/AI_USAGE_LOG.md`.
+- **Aceite:** tag dispara deploy em staging; aprovação manual promove produção;
+  imagens com digest fixo; changelog gerado em pt-BR.
+- **Verificação:** release `v1.0.0` de teste com deploy em staging e rollback
+  documentado.
+- **Realizado:** a tag `vX.Y.Z` agora dispara os três caminhos — a publicação das
+  três imagens no GHCR, o deploy de staging e o deploy de produção. O deploy de
+  staging baixa as imagens publicadas, **resolve o digest de cada uma** e sobe o
+  `compose.staging.yaml` com essas referências: a tag diz a versão, o digest diz
+  o conteúdo. O deploy de produção é o mesmo caminho com o `compose.production.yaml`
+  — que exige as três referências por digest (sem elas o stack nem sobe) e não
+  tem segredo default — e **espera a aprovação manual** do ambiente `production`
+  antes de baixar qualquer imagem. O ambiente foi criado no repositório com
+  revisor obrigatório (`marcelinosandroni`), **sem bypass de administrador** e com
+  política de branch (`main` e tags `v*`).
+- **O changelog em pt-BR:** o `release-please-config.json` ganhou as seções do
+  changelog já em português (`Funcionalidades`, `Correções`, `Integração
+  contínua`, …) e o cabeçalho e o rodapé do PR de release. O texto de cada
+  entrada vem do commit — em inglês, por decisão do ADR-0004 — e é reescrito em
+  pt-BR no PR de release, antes do merge.
+- **Dívidas da Fase 4 (entrega contínua):**
+  - **O deploy de produção roda no runner do GitHub, que é efêmero.** O job
+    prova que o conteúdo aprovado sobe saudável e vai embora com o runner; um
+    host persistente — o que seguraria os dados entre os deploys — ainda não
+    existe. A aprovação, o digest e o compose são os mesmos em qualquer host:
+    são as partes que esta task decide, e o host é a parte que falta.
+  - **O texto de cada entrada do changelog nasce em inglês.** As seções já
+    nascem em pt-BR, mas a reescrita de cada linha é um passo manual do PR de
+    release. Automatizar a reescrita exigiria um commit em português — decisão
+    que conflita com o ADR-0004.
+  - **A Central simulada ainda está na stack de produção.** O `compose.production.yaml`
+    sobe o mock como serviço; apontar o `CENTRAL_BASE_URL` para a Central real é
+    o que o remove, e isso depende do credenciamento da Central.
 
 ### 4.7 — README e vitrine
 - **Objetivo:** explicar o sistema, as decisões e os trade-offs.

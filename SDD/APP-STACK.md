@@ -61,19 +61,37 @@ os arquivos de lock entram nos commits da Fase 0.
 |---|---|---|
 | `POSTGRES_DB` | `consigport` | Banco |
 | `POSTGRES_USER` | `consigport` | Usuário |
-| `POSTGRES_PASSWORD` | `consigport` | Senha local |
+| `POSTGRES_PASSWORD` | `consigport` | Senha local. **Obrigatória em produção.** |
 | `POSTGRES_PORT` | `5432` | Porta publicada |
-| `DATABASE_URL` | `jdbc:postgresql://postgres:5432/consigport` | Backend em Docker |
-| `BACKEND_PORT` | `8080` | API |
-| `MOCK_PORT` | `8081` | Central |
-| `FRONTEND_PORT` | `5173` | UI |
-| `HMAC_SECRET` | `change-me-in-local` | Segredo compartilhado backend/mock |
+| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/consigport` | JDBC do backend fora do Docker (o Compose monta a própria, apontando para o serviço `postgres`) |
+| `SERVER_PORT` | `8080` | Porta HTTP em que cada serviço escuta |
+| `BACKEND_PORT` | `8080` | Porta publicada do backend |
+| `MOCK_PORT` | `8081` | Porta publicada da Central |
+| `FRONTEND_PORT` | `5173` | Porta publicada do frontend |
+| `HMAC_SECRET` | `consigport-hmac-test-secret-2026` | Segredo com que o backend assina. **Obrigatório em produção.** |
+| `MOCK_HMAC_SECRET` | derivado de `HMAC_SECRET` | Segredo com que o mock valida a assinatura. **Obrigatório em produção**, e igual ao `HMAC_SECRET` enquanto o mock faz o papel da Central. |
+| `MOCK_HMAC_ENABLED` | `true` | Liga e desliga a validação da assinatura no mock |
+| `MOCK_HMAC_TOLERANCE_SECONDS` | `300` | Tolerância do timestamp da assinatura |
 | `CENTRAL_BASE_URL` | `http://central-convenios-mock:8081` | URL interna da Central |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Origens que o navegador pode chamar |
+| `CENTRAL_RETRY_MAX_ATTEMPTS` | `3` | Tentativas de envio para a Central |
+| `CENTRAL_RETRY_DELAY` | `500ms` | Intervalo entre as tentativas |
+| `CENTRAL_TIMEOUT_CONNECT` | `2s` | Timeout de conexão |
+| `CENTRAL_TIMEOUT_READ` | `3s` | Timeout de leitura |
+| `CENTRAL_INTEGRATION_BACKOFF` | `60s` | Espera antes de retomar uma operação em `INTEGRATION_ERROR` |
+| `CENTRAL_CIRCUIT_WINDOW_SIZE` | `10` | Janela do circuit breaker |
+| `CENTRAL_CIRCUIT_FAILURE_THRESHOLD` | `0.5` | Taxa de falha que abre o circuito |
+| `CENTRAL_CIRCUIT_OPEN_DURATION` | `10s` | Tempo que o circuito fica aberto |
+| `CENTRAL_CIRCUIT_HALF_OPEN_CALLS` | `3` | Chamadas em *half-open* |
 | `MOCK_CONFIRMATION_DELAY_MS` | `4000` | Delay até `CONFIRMADA`/`REJEITADA` |
 | `MOCK_TIMEOUT_DELAY_MS` | `6000` | Atraso do cenário `-TIMEOUT` |
-| `POLLING_INTERVAL_MS` | `2000` | Intervalo do worker |
-| `POLLING_BATCH_SIZE` | `20` | Lote por ciclo |
-| `VITE_API_BASE_URL` | `http://localhost:8080` | API no browser |
+| `CENTRAL_POLL_ENABLED` | `true` | Liga e desliga o worker de polling |
+| `CENTRAL_POLL_INTERVAL` | `2s` | Intervalo entre polls (quando a Central não manda `Retry-After`) |
+| `CENTRAL_POLL_FIXED_DELAY` | `2s` | Intervalo entre ciclos do worker |
+| `CENTRAL_POLL_BATCH_SIZE` | `20` | Operações examinadas por ciclo |
+| `CENTRAL_POLL_BACKOFF_BASE` | `2s` | Base do backoff exponencial |
+| `CENTRAL_POLL_BACKOFF_CEILING` | `60s` | Teto do backoff |
+| `VITE_API_BASE_URL` | `http://localhost:8080` | API no browser — variável de **build**: o Vite a embute no bundle |
 
 Segredos reais vêm de GitHub Secrets em CI/CD. Nunca em workflow, log ou commit.
 
