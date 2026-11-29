@@ -29,7 +29,7 @@
 | 4.4 | Performance com k6 | `feat/044-quality-k6-performance` | [#74](https://github.com/marcelinosandroni/consigport-platform/pull/74) | `[x]` |
 | 4.5 | Segurança e dependências | `feat/045-quality-security-dependencies` | [#75](https://github.com/marcelinosandroni/consigport-platform/pull/75) | `[x]` |
 | 4.6 | Entrega contínua e release | `feat/046-quality-cd-release` | [#76](https://github.com/marcelinosandroni/consigport-platform/pull/76) | `[x]` |
-| 4.7 | README e vitrine | `feat/047-quality-readme-showcase` | a abrir para `develop` | `[x]` |
+| 4.7 | README e vitrine | `feat/047-quality-readme-showcase` | [#77](https://github.com/marcelinosandroni/consigport-platform/pull/77) | `[x]` |
 
 ## 3. Critérios de Saída
 
