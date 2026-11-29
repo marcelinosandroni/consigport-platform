@@ -36,6 +36,9 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-consigport}
       POSTGRES_USER: ${POSTGRES_USER:-consigport}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in production}
+      # The secret the backend signs with. While the mock stands in for the
+      # Central, MOCK_HMAC_SECRET has to carry the same value — the mock
+      # rejects every signature it cannot reproduce.
       HMAC_SECRET: ${HMAC_SECRET:?HMAC_SECRET is required in production}
       CENTRAL_BASE_URL: ${CENTRAL_BASE_URL:-http://central-convenios-mock:8081}
     ports:
@@ -59,7 +62,7 @@ services:
       SERVER_PORT: 8081
       MOCK_CONFIRMATION_DELAY_MS: ${MOCK_CONFIRMATION_DELAY_MS:-4000}
       MOCK_TIMEOUT_DELAY_MS: ${MOCK_TIMEOUT_DELAY_MS:-6000}
-      MOCK_HMAC_SECRET: ${MOCK_HMAC_SECRET:?MOCK_HMAC_SECRET is required in production}
+      MOCK_HMAC_SECRET: ${MOCK_HMAC_SECRET:?MOCK_HMAC_SECRET is required in production and must match HMAC_SECRET while the mock stands in for the Central}
       MOCK_HMAC_TOLERANCE_SECONDS: ${MOCK_HMAC_TOLERANCE_SECONDS:-300}
     ports:
       - "${MOCK_PORT:-8081}:8081"
