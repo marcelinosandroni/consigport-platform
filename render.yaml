@@ -43,9 +43,15 @@ services:
       # Segredo aleatório de 256 bits gerado uma vez; o mock abaixo herda o mesmo.
       - key: HMAC_SECRET
         generateValue: true
-      # O mock da Central na rede privada do Render: o hostname é o nome do serviço.
+      # O mock da Central. Enquanto o mock está no plano free ele NÃO pode
+      # receber tráfego da rede privada (limitação do free: só serviços pagos
+      # recebem), então a chamada sai pela URL pública — o HMAC segue válido.
+      # Quando o mock subir para um plano pago, troque para o endereço privado
+      # `http://<nome-do-servico-com-sufixo>:10000` (o hostname interno do
+      # Render leva o sufixo, ex.: consigport-central-mock-2mdv; o blueprint
+      # referencia via fromService property host/hostport).
       - key: CENTRAL_BASE_URL
-        value: http://consigport-central-mock:10000
+        value: https://consigport-central-mock-2mdv.onrender.com
       # Origens permitidas no CORS. Troque https://consigport.vercel.app pelo
       # domínio real do Vercel depois do primeiro deploy do front.
       - key: CORS_ALLOWED_ORIGINS
