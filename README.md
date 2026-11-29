@@ -352,6 +352,8 @@ O desenvolvimento segue a política de **Portões de Qualidade Automatizados** d
   * Entrega contínua: `release-please` → tag → imagens no GHCR → **staging** → **produção com aprovação manual**.
 
 O fluxo de release está em [`docs/process/RELEASE.md`](docs/process/RELEASE.md).
+O deploy da stack pública (frontend na Vercel, backend e mock no Render) está
+em [`docs/process/DEPLOY.md`](docs/process/DEPLOY.md).
 
 ---
 
