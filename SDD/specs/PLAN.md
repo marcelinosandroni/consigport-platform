@@ -179,11 +179,11 @@
 
 ---
 
-## Fase atual: 4 — Qualidade e vitrine
+## Fase 4 — Qualidade e vitrine: concluída ✅
 
-> Objetivo: provar o sistema no CI/CD — contratos, E2E no navegador, performance,
-> segurança, entrega contínua e a vitrine do repositório.
-> Task em voo: **4.7 — README e vitrine**.
+> Arquivada em [`history/phases/phase-4-finished.md`](./history/phases/phase-4-finished.md).
+> A tag `v1.0.0` nasce com o `release-please` na promoção da fase
+> (`develop → staging → main`).
 
 ### Tasks
 
@@ -204,7 +204,7 @@
 - [x] **4.6 — Entrega contínua e release**
       A tag dispara o deploy em staging; a aprovação manual promove a produção;
       as imagens vão com digest fixo; o changelog sai em pt-BR.
-- [-] **4.7 — README e vitrine**
+- [x] **4.7 — README e vitrine**
       Visão, arquitetura, execução com `docker compose up`, variáveis, fluxo
       demonstrável, decisões, trade-offs e próximos passos; roteiro de demo de 5
       minutos.
