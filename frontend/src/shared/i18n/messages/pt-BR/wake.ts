@@ -8,7 +8,7 @@
 
 export const wake = {
   /** O aviso principal: o leitor de tela o anuncia uma vez. */
-  waking: 'Os serviços estavam dormendo e estão acordando.',
+  waking: 'Os serviços estavam dormindo e estão acordando.',
   /** O tempo estimado, aprendido com os últimos despertares medidos. */
   wakingEta: 'Previsão de {{seconds}} s, aprendida com os últimos despertares.',
   /** O tempo estimado sem histórico: o fallback de 60 s, dito na tela. */

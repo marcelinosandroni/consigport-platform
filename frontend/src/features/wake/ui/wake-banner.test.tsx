@@ -10,8 +10,8 @@ import { WakeBanner } from './wake-banner.tsx'
  * The banner of the wake.
  *
  * The probe is the door of the test: what the API answers is given by the
- * mock, and the clock is fake — the schedule of the probes is the rule
- * under test, not the wall clock.
+ * mock, and the clock is fake — the schedule of the probes and the
+ * heartbeat of the bar are the rule under test, not the wall clock.
  */
 
 vi.mock('../../../shared/api/health.ts', () => ({
@@ -63,7 +63,7 @@ describe('WakeBanner', () => {
     expect(mockProbe).toHaveBeenCalledTimes(1)
   })
 
-  it('warns, once, that the services are waking', async () => {
+  it('warns that the services are waking and estimates the wait', async () => {
     mockProbe.mockResolvedValue('asleep')
 
     renderBanner()
@@ -71,7 +71,25 @@ describe('WakeBanner', () => {
 
     const status = screen.getByRole('status')
     expect(status).toHaveAttribute('aria-live', 'polite')
-    expect(screen.getByText('Os serviços estavam dormendo e estão acordando.')).toBeInTheDocument()
+    expect(screen.getByText('Os serviços estavam dormindo e estão acordando.')).toBeInTheDocument()
+    // Without history the estimate is the declared 60 s — said out loud.
+    expect(screen.getByText(/Previsão de 60 s/)).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Progresso do despertar' })).toBeInTheDocument()
+  })
+
+  it('moves the bar in the rhythm of the estimate', async () => {
+    mockProbe.mockResolvedValue('asleep')
+
+    renderBanner()
+    await settle()
+
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+
+    // One second of the 60 s estimate: the bar moved, and the silence kept it.
+    await settle(1000)
+
+    expect(Number(screen.getByRole('progressbar').getAttribute('aria-valuenow'))).toBeGreaterThan(0)
+    expect(screen.queryByText('Os serviços não responderam.')).not.toBeInTheDocument()
   })
 
   it('keeps asking while the services have not answered', async () => {
@@ -84,6 +102,17 @@ describe('WakeBanner', () => {
 
     expect(mockProbe.mock.calls.length).toBeGreaterThanOrEqual(3)
     expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
+  it('learns the estimate from the history it wrote', async () => {
+    globalThis.localStorage.setItem(WAKE_HISTORY_KEY, JSON.stringify([20_000, 40_000]))
+    mockProbe.mockResolvedValue('asleep')
+
+    renderBanner()
+    await settle()
+
+    // The average of the two remembered wakes, said with its provenance.
+    expect(screen.getByText('Previsão de 30 s, aprendida com os últimos despertares.')).toBeInTheDocument()
   })
 
   it('disappears when the services answer and remembers how long it took', async () => {
