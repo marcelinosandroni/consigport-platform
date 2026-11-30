@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { OperationContent } from './page.tsx'
 import { QueryProvider } from '../../../shared/api/query-provider.tsx'
@@ -9,7 +9,10 @@ import { createTranslator } from '../../../shared/i18n/server.ts'
 import { server } from '../../../test/mocks/server.ts'
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => server.resetHandlers())
+afterEach(() => {
+  server.resetHandlers()
+  vi.unstubAllGlobals()
+})
 afterAll(() => server.close())
 
 const t = createTranslator('pt-BR')
@@ -84,34 +87,16 @@ describe('OperationContent', () => {
     expect(acceptLanguage).toBe('es')
   })
 
-  it('falls back to the waking shell when the API does not answer in time', async () => {
-    // A cold service: the answer exists, but it does not arrive within the
-    // deadline the render declares.
-    server.use(
-      http.get('http://localhost:8080/api/v1/portability-operations/:operationId', async () => {
-        await new Promise((resolve) => setTimeout(resolve, 60_000))
-        return HttpResponse.json({})
-      }),
-    )
+  it('draws the shell and keeps asking when the API is silent', async () => {
+    // The services are asleep: the read times out, and the panel keeps its
+    // shape — the browser takes over the asking (task 5.4).
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
 
-    const content = await OperationContent({ operationId: 'OP-1', locale: 'pt-BR', t })
+    await renderOperation('OP-1')
 
-    render(
-      <I18nProvider>
-        <QueryProvider>{content}</QueryProvider>
-      </I18nProvider>,
-    )
-
-    // The screen never goes blank: it says the service is waking, offers the
-    // way out, and the island hydrates with the skeleton underneath.
-    expect(
-      screen.getByText('O serviço está acordando; os detalhes da operação aparecem em instantes.'),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Serviço acordando')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Tentar de novo' })).toHaveAttribute(
-      'href',
-      '/operacoes?operationId=OP-1',
-    )
-    expect(screen.getByText('Carregando os detalhes…')).toBeInTheDocument()
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toBeInTheDocument()
+    expect(screen.queryByText('Em andamento')).not.toBeInTheDocument()
   })
 })

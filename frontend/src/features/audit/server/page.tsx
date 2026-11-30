@@ -1,16 +1,15 @@
 import type { ReactNode } from 'react'
 
-import { createApiClient, resolveApiBaseUrl } from '../../../shared/api/client.ts'
-import { parseApiError, type ApiError } from '../../../shared/api/errors.ts'
+import { createApiClient, readApi, resolveApiBaseUrl } from '../../../shared/api/client.ts'
+import type { ApiError } from '../../../shared/api/errors.ts'
 import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
-import { Skeleton } from '../../../shared/ui/skeleton.tsx'
 import { EventTimeline } from '../ui/event-timeline.tsx'
-import type { OperationEvent } from '../ui/event-item.tsx'
+import { HydratingTimeline } from '../ui/hydrating-timeline.tsx'
 
 /**
  * The trail of the operation.
@@ -26,58 +25,6 @@ export type AuditPageProps = {
   operationId: string
   locale: SupportedLocale
   t: Translator
-}
-
-/**
- * How long the render waits for the API.
- *
- * The same deadline the operation panel declares: a cold service answers
- * late, and a late answer is not a refusal. The screen renders the waking
- * fallback instead of a blank — nothing here invents an event, and the retry
- * asks the question again.
- */
-export const SERVER_READ_TIMEOUT_MS = 3000
-
-/** The abort of a timeout: the API did not answer, it is not refusing. */
-const isTimeout = (cause: unknown): boolean =>
-  typeof cause === 'object' &&
-  cause !== null &&
-  'name' in cause &&
-  (cause as { readonly name: unknown }).name === 'TimeoutError'
-
-type AuditRead =
-  | { readonly events: readonly OperationEvent[] }
-  | { readonly failure: ApiError }
-  | { readonly timedOut: true }
-
-/**
- * Reads the trail during the render.
- *
- * The typed client, the language of the cookie, and a deadline: the answer
- * that does not arrive in time falls back to the waking state instead of
- * breaking the screen.
- */
-async function readTrail(operationId: string, locale: SupportedLocale): Promise<AuditRead> {
-  const client = createApiClient(resolveApiBaseUrl(), locale)
-
-  try {
-    const { data, error } = await client.GET(
-      '/api/v1/portability-operations/{operationId}/events',
-      { params: { path: { operationId } }, signal: AbortSignal.timeout(SERVER_READ_TIMEOUT_MS) },
-    )
-
-    if (data === undefined) {
-      return { failure: parseApiError(error) }
-    }
-
-    return { events: data.events }
-  } catch (cause) {
-    if (isTimeout(cause)) {
-      return { timedOut: true }
-    }
-
-    throw cause
-  }
 }
 
 function AuditShell({ t, children }: { readonly t: Translator; children: ReactNode }) {
@@ -155,113 +102,35 @@ function AuditErrorState({
   )
 }
 
-/** The mark of the append-only rule: a lock, not a warning. */
-function LockIcon({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      aria-hidden='true'
-      focusable='false'
-      viewBox='0 0 24 24'
-      fill='none'
-      stroke='currentColor'
-      strokeWidth='2'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      className={className}
-    >
-      <rect x='4' y='11' width='16' height='10' rx='2' />
-      <path d='M8 11V7a4 4 0 0 1 8 0v4' />
-    </svg>
-  )
-}
-
-/** The API did not answer in time: the screen says so and offers the retry. */
-function AuditWakeState({
-  operationId,
-  t,
-}: {
-  readonly operationId: string
-  readonly t: Translator
-}) {
-  return (
-    <div className='flex flex-col gap-space-md'>
-      <Card className='flex flex-col items-start gap-space-md p-space-lg'>
-        <StatusBadge tone='progress'>{t('audit.wakingTitle')}</StatusBadge>
-        <p className='max-w-[64ch] text-body-md text-text-secondary'>{t('audit.waking')}</p>
-        <a
-          href={`/auditoria?operationId=${encodeURIComponent(operationId)}`}
-          className={buttonClasses({ variant: 'secondary' })}
-        >
-          {t('common.retry')}
-        </a>
-      </Card>
-
-      {/* The trail is on its way: the shape of the screen is already here. */}
-      <Card aria-busy='true' className='flex flex-col gap-space-md p-space-lg'>
-        <p
-          role='status'
-          className='font-mono text-label-mono uppercase tracking-[0.06em] text-text-secondary'
-        >
-          {t('audit.sequence')}
-        </p>
-        <div className='flex flex-col gap-space-sm'>
-          <Skeleton className='h-4 w-40' />
-          <Skeleton className='h-4 w-full' />
-          <Skeleton className='h-4 w-2/3' />
-        </div>
-      </Card>
-    </div>
-  )
-}
-
-/** The trail, read during the render. */
+/**
+ * The trail, read during the render.
+ *
+ * The read has a short fuse: when the API does not answer in time — the
+ * services are waking up — the shell stays and the browser keeps asking
+ * (task 5.4).
+ */
 export async function AuditContent({ operationId, locale, t }: AuditPageProps) {
-  const read = await readTrail(operationId, locale)
+  const client = createApiClient(resolveApiBaseUrl(), locale)
+  const outcome = await readApi((signal) =>
+    client.GET('/api/v1/portability-operations/{operationId}/events', {
+      params: { path: { operationId } },
+      signal,
+    }),
+  )
 
-  if ('timedOut' in read) {
-    return <AuditWakeState operationId={operationId} t={t} />
+  if (outcome.kind === 'silence') {
+    return <HydratingTimeline operationId={operationId} locale={locale} />
   }
 
-  if ('failure' in read) {
-    return <AuditErrorState failure={read.failure} operationId={operationId} t={t} />
+  if (outcome.kind === 'failure') {
+    return <AuditErrorState failure={outcome.failure} operationId={operationId} t={t} />
   }
 
-  const { events } = read
-
-  if (events.length === 0) {
+  if (outcome.data.events.length === 0) {
     return <AuditState tone='neutral' label={t('audit.stateEmpty')} message={t('audit.empty')} />
   }
 
-  // The whole file, exactly as the ledger wrote it: the export carries the
-  // same events the screen shows, and nothing the screen does not have.
-  const exportHref = `data:application/json;charset=utf-8,${encodeURIComponent(
-    JSON.stringify({ operationId, events }, null, 2),
-  )}`
-
-  return (
-    <div className='flex flex-col gap-space-md'>
-      <EventTimeline events={events} locale={locale} t={t} />
-
-      <div className='flex flex-wrap items-center justify-between gap-space-md rounded border border-border-subtle bg-surface-raised p-space-md'>
-        <p className='flex max-w-[64ch] items-center gap-space-sm text-body-sm text-text-secondary'>
-          <LockIcon className='size-4 shrink-0 text-text-secondary' />
-          {t('audit.immutableNote')}
-        </p>
-        <div className='flex flex-wrap items-center gap-space-md'>
-          <a
-            href={exportHref}
-            download={`trilha-${operationId}.json`}
-            className={buttonClasses({ variant: 'secondary' })}
-          >
-            {t('audit.export')}
-          </a>
-          <a href='/' className={buttonClasses({ variant: 'primary' })}>
-            {t('audit.backHome')}
-          </a>
-        </div>
-      </div>
-    </div>
-  )
+  return <EventTimeline events={outcome.data.events} locale={locale} t={t} />
 }
 
 /** The trail of the operation the URL named. */

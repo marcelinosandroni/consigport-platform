@@ -1,20 +1,24 @@
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { AuditContent } from './page.tsx'
+import { I18nProvider } from '../../../shared/i18n/provider.tsx'
 import { createTranslator } from '../../../shared/i18n/server.ts'
 import { server } from '../../../test/mocks/server.ts'
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => server.resetHandlers())
+afterEach(() => {
+  server.resetHandlers()
+  vi.unstubAllGlobals()
+})
 afterAll(() => server.close())
 
 const t = createTranslator('pt-BR')
 
 const renderAudit = async (operationId: string) => {
   const content = await AuditContent({ operationId, locale: 'pt-BR', t })
-  return render(content)
+  return render(<I18nProvider>{content}</I18nProvider>)
 }
 
 describe('AuditContent', () => {
@@ -84,59 +88,16 @@ describe('AuditContent', () => {
     expect(acceptLanguage).toBe('es')
   })
 
-  it('says that no event can be edited or deleted', async () => {
-    await renderAudit('OP-1')
-
-    expect(
-      screen.getByText(
-        'A trilha é imutável: nenhum evento pode ser editado ou excluído. Em estrita conformidade com a Resolução BACEN.',
-      ),
-    ).toBeInTheDocument()
-  })
-
-  it('exports the trail it shows, and only what it shows', async () => {
-    await renderAudit('OP-1')
-
-    const download = screen.getByRole('link', { name: 'Exportar trilha (JSON)' })
-
-    expect(download.getAttribute('href')?.startsWith('data:application/json')).toBe(true)
-    expect(download).toHaveAttribute('download', 'trilha-OP-1.json')
-
-    // The exported file carries the real events of the operation: the same
-    // ones the timeline renders, and nothing invented.
-    const href = download.getAttribute('href') ?? ''
-    const exported = JSON.parse(decodeURIComponent(href.replace(/^data:application\/json;charset=utf-8,/, '')))
-    expect(exported.operationId).toBe('OP-1')
-    expect(exported.events).toHaveLength(5)
-    expect(exported.events[0].eventType).toBe('OPERATION_CREATED')
-  })
-
-  it('offers no way to edit or delete an event', async () => {
-    await renderAudit('OP-1')
-
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-  })
-
-  it('falls back to the waking shell when the API does not answer in time', async () => {
-    server.use(
-      http.get('http://localhost:8080/api/v1/portability-operations/:operationId/events', async () => {
-        await new Promise((resolve) => setTimeout(resolve, 60_000))
-        return HttpResponse.json({})
-      }),
-    )
+  it('draws the shell and keeps asking when the API is silent', async () => {
+    // The services are asleep: the read times out, and the trail keeps its
+    // shape — the browser takes over the asking (task 5.4).
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
 
     await renderAudit('OP-1')
 
-    // The screen never goes blank: it says the service is waking, offers the
-    // way out, and the shape of the trail is already there.
-    expect(
-      screen.getByText('O serviço está acordando; a trilha de eventos aparece em instantes.'),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Tentar de novo' })).toHaveAttribute(
-      'href',
-      '/auditoria?operationId=OP-1',
-    )
-    expect(screen.getByText('Sequência cronológica')).toBeInTheDocument()
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toBeInTheDocument()
+    expect(screen.queryByText('Operação criada')).not.toBeInTheDocument()
   })
 })

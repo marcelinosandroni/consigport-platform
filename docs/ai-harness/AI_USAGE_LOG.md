@@ -2507,7 +2507,59 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 5. **Evidência:** typecheck/lint/build verdes; `npm run test:unit` com os novos
    casos do componente e da página; `npm run test:e2e` verde.
 
-## Sessão #67 — Operações e Auditoria legíveis (tasks 5.13 e 5.14)
+## Sessão #66 — Front inteligente: o despertar do Render (tasks 5.2–5.5)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/051-wake-ux`
+- **PR:** #87 para `main`
+- **Ambiente:** subagente em worktree dedicado; operação pelo Telegram.
+- **Objetivo:** tratar o spin-down do plano free como estado de produto:
+  avisar, estimar o tempo pelo histórico, continuar navegável e reexecutar
+  o que ficou na fila.
+
+### Atividades Realizadas:
+1. **Probe e estados:** `shared/api/health.ts` + `wake.ts` classificam
+   awake/waking/down; banner no shell com `role="status"` e `aria-live`.
+2. **ETA aprendida:** duração medida de cada despertar em localStorage
+   (últimos 5, chave versionada); média com clamp 15–90 s; barra de
+   progresso que recalibra pelo tempo real; fallback de 60 s explicado.
+3. **Casca navegável:** `readApi` (timepo ~3 s) — silêncio renderiza casca
+   + skeleton e ilhas hidratam a cada 2 s até a API responder; home provada
+   100% estática por teste.
+4. **Fila de reexecução:** `queue.ts` guarda o submit com o backend
+   dormindo e reexecuta UMA vez ao acordar (a idempotência do backend
+   protege a reexecução); falha definitiva volta ao formulário com a
+   mensagem do servidor.
+5. **Integração (orquestrador):** merge com a agenda (PR #85) resolvido —
+   um único anunciante por estado (`role=status` no banner/casca, nunca nas
+   ilhas), doutrina única de despertar (qualquer silêncio = casca; só erro
+   HTTP mapeado nomeia falha), `skeleton.tsx` unificado.
+6. **Evidência:** typecheck 0 erros; lint 0; `npm run test:unit` 258 passed;
+   `npm run build` ok; `npm run test:e2e` 8 passed (5 pré-existentes + 3 do
+   despertar: casca < 1 s com banner e ETA, hidratação ao acordar, fila
+   reexecutando uma vez).
+
+## Sessão #67 — Integração das ondas W3/W4 (operações, auditoria, E2E completo)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `chore/ci-e2e-browsers`
+- **Objetivo:** preparar a main para receber as ondas W4 (operações/auditoria,
+  PR #88) e a suíte e2e completa (PR #86), que acrescenta os projetos Firefox e
+  mobile-390px.
+
+### Atividades Realizadas:
+1. **Correção do CI:** o job E2E instalava só o chromium — a suíte do PR #86
+   falha no lançamento do Firefox (`Executable doesn't exist`). O passo passa a
+   instalar `chromium firefox`.
+2. **Integração:** merge do PR #88 (operações + auditoria legíveis, tasks
+   5.13/5.14) e do PR #86 (e2e completo, task 5.15) após esta correção.
+3. **Evidência:** CI da main após o #87 teve falha de infra (instalação do
+   oasdiff com erro 618 do GitHub — flake, não do código); o job E2E passa a
+   cobrir o Firefox exigido pelo PREFLIGHT.
+
+## Sessão #68 — Operações e Auditoria legíveis (tasks 5.13 e 5.14)
 
 - **Data:** 2026-11-30
 - **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
@@ -2525,12 +2577,13 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    sem `aria-live` (não vira ruído para leitor de tela).
 2. **Fallback de despertar:** GET do servidor com `AbortSignal.timeout(3000)`;
    em timeout, nota "serviço acordando" + ilha sem initialData (casca +
-   skeleton para hidratação).
+   skeleton para hidratação) — a mesa de integração substituiu esse caminho
+   pela doutrina única do despertar (`readApi` + ilha hidratante), já na main.
 3. **Auditoria:** timeline agrupada por etapa, rail hairline, ícone SVG por tipo
    de evento, `#EVT-NN`, "· Tentativa N", `details` expansível do payload,
    destaque do evento final, cabeçalho com duração real e nota de
    imutabilidade.
-4. **{Fidelidade}:** rótulo CIP/STR, bloco de hash e badge "ledger verificado"
+4. **Fidelidade:** rótulo CIP/STR, bloco de hash e badge "ledger verificado"
    ficaram FORA — exigiriam dados inventados (regra do projeto).
 5. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 200 passed (32
    arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens` verde;

@@ -6,6 +6,7 @@ import { I18nProvider } from '../shared/i18n/provider.tsx'
 import { QueryProvider } from '../shared/api/query-provider.tsx'
 import { createTranslator } from '../shared/i18n/server.ts'
 import type { SupportedLocale } from '../shared/i18n/locales.ts'
+import { WakeBanner } from '../features/wake/ui/wake-banner.tsx'
 
 /**
  * The application shell: a glass navigation rail over the Tier 0 canvas, a
@@ -53,6 +54,10 @@ export function Shell({ pathname, locale, children }: ShellProps) {
               </div>
             </div>
           </header>
+
+          {/* The wake of the services: the banner speaks once, estimates the
+              wait and disappears when the services answer. */}
+          <WakeBanner />
 
           {/* The target of the skip link. The `tabIndex` lets the focus land
               here when the reader jumps: the browser moves the focus to the
