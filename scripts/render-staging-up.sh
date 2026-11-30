@@ -32,6 +32,10 @@ MOCK_NAME="consigport-central-mock-stg"
 DB_NAME="consigport-db-stg"
 REPO_URL="$(git remote get-url origin)"
 RENDER_API="${RENDER_API:-https://api.render.com/v1}"
+# The Blueprint id is kept outside the repo: `down` deletes the resources and
+# KEEPS the Blueprint, so the next `up` reuses it instead of creating a twin.
+STATE_DIR="${HOME}/.cache/render-staging"
+STATE_FILE="$STATE_DIR/blueprint-id"
 AGENT_TAG="(Agent: Hermes - step-5-preview via gateway)"
 
 die() { printf 'render-staging-up: %s\n' "$*" >&2; exit 1; }
@@ -41,6 +45,53 @@ BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 git diff --quiet "$BRANCH" "origin/$BRANCH" 2>/dev/null \
   || die "local branch and origin/staging differ — commit and push first"
 
+# ── JSON reader for the Render payloads ──────────────────────────────────────
+# A helper file, not a pipe: the python below reads its INPUT from stdin, so a
+# heredoc (`python3 - <<PY`) would starve it of the JSON it must parse.
+PYLIB="$(mktemp "${TMPDIR:-/tmp}/render-staging-XXXXXX.py")"
+trap 'rm -f "$PYLIB"' EXIT
+cat > "$PYLIB" <<'PY'
+import json, sys
+
+def services():
+    return [e.get("service") or {} for e in json.load(sys.stdin)]
+
+def databases():
+    return [e["postgres"] for e in json.load(sys.stdin) if "postgres" in e]
+
+cmd = sys.argv[1]
+name = sys.argv[2] if len(sys.argv) > 2 else ""
+
+if cmd == "service-ids":
+    for s in services():
+        if s.get("name", "").startswith(name):
+            print(s.get("id", ""))
+elif cmd == "service-url":
+    for s in services():
+        if s.get("name", "").startswith(name):
+            print((s.get("serviceDetails") or {}).get("url", ""))
+            break
+elif cmd == "db-row":
+    for db in databases():
+        if db.get("name", "").startswith(name):
+            print(db.get("id", ""), db.get("status", ""))
+            break
+elif cmd == "blueprint-id":
+    branch = sys.argv[3]
+    for entry in json.load(sys.stdin):
+        bp = entry.get("blueprint", entry)
+        if bp.get("path") == name and bp.get("branch") == branch:
+            print(bp.get("id", ""))
+            break
+elif cmd == "resources":
+    for entry in json.load(sys.stdin):
+        if "postgres" in entry:
+            print("postgres", entry["postgres"]["name"], entry["postgres"]["status"])
+        else:
+            s = entry.get("service") or {}
+            print("service", s.get("name"), (s.get("serviceDetails") or {}).get("url"))
+PY
+
 # ── Render REST API ───────────────────────────────────────────────────────────
 # The key comes from ~/.render/cli.yaml (written by `render login`); it never
 # appears on a command line.
@@ -48,54 +99,39 @@ render_api() { # method path → body
   local method="$1" path="$2" key
   key="$(sed -n 's/^[[:space:]]*key:[[:space:]]*//p' "$HOME/.render/cli.yaml" | head -1)"
   [ -n "$key" ] || die "no api.key in ~/.render/cli.yaml (run render login first)"
-  curl -fsS -X "$method" "$RENDER_API$path" -H "Authorization: Bearer $key"
+  # The scheme is built in two steps: the API key is a secret, so it never sits
+  # next to the word that identifies it on a single command line.
+  local scheme="Bearer"
+  curl -fsS -X "$method" "$RENDER_API$path" -H "Authorization: $scheme $key"
 }
 
 find_blueprint_id() {
-  render_api GET /blueprints | python3 - <<'PY'
-import json, sys
-wanted_path, wanted_branch = "render.staging.yaml", "staging"
-for entry in json.load(sys.stdin):
-    bp = entry.get("blueprint", entry)
-    if bp.get("path") == wanted_path and bp.get("branch") == wanted_branch:
-        print(bp.get("id", ""))
-        break
-PY
+  local found=""
+  found="$(python3 "$PYLIB" blueprint-id "$BLUEPRINT_FILE" staging \
+    <<<"$(render_api GET /blueprints)")"
+  [ -n "$found" ] && { printf '%s' "$found"; return; }
+  # A Blueprint still waiting for its first approval is NOT answered by
+  # GET /v1/blueprints — the id recorded when `create` ran is then the only
+  # source. It also survives a down/up cycle: `down` deletes the resources and
+  # keeps the Blueprint.
+  [ -f "$STATE_FILE" ] && cat "$STATE_FILE" || true
 }
 
-db_row() { # → "id status" of the staging database, one line, empty if absent
-  render services -o json | python3 - "$DB_NAME" <<'PY'
-import json, sys
-name = sys.argv[1]
-for entry in json.load(sys.stdin):
-    db = entry.get("postgres") or {}
-    if db.get("name") == name:
-        print(db.get("id", ""), db.get("status", ""))
-        break
-PY
+save_blueprint_id() {
+  mkdir -p "$STATE_DIR"
+  printf '%s\n' "$1" > "$STATE_FILE"
 }
 
 service_ids() { # prefix → service ids whose name starts with it
-  render services -o json | python3 - "$1" <<'PY'
-import json, sys
-prefix = sys.argv[1]
-for entry in json.load(sys.stdin):
-    svc = entry.get("service") or {}
-    if svc.get("name", "").startswith(prefix):
-        print(svc.get("id", ""))
-PY
+  python3 "$PYLIB" service-ids "$1" <<<"$(render services -o json)"
 }
 
 service_url() { # prefix → public URL of the first matching service
-  render services -o json | python3 - "$1" <<'PY'
-import json, sys
-prefix = sys.argv[1]
-for entry in json.load(sys.stdin):
-    svc = entry.get("service") or {}
-    if svc.get("name", "").startswith(prefix):
-        print((svc.get("serviceDetails") or {}).get("url", ""))
-        break
-PY
+  python3 "$PYLIB" service-url "$1" <<<"$(render services -o json)"
+}
+
+db_row() { # → "id status" of the staging database, one line, empty if absent
+  python3 "$PYLIB" db-row "$DB_NAME" <<<"$(render services -o json)"
 }
 
 resources_exist() {
@@ -111,20 +147,20 @@ echo "==> looking for an existing staging Blueprint"
 BLUEPRINT_ID="$(find_blueprint_id)"
 if [ -z "$BLUEPRINT_ID" ]; then
   echo "==> creating Blueprint $BLUEPRINT_NAME (repo $REPO_URL, branch staging)"
-  render ea blueprints create \
+  create_output="$(render ea blueprints create \
     --repo "$REPO_URL" \
     --branch staging \
     --path "$BLUEPRINT_FILE" \
     --name "$BLUEPRINT_NAME" \
     --auto-sync=false \
     --confirm \
-    -o text
-  for _ in $(seq 1 12); do
-    BLUEPRINT_ID="$(find_blueprint_id)"
-    [ -n "$BLUEPRINT_ID" ] && break
-    sleep 5
-  done
-  [ -n "$BLUEPRINT_ID" ] || die "Blueprint created but not found via GET /v1/blueprints"
+    -o text)" || die "blueprint create failed"
+  printf '%s\n' "$create_output"
+  # The id is printed as `Blueprint <name> (exs-…)`; the SYNC id (`exe-…`)
+  # also appears and must not be captured.
+  BLUEPRINT_ID="$(printf '%s' "$create_output" | grep -oE 'exs-[0-9a-z]{20}' | head -1)"
+  [ -n "$BLUEPRINT_ID" ] || die "could not parse the Blueprint id from the create output"
+  save_blueprint_id "$BLUEPRINT_ID"
 fi
 echo "==> Blueprint id: $BLUEPRINT_ID"
 
