@@ -2588,3 +2588,34 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 5. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 200 passed (32
    arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens` verde;
    sem overflow horizontal em 390px (`scrollWidth === clientWidth`).
+
+## Sessão #69 — E2E completo: erros do contrato, teclado, idiomas e telefone (task 5.15)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/054-e2e-complete`
+- **PR:** #86 para `main`
+- **Ambiente:** subagente em worktree dedicado; suíte contra a stack real
+  (backend:8080 + mock:8081 + PostgreSQL:5432).
+- **Objetivo:** a suíte provar o produto — não só o caminho feliz.
+
+### Atividades Realizadas:
+1. **Novos specs:** `conflict` (409 IDEMPOTENCY_CONFLICT — a chave viaja com
+   outro payload; descoberta: o input hidden reseta no re-render da action, e a
+   asserção vale na resposta da action e na mensagem do catálogo),
+   `ineligible` (422), `validation` (400), `not-found` (404 ×3), `keyboard`,
+   `languages`, `mobile`.
+2. **Suporte:** `e2e/support/attempt.ts` (observação read-only do POST da action
+   — mesma família de mecanismo dos specs atuais, sem stub de API) e
+   `e2e/support/geometric-audit.ts` (a auditoria do DESIGN §4b como código:
+   scroll horizontal, tap targets 44px, piso de 13px, CTA primário).
+3. **Config:** projetos `chromium`, `firefox` e `mobile-390px` — a suíte inteira
+   (a antiga também) roda nos três; nada degradou mal no telefone.
+4. **Achado documentado (fora do escopo):** a agenda devolve
+   `BENEFICIARY_NOT_FOUND` em pt-BR e `VALIDATION_ERROR` embrulhado em 400 com
+   `Accept-Language: es` para o mesmo 404.
+5. **Pendência honesta:** a semente da Central não tem parcela fechada — o 422
+   é provado pela rejeição do servidor; o caminho "linha fechada desabilitada"
+   na UI não tem fixture para exercer (documentado no PR).
+6. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 161 passed (30);
+   build ok; `npm run test:e2e` 60 passed (10 specs × 3 projetos; 20/20/20).
