@@ -16,6 +16,7 @@ import { portability } from './portability.ts'
 import { operations } from './operations.ts'
 import { audit } from './audit.ts'
 import { errors } from './errors.ts'
+import { wake } from './wake.ts'
 
 export const es = {
   common,
@@ -29,4 +30,5 @@ export const es = {
   operations,
   audit,
   errors,
+  wake,
 } as const

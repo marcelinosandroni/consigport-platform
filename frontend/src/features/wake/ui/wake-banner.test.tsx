@@ -1,0 +1,123 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { probeWake } from '../../../shared/api/health.ts'
+import { WAKE_HISTORY_KEY } from '../../../shared/api/wake.ts'
+import { I18nProvider } from '../../../shared/i18n/provider.tsx'
+import { WakeBanner } from './wake-banner.tsx'
+
+/**
+ * The banner of the wake.
+ *
+ * The probe is the door of the test: what the API answers is given by the
+ * mock, and the clock is fake — the schedule of the probes is the rule
+ * under test, not the wall clock.
+ */
+
+vi.mock('../../../shared/api/health.ts', () => ({
+  probeWake: vi.fn(),
+}))
+
+const mockProbe = vi.mocked(probeWake)
+
+/** Probes that go unanswered, then one that answers. */
+const silenceThen = (silentProbes: number) => {
+  for (let probe = 0; probe < silentProbes; probe += 1) {
+    mockProbe.mockResolvedValueOnce('asleep')
+  }
+  mockProbe.mockResolvedValueOnce('awake')
+}
+
+const renderBanner = () =>
+  render(
+    <I18nProvider>
+      <WakeBanner />
+    </I18nProvider>,
+  )
+
+/** Flushes the promises and the renders the fake clock schedules. */
+const settle = async (milliseconds = 0) => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds)
+  })
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  mockProbe.mockReset()
+  globalThis.localStorage.clear()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('WakeBanner', () => {
+  it('says nothing when the services answer', async () => {
+    mockProbe.mockResolvedValue('awake')
+
+    const { container } = renderBanner()
+    await settle()
+
+    expect(container.firstChild).toBeNull()
+    expect(mockProbe).toHaveBeenCalledTimes(1)
+  })
+
+  it('warns, once, that the services are waking', async () => {
+    mockProbe.mockResolvedValue('asleep')
+
+    renderBanner()
+    await settle()
+
+    const status = screen.getByRole('status')
+    expect(status).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByText('Os serviços estavam dormendo e estão acordando.')).toBeInTheDocument()
+  })
+
+  it('keeps asking while the services have not answered', async () => {
+    mockProbe.mockResolvedValue('asleep')
+
+    renderBanner()
+    await settle()
+    await settle(2000)
+    await settle(2000)
+
+    expect(mockProbe.mock.calls.length).toBeGreaterThanOrEqual(3)
+    expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
+  it('disappears when the services answer and remembers how long it took', async () => {
+    silenceThen(2)
+
+    renderBanner()
+    await settle()
+    await settle(2000)
+    await settle(2000)
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    const history = JSON.parse(globalThis.localStorage.getItem(WAKE_HISTORY_KEY) ?? '[]') as number[]
+    expect(history).toHaveLength(1)
+    expect(history[0]).toBeGreaterThan(0)
+  })
+
+  it('offers a retry when the silence passes the limit', async () => {
+    mockProbe.mockResolvedValue('asleep')
+
+    renderBanner()
+    await settle()
+
+    // Thirty unanswered probes — a minute of silence — is a failure.
+    await settle(60_000)
+
+    expect(screen.getByText('Os serviços não responderam.')).toBeInTheDocument()
+    expect(screen.queryByText('Os serviços estavam dormindo e estão acordando.')).not.toBeInTheDocument()
+
+    // The retry asks again: the failure is not an eternal bar.
+    mockProbe.mockResolvedValue('awake')
+    fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+    await settle()
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+})
