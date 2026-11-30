@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { AgendaContent } from './page.tsx'
 import { I18nProvider } from '../../../shared/i18n/provider.tsx'
@@ -8,7 +8,10 @@ import { createTranslator } from '../../../shared/i18n/server.ts'
 import { server } from '../../../test/mocks/server.ts'
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => server.resetHandlers())
+afterEach(() => {
+  server.resetHandlers()
+  vi.unstubAllGlobals()
+})
 afterAll(() => server.close())
 
 const t = createTranslator('pt-BR')
@@ -87,5 +90,18 @@ describe('AgendaContent', () => {
     await AgendaContent({ beneficiaryId: 'BEN-001', locale: 'es', t })
 
     expect(acceptLanguage).toBe('es')
+  })
+
+  it('draws the shell and keeps asking when the API is silent', async () => {
+    // The services are asleep: the read times out, and the agenda keeps
+    // its shape — the browser takes over the asking (task 5.4).
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
+
+    await renderAgenda('BEN-001')
+
+    expect(screen.getByRole('status')).toHaveTextContent('Os dados chegam assim que os serviços acordam.')
+    expect(screen.queryByRole('region', { name: 'Parcelas do beneficiário' })).not.toBeInTheDocument()
   })
 })

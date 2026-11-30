@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { createApiClient, resolveApiBaseUrl } from '../../../shared/api/client.ts'
-import { parseApiError, type ApiError } from '../../../shared/api/errors.ts'
+import { createApiClient, readApi, resolveApiBaseUrl } from '../../../shared/api/client.ts'
+import type { ApiError } from '../../../shared/api/errors.ts'
 import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
@@ -9,6 +9,7 @@ import { Card } from '../../../shared/ui/card.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { InstallmentTable } from '../ui/installment-table.tsx'
+import { HydratingAgenda } from '../ui/hydrating-agenda.tsx'
 
 /**
  * The agenda of the beneficiary.
@@ -113,24 +114,36 @@ function AgendaErrorState({
 /**
  * The agenda itself, read during the render.
  *
- * The states are decided by the code of the error, not by the HTTP status:
- * the same status carries different codes depending on the route.
+ * The read has a short fuse: when the API does not answer in time — the
+ * services are waking up — the page keeps its shell and the browser
+ * keeps asking (task 5.4). The states are decided by the code of the
+ * error, not by the HTTP status: the same status carries different codes
+ * depending on the route.
  */
 export async function AgendaContent({ beneficiaryId, locale, t }: AgendaPageProps) {
   const client = createApiClient(resolveApiBaseUrl(), locale)
-  const { data, error } = await client.GET('/api/v1/beneficiaries/{beneficiaryId}/agenda', {
-    params: { path: { beneficiaryId } },
-  })
+  const outcome = await readApi((signal) =>
+    client.GET('/api/v1/beneficiaries/{beneficiaryId}/agenda', {
+      params: { path: { beneficiaryId } },
+      signal,
+    }),
+  )
 
-  if (data === undefined) {
-    return <AgendaErrorState failure={parseApiError(error)} beneficiaryId={beneficiaryId} t={t} />
+  if (outcome.kind === 'silence') {
+    return <HydratingAgenda beneficiaryId={beneficiaryId} locale={locale} />
   }
 
-  if (data.installments.length === 0) {
+  if (outcome.kind === 'failure') {
+    return <AgendaErrorState failure={outcome.failure} beneficiaryId={beneficiaryId} t={t} />
+  }
+
+  if (outcome.data.installments.length === 0) {
     return <AgendaState tone='neutral' label={t('agenda.stateEmpty')} message={t('agenda.empty')} />
   }
 
-  return <InstallmentTable installments={data.installments} beneficiaryId={data.beneficiaryId} />
+  return (
+    <InstallmentTable installments={outcome.data.installments} beneficiaryId={outcome.data.beneficiaryId} />
+  )
 }
 
 /** The agenda of a beneficiary that the URL named. */
