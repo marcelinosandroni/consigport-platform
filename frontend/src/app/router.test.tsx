@@ -10,7 +10,7 @@ describe('resolveRoute', () => {
     render(resolveRoute(route('/')))
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Portabilidade de convênios sem fricção',
+      'Do consentimento à conclusão, sem papelada.',
     )
   })
 
@@ -54,7 +54,7 @@ describe('resolveRoute', () => {
     render(resolveRoute(route('/'), 'en'))
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Consignment portability without friction',
+      'From consent to conclusion, without paperwork.',
     )
   })
 

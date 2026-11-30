@@ -2642,3 +2642,26 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 4. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 273 passed (42
    arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens`
    verde.
+
+## Sessão #71 — Home como porta única e stepper guiado (tasks 5.9 e 5.10)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/055-home-stepper`
+- **Objetivo:** a entrada da plataforma em uma tela e o caminho de quatro
+  etapas sempre visível.
+
+### Atividades Realizadas:
+1. **Home:** UM CTA primário ('Iniciar portabilidade' → /autorizacao), três
+   garantias em linguagem simples, zero métrica inventada; estado do sistema
+   como slot (`systemState`) — sem detector de wake (é do outro filho).
+2. **Stepper:** `guided-flow.tsx` autocontido — 4 etapas, atual destacada,
+   concluídas com ✓, uma frase de regra por etapa (i18n pt-BR/en/es),
+   navegável por teclado, `ariaCurrent` correto, horizontal no desktop.
+3. **Copy que não existe no código foi removida:** 'AUTENTICAÇÃO FORTE
+   ICP-BRASIL', 'CALCULADORA DE SALDO' e 'LIQUIDAÇÃO CIP' viraram fatos
+   verificáveis (403 sem opt-in, chave UUID por tentativa, append-only).
+4. **Integração (orquestrador):** prova da home estática (zero chamadas de
+   API) preservada no arquivo de teste unido com os novos casos.
+5. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 300 passed (43
+   arquivos); build ok; `npm run test:e2e` 5 passed.

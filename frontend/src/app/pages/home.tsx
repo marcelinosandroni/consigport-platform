@@ -1,53 +1,88 @@
+import type { ReactNode } from 'react'
+
+import { GuidedFlow } from '../guided-flow.tsx'
 import { Badge } from '../../shared/ui/badge.tsx'
 import { buttonClasses } from '../../shared/ui/button.tsx'
 import { Card } from '../../shared/ui/card.tsx'
 import type { Translator } from '../../shared/i18n/server.ts'
 
 /**
- * The landing page of the platform: one message, one action and the guarantees
- * the system makes. Everything else is noise.
+ * The landing page: the single door of the platform.
+ *
+ * One message, one action, the flow of four steps and the three guarantees
+ * the system makes. Everything else is noise. There is no number on this
+ * page — the landing page used to show three invented metrics, and a screen
+ * that does not read the database is a lie with a percentage sign. What the
+ * page states instead is verifiable in the code, in the contract or in the
+ * database.
  */
 
-/**
- * One guarantee, stated in one sentence.
- *
- * There is no number on this page: the landing page used to show three
- * invented metrics ("12 active operations", "94% confirmation"), and a
- * dashboard that does not read the database is a lie with a percentage sign.
- * The home states what the system guarantees — each statement is verifiable in
- * the code, in the contract or in the database.
- */
-function GuaranteeCard({ title, body }: { title: string; body: string }) {
+export type HomePageProps = {
+  readonly t: Translator
+  /**
+   * The live state of the Central, when someone is watching it.
+   *
+   * The wake detector is not this page's job: whoever owns the health of the
+   * API renders its notice here — asleep, waking up with the ETA, awake — and
+   * the page shows the sentence below until that node exists. The default
+   * therefore states the rule instead of pretending to know the state.
+   */
+  readonly systemState?: ReactNode
+}
+
+/** One guarantee, stated in one sentence, with the proof under it. */
+function GuaranteeCard({
+  title,
+  body,
+  note,
+}: {
+  readonly title: string
+  readonly body: string
+  readonly note: string
+}) {
   return (
     <Card className="flex flex-col gap-space-sm p-space-lg">
       <p className="font-mono text-label-mono uppercase tracking-[0.06em] text-text-secondary">
         {title}
       </p>
       <p className="text-body-md text-text-secondary">{body}</p>
+      <span aria-hidden="true" className="mt-auto block h-px w-full bg-border-subtle" />
+      <p className="font-mono text-label-mono uppercase tracking-[0.06em] text-text-muted">
+        {note}
+      </p>
     </Card>
   )
 }
 
-export function HomePage({ t }: { t: Translator }) {
+export function HomePage({ t, systemState }: HomePageProps) {
   return (
     <section className="flex flex-col gap-space-2xl md:gap-space-3xl">
       {/* A `div`, not a `header`: the shell already owns the banner, and two
           banners on one page confuse the landmarks a screen reader lists. */}
       <div className="flex flex-col gap-space-md">
         <Badge tone="highlight">{t('home.eyebrow')}</Badge>
-        <h1 className="text-display-hero-mobile md:text-display-hero">{t('home.title')}</h1>
+        <h1 className="max-w-[24ch] text-display-hero-mobile md:text-display-hero">{t('home.title')}</h1>
         <p className="max-w-[64ch] text-body-lg text-text-secondary">{t('home.subtitle')}</p>
         <div className="flex flex-wrap items-center gap-space-md">
           {/* The calls to action are links, not buttons: they navigate. A
               button that changes the address lies to the keyboard and to the
-              screen reader. */}
+              screen reader. One primary per screen: the other action is a
+              quiet anchor to the steps, not a second door. */}
           <a href="/autorizacao" className={buttonClasses({ variant: 'primary' })}>
-            {t('home.ctaNew')}
+            {t('home.ctaStart')}
+            <span aria-hidden="true">→</span>
           </a>
-          <a href="/auditoria" className={buttonClasses({ variant: 'secondary' })}>
-            {t('home.ctaAudit')}
+          <a href="#etapas" className={buttonClasses({ variant: 'secondary' })}>
+            {t('home.ctaHow')}
+            <span aria-hidden="true">↓</span>
           </a>
         </div>
+      </div>
+
+      {/* The flow, from the beginning: nobody has authorized anything yet, so
+          the consent is the current step and the other three wait. */}
+      <div id="etapas" className="scroll-mt-margin-desktop">
+        <GuidedFlow t={t} currentStep={0} />
       </div>
 
       <div className="flex flex-col gap-space-md">
@@ -58,14 +93,17 @@ export function HomePage({ t }: { t: Translator }) {
           <GuaranteeCard
             title={t('home.guaranteeConsent')}
             body={t('home.guaranteeConsentBody')}
+            note={t('home.guaranteeConsentNote')}
           />
           <GuaranteeCard
             title={t('home.guaranteeIdempotency')}
             body={t('home.guaranteeIdempotencyBody')}
+            note={t('home.guaranteeIdempotencyNote')}
           />
           <GuaranteeCard
             title={t('home.guaranteeAudit')}
             body={t('home.guaranteeAuditBody')}
+            note={t('home.guaranteeAuditNote')}
           />
         </div>
       </div>
@@ -74,7 +112,7 @@ export function HomePage({ t }: { t: Translator }) {
         <p className="font-mono text-label-mono uppercase tracking-[0.06em] text-text-secondary">
           {t('home.systemState')}
         </p>
-        <p className="text-body-md text-text-secondary">{t('home.systemStateBody')}</p>
+        {systemState ?? <p className="text-body-md text-text-secondary">{t('home.systemStateBody')}</p>}
       </Card>
     </section>
   )
