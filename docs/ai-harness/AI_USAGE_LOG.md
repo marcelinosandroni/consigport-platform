@@ -2477,3 +2477,32 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    de `messages/<locale>/<feature>.ts`; teste de namespaces garante a paridade
    entre idiomas. Evidência: typecheck 0 erros, lint 0 erros,
    `npm run test:unit` 161 passed (30 arquivos), build ok.
+
+## Sessão #65 — Task 5.11 (Agenda sem fricção)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/056-agenda`
+- **PR:** #85 para `main`
+- **Ambiente:** orquestração com subagentes em worktree dedicado; operação pelo
+  Telegram.
+- **Objetivo:** tornar a seleção de parcelas impossível de errar, com os
+  estados (carregando, vazio, despertando, erro) desenhados e o backend
+  adormecido tratado sem tela branca.
+
+### Atividades Realizadas:
+1. **Tabela como superfície de dados:** colunas SELEÇÃO/PARCELA/CONVÊNIO/VALOR/
+   DESCONTO/SITUAÇÃO, separadores hairline, numéricos em mono; chips ELEGÍVEL
+   (mint) e NÃO ELEGÍVEL (slate, linha apagada, checkbox desabilitado com
+   motivo) — a regra de negócio (só OPEN selecionável) vira affordance.
+2. **Resumo da seleção:** contagem e total recalculado anunciados por
+   `aria-live`, ações Limpar/Continuar; sem consentimento, aviso que leva à
+   autorização; lista vazia explicada.
+3. **Estados novos:** componente `shared/ui/skeleton.tsx` (shimmer nos tokens
+   do tema) para carga; fallback de despertar quando o GET estoura o timeout
+   de ~3 s — a página renderiza casca + skeleton e o cliente hidrata quando o
+   backend voltar (slot documentado para o mecanismo de wake da task 5.2).
+4. **Erro tratado:** mensagem do servidor mapeada pelo código estável, com
+   retry.
+5. **Evidência:** typecheck/lint/build verdes; `npm run test:unit` com os novos
+   casos do componente e da página; `npm run test:e2e` verde.
