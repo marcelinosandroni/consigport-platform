@@ -2540,7 +2540,7 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    despertar: casca < 1 s com banner e ETA, hidratação ao acordar, fila
    reexecutando uma vez).
 
-## Sessão #69 — Integração das ondas W3/W4 (operações, auditoria, E2E completo)
+## Sessão #67 — Integração das ondas W3/W4 (operações, auditoria, E2E completo)
 
 - **Data:** 2026-11-30
 - **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
