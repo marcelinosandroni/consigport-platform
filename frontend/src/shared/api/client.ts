@@ -71,6 +71,54 @@ export const createApiClient = (baseUrl: string, locale?: SupportedLocale): ApiC
 export const api = createApiClient(resolveApiBaseUrl())
 
 /**
+ * How long the server waits for the API before rendering the shell.
+ *
+ * The free plan of Render puts the services to sleep: a request to a
+ * sleeping service is not refused, it is never answered. Three seconds
+ * is short enough that the navigation never looks broken, and long
+ * enough that a warm service answers well inside it.
+ */
+export const SERVER_FETCH_TIMEOUT_MS = 3000
+
+/**
+ * What a read of the API said.
+ *
+ * - `data`: the API answered with the body of the contract;
+ * - `failure`: the API answered with a mapped error — a state of the
+ *   screen, not a broken one;
+ * - `silence`: the API did not answer at all — a timeout or a refused
+ *   connection. The screen renders its shell and the browser keeps
+ *   asking (task 5.4).
+ */
+export type ApiReadOutcome<T> =
+  | { readonly kind: 'data'; readonly data: T; readonly status: number }
+  | { readonly kind: 'failure'; readonly failure: ApiError }
+  | { readonly kind: 'silence' }
+
+/**
+ * Reads the API with a short fuse.
+ *
+ * The caller hands the request as a function of the `AbortSignal`, so
+ * the timeout reaches the fetch itself and a hanging connection is
+ * actually cancelled, not merely abandoned.
+ */
+export const readApi = async <T>(
+  request: (signal: AbortSignal) => Promise<{ data?: T; error?: unknown; response?: Response }>,
+  timeoutMs: number = SERVER_FETCH_TIMEOUT_MS,
+): Promise<ApiReadOutcome<T>> => {
+  try {
+    const { data, error, response } = await request(AbortSignal.timeout(timeoutMs))
+    return data !== undefined
+      ? { kind: 'data', data, status: response?.status ?? 200 }
+      : { kind: 'failure', failure: parseApiError(error) }
+  } catch {
+    // A timeout and a refused connection land here: the service is not
+    // answering, and the screen keeps its shape while it wakes up.
+    return { kind: 'silence' }
+  }
+}
+
+/**
  * Turns an error response into an {@link ApiError}.
  *
  * The body is `unknown` until it is parsed: an empty or broken body degrades
