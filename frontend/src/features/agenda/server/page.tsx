@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 
-import { createApiClient, resolveApiBaseUrl } from '../../../shared/api/client.ts'
-import { ApiError, parseApiError } from '../../../shared/api/errors.ts'
+import { createApiClient, readApi, resolveApiBaseUrl } from '../../../shared/api/client.ts'
+import { ApiError } from '../../../shared/api/errors.ts'
 import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
-import { Skeleton } from '../../../shared/ui/skeleton.tsx'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
+import { HydratingAgenda } from '../ui/hydrating-agenda.tsx'
 import { InstallmentTable, type AgendaInstallment } from '../ui/installment-table.tsx'
 
 /**
@@ -37,55 +37,32 @@ export type AgendaRead =
   | { kind: 'waking' }
   | { kind: 'failure'; failure: ApiError }
 
-/** The abort the timeout raises, named by the platform it comes from. */
-const isTimeout = (cause: unknown): boolean =>
-  typeof cause === 'object' && cause !== null && 'name' in cause && cause.name === 'TimeoutError'
-
-/**
- * Reads the agenda of the beneficiary during the render.
- *
- * The timeout is an `AbortSignal.timeout`: past the budget the read gives up
- * and the page falls back to the waking shell — a render that never happened
- * is a screen the reader never saw, and a cold service must not cost the
- * first paint.
- */
 export const readAgenda = async (
   beneficiaryId: string,
   locale: SupportedLocale,
   timeoutMs: number = AGENDA_FETCH_TIMEOUT_MS,
 ): Promise<AgendaRead> => {
   const client = createApiClient(resolveApiBaseUrl(), locale)
-
-  try {
-    const { data, error } = await client.GET('/api/v1/beneficiaries/{beneficiaryId}/agenda', {
-      params: { path: { beneficiaryId } },
-      signal: AbortSignal.timeout(timeoutMs),
-    })
-
-    if (data === undefined) {
-      return { kind: 'failure', failure: parseApiError(error) }
-    }
-
-    return { kind: 'ready', installments: data.installments, beneficiaryId: data.beneficiaryId }
-  } catch (cause) {
-    if (isTimeout(cause)) {
-      return { kind: 'waking' }
-    }
-
-    // A failure the contract does not describe — DNS, refused connection,
-    // aborted request — is still an INTERNAL_ERROR the screen must name.
-    return {
-      kind: 'failure',
-      failure: new ApiError({
-        code: 'INTERNAL_ERROR',
-        message: cause instanceof Error ? cause.message : 'The agenda could not be read.',
-        locale,
-        timestamp: new Date().toISOString(),
-        path: `/api/v1/beneficiaries/${beneficiaryId}/agenda`,
-        details: [],
+  const outcome = await readApi(
+    (signal) =>
+      client.GET('/api/v1/beneficiaries/{beneficiaryId}/agenda', {
+        params: { path: { beneficiaryId } },
+        signal,
       }),
-    }
+    timeoutMs,
+  )
+
+  // A sleeping service and a request that outgrew its fuse land here: the
+  // screen keeps its shape and the browser takes over the asking (5.4).
+  if (outcome.kind === 'silence') {
+    return { kind: 'waking' }
   }
+
+  if (outcome.kind === 'failure') {
+    return { kind: 'failure', failure: outcome.failure }
+  }
+
+  return { kind: 'ready', installments: outcome.data.installments, beneficiaryId: outcome.data.beneficiaryId }
 }
 
 export type AgendaPageProps = {
@@ -183,13 +160,17 @@ function AgendaErrorState({
 /**
  * The agenda while the services wake.
  *
- * The shell is complete and the skeleton holds the shape of the data, so the
- * reader never meets a white screen while a cold backend takes its first
- * breath. The wake itself — the probe, the estimate and the hydration of the
- * real data on the client — belongs to the shell (task 5.4); this is the
- * honest fallback the server render can give on its own.
+ * The shell is complete — the reader never meets a white screen while a cold
+ * backend takes its first breath — and the island keeps asking the API every
+ * two seconds: with data the real agenda appears, with a mapped error the
+ * screen names what the API said, and while the silence holds the skeleton
+ * keeps the shape (tasks 5.3 and 5.4).
  */
-export function AgendaWaking({ t }: { t: Translator }) {
+export function AgendaWaking({
+  t,
+  beneficiaryId,
+  locale,
+}: AgendaPageProps) {
   return (
     <div className='flex flex-col gap-space-md' role='status'>
       <Card className='flex flex-wrap items-center gap-x-space-md gap-y-space-xs p-space-md'>
@@ -201,57 +182,7 @@ export function AgendaWaking({ t }: { t: Translator }) {
         </span>
         <p className='text-body-sm text-text-secondary'>{t('agenda.waking')}</p>
       </Card>
-      <AgendaSkeleton />
-    </div>
-  )
-}
-
-/** The columns the table will have, holding their place while the data wakes. */
-const SKELETON_COLUMNS = ['w-12', 'flex-1', 'w-24', 'w-20', 'w-28', 'w-24'] as const
-
-/**
- * The shape of the agenda, drawn before the agenda exists.
- *
- * The skeleton mirrors the real screen — the table module on the left, the
- * summary on the right — so nothing moves when the data lands.
- */
-function AgendaSkeleton() {
-  return (
-    <div className='flex flex-col gap-space-lg lg:flex-row lg:items-start'>
-      <div className='flex min-w-0 flex-1 flex-col gap-space-md'>
-        <div className='flex items-center justify-between gap-space-md rounded-lg border border-border-subtle bg-surface-raised px-space-md py-space-sm'>
-          <Skeleton className='h-3 w-2/5' />
-          <Skeleton className='h-3 w-16' />
-        </div>
-        <div className='rounded-lg border border-border-subtle bg-surface-raised p-space-md'>
-          <div className='flex items-center gap-space-md border-b border-border-subtle pb-space-sm'>
-            {SKELETON_COLUMNS.map((width, index) => (
-              <Skeleton key={index} className={['h-3', width].join(' ')} />
-            ))}
-          </div>
-          {[0, 1, 2].map((row) => (
-            <div
-              key={row}
-              className='flex items-center gap-space-md border-b border-border-subtle py-space-sm last:border-b-0'
-            >
-              <Skeleton className='size-5 rounded-sm' />
-              <Skeleton className='h-4 flex-1' />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <Card className='flex flex-col gap-space-md p-space-md lg:w-96'>
-        <Skeleton className='h-3 w-2/5' />
-        <div className='flex flex-col gap-space-xs rounded-lg border border-border-subtle bg-surface-base p-space-md'>
-          <Skeleton className='h-3 w-1/3' />
-          <Skeleton className='h-10 w-2/3' />
-        </div>
-        <Skeleton className='h-3 w-full' />
-        <Skeleton className='h-3 w-4/5' />
-        <Skeleton className='h-11 w-full rounded' />
-        <Skeleton className='h-11 w-full rounded' />
-      </Card>
+      <HydratingAgenda beneficiaryId={beneficiaryId} locale={locale} />
     </div>
   )
 }
@@ -266,7 +197,7 @@ export async function AgendaContent({ beneficiaryId, locale, t }: AgendaPageProp
   const read = await readAgenda(beneficiaryId, locale)
 
   if (read.kind === 'waking') {
-    return <AgendaWaking t={t} />
+    return <AgendaWaking beneficiaryId={beneficiaryId} locale={locale} t={t} />
   }
 
   if (read.kind === 'failure') {

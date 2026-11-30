@@ -46,3 +46,18 @@ export function SkeletonText({ lines = 3, className, ...props }: SkeletonTextPro
     </div>
   )
 }
+
+/**
+ * One line of text that has not arrived.
+ *
+ * A shortcut for the single-line case, used by the islands that poll while
+ * the backend wakes: they draw the shape of one row, not a paragraph.
+ */
+export function SkeletonLine({ className }: { readonly className?: string }) {
+  return <Skeleton className={['h-4 w-full', className].filter(Boolean).join(' ')} />
+}
+
+/** A heading that has not arrived: the title line of a card. */
+export function SkeletonTitle({ className }: { readonly className?: string }) {
+  return <Skeleton className={['h-6 w-1/3', className].filter(Boolean).join(' ')} />
+}
