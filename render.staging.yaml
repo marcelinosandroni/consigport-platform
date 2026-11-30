@@ -1,0 +1,99 @@
+# ConsigPort staging on Render — same shape as render.yaml (production), with
+# its own branch (`staging`) and its own suffixed resources. Homologation lives
+# and dies by command: `scripts/render-staging-up.sh` creates the stack,
+# `scripts/render-staging-down.sh` destroys it (Phase 5, task 5.16).
+# Referência: https://render.com/docs/blueprint-spec
+
+services:
+  # ── Backend core — Java 21 / Spring Boot (hexagonal + DDD + ACL) ───────────
+  - type: web
+    name: consigport-api-stg
+    runtime: docker
+    repo: https://github.com/marcelinosandroni/consigport-platform
+    branch: staging # homologação: cada push em staging reconstrói o serviço
+    region: ohio # mesma região do backend de produção
+    plan: free # provisório: a cota free (750 h/workspace/mês) só fecha porque
+    # o staging NASCE e MORRE por comando — `down` depois de homologar.
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: . # o reactor parent fica na raiz do repo
+    healthCheckPath: /actuator/health
+    envVars:
+      # O Render injeta PORT=10000 por padrão; o Spring lê SERVER_PORT — o mesmo
+      # valor, então o port scanner e a aplicação concordam.
+      - key: SERVER_PORT
+        value: "10000"
+      # URL JDBC. O host só existe DEPOIS que o banco de staging é criado:
+      # `render-staging-up.sh` sincroniza em 2 passadas — aprova a primeira sync
+      # (cria os três recursos), descobre o host interno do banco, regrava esta
+      # linha, comita em staging e aprova a segunda sync. O valor placeholder
+      # abaixo nunca sobrevive a um ciclo completo. Credenciais NÃO entram na
+      # URL (o driver trata user:senha como host): vão em POSTGRES_USER e
+      # POSTGRES_PASSWORD via fromDatabase.
+      - key: DATABASE_URL
+        value: jdbc:postgresql://pending-staging-database:5432/consigport
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: consigport-db-stg
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: consigport-db-stg
+          property: password
+      # Segredo aleatório de 256 bits; o mock de staging herda o mesmo.
+      - key: HMAC_SECRET
+        generateValue: true
+      # O mock da Central. O plano free não recebe tráfego da rede privada
+      # (limitação do free: só serviços pagos recebem), então a chamada sai pela
+      # URL pública — o HMAC segue válido. Se o Render atribuir um sufixo ao
+      # nome do mock (`consigport-central-mock-stg-xxxxx`), o `up` reescreve
+      # este valor com a URL real antes da segunda passada.
+      - key: CENTRAL_BASE_URL
+        value: https://consigport-central-mock-stg.onrender.com
+      # Origens permitidas no CORS. Lista EXATA (CorsConfig usa
+      # `allowedOrigins`, sem padrões): o preview da Vercel do branch `staging`
+      # e a origem local. Se o slug do preview mudar, ajuste aqui, comite em
+      # staging, `plan` + `approve` — e refaça o build do preview.
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://consigport-git-staging-marcelinosandroni.vercel.app,http://localhost:5173
+
+  # ── Central mock — a Central externa, simulada em memória ──────────────────
+  - type: web
+    name: consigport-central-mock-stg
+    runtime: docker
+    repo: https://github.com/marcelinosandroni/consigport-platform
+    branch: staging
+    region: ohio
+    plan: free
+    dockerfilePath: ./central-convenios-mock/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SERVER_PORT
+        value: "10000"
+      # O mesmo segredo do HMAC_SECRET do api-stg — o mock recusa uma assinatura
+      # que não consegue reproduzir (500 no backend se divergirem).
+      - key: MOCK_HMAC_SECRET
+        fromService:
+          name: consigport-api-stg
+          type: web
+          envVarKey: HMAC_SECRET
+      - key: MOCK_HMAC_TOLERANCE_SECONDS
+        value: "300"
+      # Mesmos defaults do compose.production.yaml: 4 s de confirmação e
+      # 6 s de estouro de timeout do ciclo assíncrono (até elapsar: 204 + Retry-After).
+      - key: MOCK_CONFIRMATION_DELAY_MS
+        value: "4000"
+      - key: MOCK_TIMEOUT_DELAY_MS
+        value: "6000"
+
+databases:
+  # Render Postgres (PG 18): o Flyway cria o schema no primeiro boot do api-stg.
+  # O host interno é o PRÓPRIO id (`dpg-<...>-a`) — o `up` o lê de
+  # `render services` e o escreve em DATABASE_URL na segunda passada.
+  - name: consigport-db-stg
+    databaseName: consigport
+    region: ohio
+    # Plano novo do Postgres: o free expira em 30 dias, mas o ciclo de staging
+    # é horas — e o `down` apaga o banco no fim da homologação.
+    plan: free
+    ipAllowList: [] # sem entradas = somente conexões pela rede privada
