@@ -90,6 +90,11 @@ elif cmd == "resources":
         else:
             s = entry.get("service") or {}
             print("service", s.get("name"), (s.get("serviceDetails") or {}).get("url"))
+elif cmd == "sync-state":
+    for item in json.load(sys.stdin):
+        sync = item.get("sync", item)
+        print(sync.get("state", ""))
+        break
 PY
 
 # ── Render REST API ───────────────────────────────────────────────────────────
@@ -138,6 +143,26 @@ resources_exist() {
   [ -n "$(service_ids "$API_NAME")" ] && [ -n "$(service_ids "$MOCK_NAME")" ]
 }
 
+sync_state() { # → state of the newest sync of this Blueprint (empty if none)
+  python3 "$PYLIB" sync-state \
+    <<<"$(render_api GET "/blueprints/$BLUEPRINT_ID/syncs")"
+}
+
+wait_sync_applied() { # dies as soon as a sync fails — no point waiting for a
+  # database the sync itself refused to create (e.g. the plan was not
+  # admissible), and a failed sync PAUSES the Blueprint.
+  for _ in $(seq 1 40); do
+    case "$(sync_state)" in
+      error | failed | cancelled)
+        die "the Blueprint sync failed (state: $(sync_state)); the reason is at https://dashboard.render.com/blueprint/$BLUEPRINT_ID — a failed sync PAUSES the Blueprint, so resume or delete it there, then run scripts/render-staging-down.sh and this script again"
+        ;;
+      complete | succeeded | applied) echo "  … sync applied"; return 0 ;;
+      *) sleep 15 ;;
+    esac
+  done
+  echo "  … sync still applying after 10 minutes — continuing to the health wait"
+}
+
 # ── 1. validate ──────────────────────────────────────────────────────────────
 echo "==> validating $BLUEPRINT_FILE"
 render blueprints validate "./$BLUEPRINT_FILE"
@@ -171,6 +196,7 @@ else
   echo "==> creating api-stg + mock-stg + db-stg (first sync)"
   render ea blueprints plan "$BLUEPRINT_ID" --confirm -o text
   render ea blueprints approve "$BLUEPRINT_ID" --confirm -o text
+  wait_sync_applied
 
   echo "==> waiting for the staging database to be available"
   for _ in $(seq 1 40); do
@@ -203,6 +229,7 @@ else
   echo "==> syncing the second pass"
   render ea blueprints plan "$BLUEPRINT_ID" --confirm -o text
   render ea blueprints approve "$BLUEPRINT_ID" --confirm -o text
+  wait_sync_applied
 fi
 
 # ── 5. wait for health ───────────────────────────────────────────────────────
