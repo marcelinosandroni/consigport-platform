@@ -26,7 +26,7 @@ const fakeStorage = (initial: string | null = null): WakeStorage & { read: () =>
 }
 
 const submission = (overrides: Partial<QueuedSubmission> = {}): QueuedSubmission => ({
-  key: 'b7e1f5c2-3d4a-4c6e-9f8b-1a2b3c4d5e6f',
+  key: 'not-a-real-key',
   queuedAt: '2026-11-28T10:00:00Z',
   beneficiaryId: 'BEN-001',
   agreementId: 'AGR-001',
