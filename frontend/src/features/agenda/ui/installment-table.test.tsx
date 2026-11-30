@@ -59,7 +59,28 @@ describe('InstallmentTable', () => {
     expect(screen.getByText('PAR-001')).toBeInTheDocument()
     expect(screen.getByText('PAR-003')).toBeInTheDocument()
     expect(screen.getAllByText('Elegível')).toHaveLength(2)
-    expect(screen.getByText('Fechada')).toBeInTheDocument()
+    expect(screen.getByText('Não elegível')).toBeInTheDocument()
+  })
+
+  it('names the table, the agreements it covers and how many records it has', () => {
+    renderTable()
+
+    expect(
+      screen.getByText('Tabela de parcelas consignadas :: Convênio AGR-001'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('3 registros')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Somente parcelas elegíveis do convênio autorizado podem ser selecionadas.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the amounts in mono, so the digits line up', () => {
+    renderTable()
+
+    expect(screen.getByText('R$ 450,00')).toHaveClass('font-mono')
+    expect(screen.getByText('R$ 120,50')).toHaveClass('font-mono')
   })
 
   it('only lets an open installment be chosen', () => {
@@ -68,6 +89,21 @@ describe('InstallmentTable', () => {
     expect(checkbox('PAR-001')).toBeEnabled()
     expect(checkbox('PAR-002')).toBeEnabled()
     expect(checkbox('PAR-003')).toBeDisabled()
+  })
+
+  it('explains the disabled checkbox with the situation of its own row', () => {
+    renderTable()
+
+    const describedBy = checkbox('PAR-003').getAttribute('aria-describedby')
+    expect(describedBy).toBe('situacao-PAR-003')
+    expect(document.getElementById(describedBy ?? '')).toHaveTextContent('Não elegível')
+  })
+
+  it('strikes through the installment that cannot be chosen', () => {
+    renderTable()
+
+    expect(screen.getByText('PAR-003')).toHaveClass('line-through')
+    expect(screen.getByText('PAR-001')).not.toHaveClass('line-through')
   })
 
   it('recalculates the total with the selection', async () => {
@@ -97,6 +133,23 @@ describe('InstallmentTable', () => {
 
     await user.click(checkbox('PAR-002'))
     expect(screen.getByText('2 parcelas selecionadas')).toBeInTheDocument()
+  })
+
+  it('shows the chosen installment in the summary', async () => {
+    const user = userEvent.setup()
+    renderTable()
+
+    await user.click(checkbox('PAR-001'))
+
+    expect(screen.getByText('PAR-001 (R$ 450,00)')).toBeInTheDocument()
+    // The due date names the installment twice: the row and the summary.
+    expect(screen.getAllByText('5 de dez. de 2026')).toHaveLength(2)
+    expect(
+      screen.getByText('Ajustado para amortização via portabilidade'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Nenhuma alteração é gravada na folha antes da confirmação da CIP.'),
+    ).toBeInTheDocument()
   })
 
   it('clears the selection', async () => {
