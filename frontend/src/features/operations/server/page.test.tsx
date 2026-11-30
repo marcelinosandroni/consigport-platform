@@ -83,4 +83,35 @@ describe('OperationContent', () => {
 
     expect(acceptLanguage).toBe('es')
   })
+
+  it('falls back to the waking shell when the API does not answer in time', async () => {
+    // A cold service: the answer exists, but it does not arrive within the
+    // deadline the render declares.
+    server.use(
+      http.get('http://localhost:8080/api/v1/portability-operations/:operationId', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 60_000))
+        return HttpResponse.json({})
+      }),
+    )
+
+    const content = await OperationContent({ operationId: 'OP-1', locale: 'pt-BR', t })
+
+    render(
+      <I18nProvider>
+        <QueryProvider>{content}</QueryProvider>
+      </I18nProvider>,
+    )
+
+    // The screen never goes blank: it says the service is waking, offers the
+    // way out, and the island hydrates with the skeleton underneath.
+    expect(
+      screen.getByText('O serviço está acordando; os detalhes da operação aparecem em instantes.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Serviço acordando')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Tentar de novo' })).toHaveAttribute(
+      'href',
+      '/operacoes?operationId=OP-1',
+    )
+    expect(screen.getByText('Carregando os detalhes…')).toBeInTheDocument()
+  })
 })

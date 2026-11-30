@@ -4,6 +4,7 @@ import { ApiError } from '../../../shared/api/errors.ts'
 import {
   POLL_INTERVAL_MS,
   isTerminalStatus,
+  nextCheckInstant,
   pollDelay,
   readNextPollAt,
   type OperationDetail,
@@ -136,5 +137,75 @@ describe('pollDelay', () => {
         now,
       }),
     ).toBe(POLL_INTERVAL_MS)
+  })
+})
+
+describe('nextCheckInstant', () => {
+  it('waits the instant the server declares', () => {
+    expect(
+      nextCheckInstant({
+        operation: operation('PENDING', { nextPollAt: '2026-11-28T10:00:15Z' }),
+        failure: undefined,
+        dataUpdatedAt: Date.parse('2026-11-28T10:00:05Z'),
+      }),
+    ).toBe(Date.parse('2026-11-28T10:00:15Z'))
+  })
+
+  it('waits one interval after the answer that just arrived', () => {
+    const answered = Date.parse('2026-11-28T10:00:05Z')
+
+    expect(
+      nextCheckInstant({
+        operation: operation('PENDING'),
+        failure: undefined,
+        dataUpdatedAt: answered,
+      }),
+    ).toBe(answered + POLL_INTERVAL_MS)
+  })
+
+  it('is absent when the operation ended', () => {
+    expect(
+      nextCheckInstant({
+        operation: operation('COMPLETED'),
+        failure: undefined,
+        dataUpdatedAt: 1,
+      }),
+    ).toBeUndefined()
+  })
+
+  it('is absent when the question is not being asked', () => {
+    expect(
+      nextCheckInstant({ operation: undefined, failure: undefined, dataUpdatedAt: 1 }),
+    ).toBeUndefined()
+
+    expect(
+      nextCheckInstant({
+        operation: undefined,
+        failure: failure('INTERNAL_ERROR'),
+        dataUpdatedAt: 1,
+      }),
+    ).toBeUndefined()
+  })
+
+  it('is absent while the first answer has not arrived', () => {
+    expect(
+      nextCheckInstant({
+        operation: operation('PENDING'),
+        failure: undefined,
+        dataUpdatedAt: undefined,
+      }),
+    ).toBeUndefined()
+  })
+
+  it('falls back to the interval when the declared instant is broken', () => {
+    const answered = Date.parse('2026-11-28T10:00:05Z')
+
+    expect(
+      nextCheckInstant({
+        operation: operation('PENDING', { nextPollAt: 'not-an-instant' }),
+        failure: undefined,
+        dataUpdatedAt: answered,
+      }),
+    ).toBe(answered + POLL_INTERVAL_MS)
   })
 })
