@@ -51,10 +51,12 @@ services:
         value: https://consigport-central-mock-stg.onrender.com
       # Origens permitidas no CORS. Lista EXATA (CorsConfig usa
       # `allowedOrigins`, sem padrões): o preview da Vercel do branch `staging`
-      # e a origem local. Se o slug do preview mudar, ajuste aqui, comite em
-      # staging, `plan` + `approve` — e refaça o build do preview.
+      # (o alias estável por branch é `<projeto>-git-<branch>-<slug-do-time>.vercel.app`) e a origem local. Se o preview mudar de endereço,
+      # ajuste aqui, comite em staging, `plan` + `approve` — e refaça o build
+      # do preview. Os previews da Vercel ficam atrás da proteção de deploy
+      # (SSO): só a conta do responsável abre.
       - key: CORS_ALLOWED_ORIGINS
-        value: https://consigport-git-staging-marcelinosandroni.vercel.app,http://localhost:5173
+        value: https://consigport-git-staging-marcelinosandronis-projects.vercel.app,http://localhost:5173
 
   # ── Central mock — a Central externa, simulada em memória ──────────────────
   - type: web
@@ -90,6 +92,17 @@ databases:
   # Render Postgres (PG 18): o Flyway cria o schema no primeiro boot do api-stg.
   # O host interno é o PRÓPRIO id (`dpg-<...>-a`) — o `up` o lê de
   # `render services` e o escreve em DATABASE_URL na segunda passada.
+  #
+  # ⚠ LIMITAÇÃO VERIFICADA DO PLANO FREE (30/11/2026): o Render permite APENAS
+  # UM Postgres free ATIVO por workspace, e a produção já ocupa essa vaga
+  # (consigport-db-2mdv). Com a produção no ar, este banco NÃO é criado — o
+  # sync do blueprint falha e fica pausado (ver docs/process/DEPLOY.md,
+  # "Staging de homologação"). Para o staging subir é preciso uma destas:
+  #   1. subir o banco de produção para um plano pago (libera a vaga free); ou
+  #   2. apontar DATABASE_URL para um Postgres externo free (Neon, Supabase…)
+  #      e REMOVER esta seção `databases`; ou
+  #   3. (excepcional) criar um database `consigport_stg` dentro do Postgres de
+  #      produção — mexe em recurso de produção, só com aprovação explícita.
   - name: consigport-db-stg
     databaseName: consigport
     region: ohio
