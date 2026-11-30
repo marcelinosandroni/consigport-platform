@@ -129,4 +129,113 @@ describe('EventTimeline', () => {
     expect(screen.getByText('Nov 28, 2026, 10:00 AM')).toBeInTheDocument()
     expect(screen.getByText('Operation created')).toBeInTheDocument()
   })
+
+  it('groups the events by the stage they belong to', () => {
+    render(
+      <EventTimeline
+        locale='pt-BR'
+        t={t}
+        events={[
+          event({ eventId: 1, eventType: 'OPERATION_CREATED', createdAt: '2026-11-28T10:00:05Z' }),
+          event({
+            eventId: 2,
+            previousStatus: 'CREATED',
+            newStatus: 'PENDING',
+            eventType: 'OPERATION_SUBMITTED',
+            createdAt: '2026-11-28T10:00:06Z',
+          }),
+          event({
+            eventId: 3,
+            eventType: 'POLL_ATTEMPT',
+            createdAt: '2026-11-28T10:00:07Z',
+          }),
+          event({
+            eventId: 4,
+            eventType: 'POLL_ATTEMPT',
+            createdAt: '2026-11-28T10:00:08Z',
+          }),
+          event({
+            eventId: 5,
+            previousStatus: 'PENDING',
+            newStatus: 'COMPLETED',
+            eventType: 'OPERATION_COMPLETED',
+            createdAt: '2026-11-28T10:00:09Z',
+          }),
+        ]}
+      />,
+    )
+
+    // The name of a stage opens the group; inside a group the events sit one
+    // under the other without repeating it.
+    expect(screen.getByText('Criação')).toBeInTheDocument()
+    expect(screen.getByText('Envio')).toBeInTheDocument()
+    expect(screen.getAllByText('Acompanhamento')).toHaveLength(1)
+    expect(screen.getByText('Conclusão')).toBeInTheDocument()
+  })
+
+  it('draws an icon for the kind of each event', () => {
+    const { container } = render(
+      <EventTimeline
+        locale='pt-BR'
+        t={t}
+        events={[
+          event({ eventId: 1, eventType: 'OPERATION_CREATED' }),
+          event({
+            eventId: 2,
+            eventType: 'POLL_ATTEMPT',
+            createdAt: '2026-11-28T10:00:06Z',
+          }),
+        ]}
+      />,
+    )
+
+    // One icon per event, named by its kind: decoration for the eye, and the
+    // chip beside it carries the same meaning for the reader of screen.
+    const icons = container.querySelectorAll('svg[data-event-type]')
+    expect(icons).toHaveLength(2)
+    expect(container.querySelector('svg[data-event-type="OPERATION_CREATED"]')).not.toBeNull()
+    expect(container.querySelector('svg[data-event-type="POLL_ATTEMPT"]')).not.toBeNull()
+  })
+
+  it('numbers the repeated queries of the Central', () => {
+    render(
+      <EventTimeline
+        locale='pt-BR'
+        t={t}
+        events={[
+          event({ eventId: 3, eventType: 'POLL_ATTEMPT', createdAt: '2026-11-28T10:00:07Z' }),
+          event({
+            eventId: 4,
+            eventType: 'POLL_ATTEMPT',
+            createdAt: '2026-11-28T10:00:08Z',
+          }),
+        ]}
+      />,
+    )
+
+    expect(screen.getByText('· Tentativa 1')).toBeInTheDocument()
+    expect(screen.getByText('· Tentativa 2')).toBeInTheDocument()
+  })
+
+  it('counts the events and says how long the operation took', () => {
+    render(
+      <EventTimeline
+        locale='pt-BR'
+        t={t}
+        events={[
+          event({ eventId: 1, createdAt: '2026-11-28T10:00:05Z' }),
+          event({
+            eventId: 2,
+            eventType: 'OPERATION_SUBMITTED',
+            createdAt: '2026-11-28T10:00:11Z',
+          }),
+        ]}
+      />,
+    )
+
+    // Both numbers are read from the events themselves: the count is the
+    // length, the duration is the distance between the first and the last.
+    expect(screen.getByText(/2 eventos registrados/)).toBeInTheDocument()
+    expect(screen.getByText(/duração de 6 s/)).toBeInTheDocument()
+  })
 })
