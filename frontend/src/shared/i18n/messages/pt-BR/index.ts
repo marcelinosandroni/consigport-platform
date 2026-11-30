@@ -1,0 +1,33 @@
+/**
+ * Catálogo de mensagens do português (Brasil).
+ *
+ * Um arquivo por namespace: cada feature dona das suas chaves, e duas
+ * pessoas (ou dois agentes) mexendo em features diferentes nunca escrevem
+ * no mesmo arquivo. Regra: SDD/DESIGN.md e a task 5.6 do backlog.
+ */
+
+import { common } from './common.ts'
+import { nav } from './nav.ts'
+import { home } from './home.ts'
+import { language } from './language.ts'
+import { notFound } from './notFound.ts'
+import { authorization } from './authorization.ts'
+import { agenda } from './agenda.ts'
+import { portability } from './portability.ts'
+import { operations } from './operations.ts'
+import { audit } from './audit.ts'
+import { errors } from './errors.ts'
+
+export const ptBR = {
+  common,
+  nav,
+  home,
+  language,
+  notFound,
+  authorization,
+  agenda,
+  portability,
+  operations,
+  audit,
+  errors,
+} as const

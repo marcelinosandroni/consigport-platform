@@ -1,16 +1,18 @@
 import i18next, { type i18n as I18nInstance } from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
-import en from './en.json'
-import es from './es.json'
-import ptBR from './pt-BR.json'
+import { en } from './messages/en/index.ts'
+import { es } from './messages/es/index.ts'
+import { ptBR } from './messages/pt-BR/index.ts'
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from './locales.ts'
 
 /**
  * The catalogs of the interface.
  *
- * The three files share the same key set — a test compares them — and the
- * fallback is pt-BR, the default of the platform.
+ * Each locale is composed from one module per namespace — a feature owns its
+ * keys, so two writers never edit the same file. The three catalogs share the
+ * same key set (a test compares them) and the fallback is pt-BR, the default
+ * of the platform.
  */
 export const catalogs = {
   'pt-BR': ptBR,

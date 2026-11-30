@@ -1,0 +1,23 @@
+export const portability = {
+  "eyebrow": "Operaciones",
+  "title": "Solicitar portabilidad",
+  "description": "Informe la cuenta de recepción y envíe la operación.",
+  "selection": "Cuotas seleccionadas",
+  "stateEmpty": "Selección",
+  "noSelection": "Ninguna cuota seleccionada. Elija las cuotas en la agenda.",
+  "choose": "Elegir cuotas",
+  "bank": "Banco",
+  "branch": "Agencia",
+  "account": "Cuenta",
+  "bankPlaceholder": "001",
+  "branchPlaceholder": "1234",
+  "accountPlaceholder": "56789-0",
+  "assigneeCreditor": "Acreedor",
+  "submit": "Enviar operación",
+  "submitting": "Enviando…",
+  "created": "Operación creada",
+  "failed": "Envío rechazado",
+  "protocol": "Protocolo",
+  "total": "Total",
+  "track": "Seguir operación"
+} as const

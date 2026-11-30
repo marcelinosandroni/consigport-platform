@@ -1,0 +1,32 @@
+/**
+ * Catálogo de mensajes del español.
+ *
+ * Un archivo por espacio de nombres: cada feature es dueña de sus claves.
+ * Regla: SDD/DESIGN.md y la tarea 5.6 del backlog.
+ */
+
+import { common } from './common.ts'
+import { nav } from './nav.ts'
+import { home } from './home.ts'
+import { language } from './language.ts'
+import { notFound } from './notFound.ts'
+import { authorization } from './authorization.ts'
+import { agenda } from './agenda.ts'
+import { portability } from './portability.ts'
+import { operations } from './operations.ts'
+import { audit } from './audit.ts'
+import { errors } from './errors.ts'
+
+export const es = {
+  common,
+  nav,
+  home,
+  language,
+  notFound,
+  authorization,
+  agenda,
+  portability,
+  operations,
+  audit,
+  errors,
+} as const
