@@ -2506,3 +2506,32 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    retry.
 5. **Evidência:** typecheck/lint/build verdes; `npm run test:unit` com os novos
    casos do componente e da página; `npm run test:e2e` verde.
+
+## Sessão #67 — Operações e Auditoria legíveis (tasks 5.13 e 5.14)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/058-operacoes-auditoria`
+- **PR:** #88 para `main`
+- **Ambiente:** subagente em worktree dedicado, rebaseado sobre a main durante
+  a operação; verificação visual contra a stack Docker real em 1440px e 390px.
+- **Objetivo:** o acompanhamento sem tela branca e a trilha de auditoria contada
+  como história.
+
+### Atividades Realizadas:
+1. **Painel de operações:** steps derivados dos dados, badge + protocolo, "o que
+   acontece agora" com contagem regressiva (`nextPollAt` respeitado), bloco
+   terminal com Resultado/Próximo passo, nota do ciclo assíncrono; heartbeat
+   sem `aria-live` (não vira ruído para leitor de tela).
+2. **Fallback de despertar:** GET do servidor com `AbortSignal.timeout(3000)`;
+   em timeout, nota "serviço acordando" + ilha sem initialData (casca +
+   skeleton para hidratação).
+3. **Auditoria:** timeline agrupada por etapa, rail hairline, ícone SVG por tipo
+   de evento, `#EVT-NN`, "· Tentativa N", `details` expansível do payload,
+   destaque do evento final, cabeçalho com duração real e nota de
+   imutabilidade.
+4. **{Fidelidade}:** rótulo CIP/STR, bloco de hash e badge "ledger verificado"
+   ficaram FORA — exigiriam dados inventados (regra do projeto).
+5. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 200 passed (32
+   arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens` verde;
+   sem overflow horizontal em 390px (`scrollWidth === clientWidth`).
