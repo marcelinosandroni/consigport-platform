@@ -2,9 +2,10 @@ import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { AgendaContent } from './page.tsx'
+import { AgendaContent, AgendaWaking, readAgenda } from './page.tsx'
 import { I18nProvider } from '../../../shared/i18n/provider.tsx'
 import { createTranslator } from '../../../shared/i18n/server.ts'
+import { API_BASE_URL } from '../../../test/mocks/handlers.ts'
 import { server } from '../../../test/mocks/server.ts'
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
@@ -78,6 +79,20 @@ describe('AgendaContent', () => {
     )
   })
 
+  it('keeps the shell when the API cannot be reached at all', async () => {
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/beneficiaries/:beneficiaryId/agenda`, () =>
+        HttpResponse.error(),
+      ),
+    )
+
+    await renderAgenda('BEN-001')
+
+    // A service that does not answer at all is a sleeping service, not a
+    // broken one: the shell stays and the browser keeps asking.
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toBeInTheDocument()
+  })
+
   it('asks the API in the language of the reader', async () => {
     let acceptLanguage: string | null = null
 
@@ -93,15 +108,77 @@ describe('AgendaContent', () => {
   })
 
   it('draws the shell and keeps asking when the API is silent', async () => {
-    // The services are asleep: the read times out, and the agenda keeps
-    // its shape — the browser takes over the asking (task 5.4).
+    // The services are asleep: a request that is never answered until the
+    // budget runs out — the wake of a cold service, not a broken one.
     vi.stubGlobal('fetch', async () => {
       throw new TypeError('fetch failed')
     })
 
     await renderAgenda('BEN-001')
 
-    expect(screen.getByRole('status')).toHaveTextContent('Os dados chegam assim que os serviços acordam.')
+    // The shell is complete and announces the waking state; the island keeps
+    // asking every two seconds until the services answer.
+    expect(screen.getByRole('status')).toHaveTextContent('Despertando')
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Parcelas do beneficiário' })).not.toBeInTheDocument()
+  })
+})
+
+describe('readAgenda', () => {
+  it('reads the installments when the API answers inside the budget', async () => {
+    const read = await readAgenda('BEN-001', 'pt-BR')
+
+    expect(read.kind).toBe('ready')
+    if (read.kind !== 'ready') {
+      return
+    }
+    expect(read.beneficiaryId).toBe('BEN-001')
+    expect(read.installments).toHaveLength(3)
+  })
+
+  it('gives up on the waking state when the API outgrows the budget', async () => {
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/beneficiaries/:beneficiaryId/agenda`, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        return HttpResponse.json({ beneficiaryId: 'BEN-001', installments: [] })
+      }),
+    )
+
+    // The budget of the screen is three seconds; the test asks for a smaller
+    // one so the same decision is proven without waiting three seconds.
+    const read = await readAgenda('BEN-001', 'pt-BR', 20)
+
+    expect(read.kind).toBe('waking')
+  })
+
+  it('names the failure when the API answers with an error', async () => {
+    const read = await readAgenda('BEN-FORBIDDEN', 'pt-BR')
+
+    expect(read.kind).toBe('failure')
+    if (read.kind !== 'failure') {
+      return
+    }
+    expect(read.failure.code).toBe('AUTHORIZATION_REQUIRED')
+  })
+})
+
+describe('AgendaWaking', () => {
+  it('shows the waking shell and keeps the island asking for the agenda', () => {
+    render(
+      <I18nProvider>
+        <AgendaWaking t={t} beneficiaryId='BEN-001' locale='pt-BR' />
+      </I18nProvider>,
+    )
+
+    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(screen.getByText('Despertando')).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        'Os serviços estavam dormindo e estão acordando. A agenda aparece assim que a conexão voltar.',
+      ),
+    ).toBeInTheDocument()
+    // The island polls while the services wake: the shell says it, and the
+    // shape of the data holds the place until the API answers.
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toBeInTheDocument()
   })
 })

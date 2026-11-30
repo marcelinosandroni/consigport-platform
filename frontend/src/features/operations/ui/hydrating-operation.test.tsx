@@ -68,7 +68,7 @@ describe('HydratingOperation', () => {
     renderIsland()
     await settle()
 
-    expect(screen.getByRole('status')).toHaveTextContent('Os dados chegam assim que os serviços acordam.')
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toHaveTextContent('Os dados chegam assim que os serviços acordam.')
     expect(screen.queryByText('Em andamento')).not.toBeInTheDocument()
   })
 

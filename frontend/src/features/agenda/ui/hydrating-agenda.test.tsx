@@ -70,7 +70,7 @@ describe('HydratingAgenda', () => {
     await settle()
 
     // The wait has a voice that does not repeat itself.
-    expect(screen.getByRole('status')).toHaveTextContent('Os dados chegam assim que os serviços acordam.')
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toHaveTextContent('Os dados chegam assim que os serviços acordam.')
     expect(screen.queryByText('PAR-001')).not.toBeInTheDocument()
   })
 

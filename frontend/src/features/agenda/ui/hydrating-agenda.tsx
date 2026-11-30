@@ -73,7 +73,7 @@ export function HydratingAgenda({ beneficiaryId, locale }: HydratingAgendaProps)
   return (
     <Card className='flex flex-col gap-space-md p-space-lg'>
       {/* The wait has a voice that does not repeat itself. */}
-      <p role='status' aria-live='polite' className='text-body-sm text-text-secondary'>
+      <p className='text-body-sm text-text-secondary'>
         {t('wake.hydrating')}
       </p>
       <SkeletonTitle />

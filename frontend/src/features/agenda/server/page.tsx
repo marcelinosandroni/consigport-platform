@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
 
 import { createApiClient, readApi, resolveApiBaseUrl } from '../../../shared/api/client.ts'
-import type { ApiError } from '../../../shared/api/errors.ts'
+import { ApiError } from '../../../shared/api/errors.ts'
 import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
-import { InstallmentTable } from '../ui/installment-table.tsx'
 import { HydratingAgenda } from '../ui/hydrating-agenda.tsx'
+import { InstallmentTable, type AgendaInstallment } from '../ui/installment-table.tsx'
 
 /**
  * The agenda of the beneficiary.
@@ -18,6 +18,52 @@ import { HydratingAgenda } from '../ui/hydrating-agenda.tsx'
  * with the language of the cookie in the `Accept-Language`. The browser never
  * asks for the schedule — it only chooses the installments.
  */
+
+/**
+ * How long the server waits for the API before deciding the services are
+ * waking.
+ *
+ * The Render free plan spins the backend down: the first request of a cold
+ * service can take longer than a reader is willing to stare at a spinner.
+ * Three seconds is the budget of the *first* answer — past it the screen
+ * shows the waking shell instead of blocking the render, and the data is
+ * hydrated on the client once the service answers (task 5.4).
+ */
+export const AGENDA_FETCH_TIMEOUT_MS = 3000
+
+/** The shape of the read: the data, the waking state, or the failure. */
+export type AgendaRead =
+  | { kind: 'ready'; installments: readonly AgendaInstallment[]; beneficiaryId: string }
+  | { kind: 'waking' }
+  | { kind: 'failure'; failure: ApiError }
+
+export const readAgenda = async (
+  beneficiaryId: string,
+  locale: SupportedLocale,
+  timeoutMs: number = AGENDA_FETCH_TIMEOUT_MS,
+): Promise<AgendaRead> => {
+  const client = createApiClient(resolveApiBaseUrl(), locale)
+  const outcome = await readApi(
+    (signal) =>
+      client.GET('/api/v1/beneficiaries/{beneficiaryId}/agenda', {
+        params: { path: { beneficiaryId } },
+        signal,
+      }),
+    timeoutMs,
+  )
+
+  // A sleeping service and a request that outgrew its fuse land here: the
+  // screen keeps its shape and the browser takes over the asking (5.4).
+  if (outcome.kind === 'silence') {
+    return { kind: 'waking' }
+  }
+
+  if (outcome.kind === 'failure') {
+    return { kind: 'failure', failure: outcome.failure }
+  }
+
+  return { kind: 'ready', installments: outcome.data.installments, beneficiaryId: outcome.data.beneficiaryId }
+}
 
 export type AgendaPageProps = {
   beneficiaryId: string
@@ -112,38 +158,57 @@ function AgendaErrorState({
 }
 
 /**
+ * The agenda while the services wake.
+ *
+ * The shell is complete — the reader never meets a white screen while a cold
+ * backend takes its first breath — and the island keeps asking the API every
+ * two seconds: with data the real agenda appears, with a mapped error the
+ * screen names what the API said, and while the silence holds the skeleton
+ * keeps the shape (tasks 5.3 and 5.4).
+ */
+export function AgendaWaking({
+  t,
+  beneficiaryId,
+  locale,
+}: AgendaPageProps) {
+  return (
+    <div className='flex flex-col gap-space-md' role='status'>
+      <Card className='flex flex-wrap items-center gap-x-space-md gap-y-space-xs p-space-md'>
+        <span className='flex items-center gap-space-sm'>
+          <span aria-hidden='true' className='size-2 animate-pulse rounded-full bg-secondary' />
+          <span className='font-mono text-label-mono uppercase tracking-[0.06em] text-text-secondary'>
+            {t('agenda.stateWaking')}
+          </span>
+        </span>
+        <p className='text-body-sm text-text-secondary'>{t('agenda.waking')}</p>
+      </Card>
+      <HydratingAgenda beneficiaryId={beneficiaryId} locale={locale} />
+    </div>
+  )
+}
+
+/**
  * The agenda itself, read during the render.
  *
- * The read has a short fuse: when the API does not answer in time — the
- * services are waking up — the page keeps its shell and the browser
- * keeps asking (task 5.4). The states are decided by the code of the
- * error, not by the HTTP status: the same status carries different codes
- * depending on the route.
+ * The states are decided by the code of the error, not by the HTTP status:
+ * the same status carries different codes depending on the route.
  */
 export async function AgendaContent({ beneficiaryId, locale, t }: AgendaPageProps) {
-  const client = createApiClient(resolveApiBaseUrl(), locale)
-  const outcome = await readApi((signal) =>
-    client.GET('/api/v1/beneficiaries/{beneficiaryId}/agenda', {
-      params: { path: { beneficiaryId } },
-      signal,
-    }),
-  )
+  const read = await readAgenda(beneficiaryId, locale)
 
-  if (outcome.kind === 'silence') {
-    return <HydratingAgenda beneficiaryId={beneficiaryId} locale={locale} />
+  if (read.kind === 'waking') {
+    return <AgendaWaking beneficiaryId={beneficiaryId} locale={locale} t={t} />
   }
 
-  if (outcome.kind === 'failure') {
-    return <AgendaErrorState failure={outcome.failure} beneficiaryId={beneficiaryId} t={t} />
+  if (read.kind === 'failure') {
+    return <AgendaErrorState failure={read.failure} beneficiaryId={beneficiaryId} t={t} />
   }
 
-  if (outcome.data.installments.length === 0) {
+  if (read.installments.length === 0) {
     return <AgendaState tone='neutral' label={t('agenda.stateEmpty')} message={t('agenda.empty')} />
   }
 
-  return (
-    <InstallmentTable installments={outcome.data.installments} beneficiaryId={outcome.data.beneficiaryId} />
-  )
+  return <InstallmentTable installments={read.installments} beneficiaryId={read.beneficiaryId} />
 }
 
 /** The agenda of a beneficiary that the URL named. */

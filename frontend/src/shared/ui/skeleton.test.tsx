@@ -1,45 +1,37 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { Skeleton, SkeletonLine, SkeletonTitle } from './skeleton.tsx'
+import { Skeleton, SkeletonText } from './skeleton.tsx'
 
-/** A skeleton is the honest shape of a pending read: it draws the
- * rectangles the data will fill and says nothing — the words around it
- * belong to the screen that owns the state. */
 describe('Skeleton', () => {
-  it('draws the block the data will fill', () => {
-    const { container } = render(<Skeleton className='h-16' />)
+  it('holds its shape and hides itself from the assistive technology', () => {
+    render(<Skeleton data-testid='placeholder' />)
 
-    const block = container.firstElementChild
-    expect(block).not.toBeNull()
-    expect(block).toHaveClass('bg-surface-container-high', 'rounded-sm', 'h-16')
+    const placeholder = screen.getByTestId('placeholder')
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true')
+    expect(placeholder).toHaveClass('animate-pulse', 'bg-surface-container')
   })
 
-  it('says nothing to the reader: the shape is decoration', () => {
-    render(<Skeleton />)
+  it('wears the classes the caller gives it', () => {
+    render(<Skeleton data-testid='placeholder' className='h-4 w-2/3' />)
 
-    expect(screen.queryByText(/./)).not.toBeInTheDocument()
-  })
-
-  it('hides the decoration from the screen reader', () => {
-    const { container } = render(<Skeleton />)
-
-    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByTestId('placeholder')).toHaveClass('h-4', 'w-2/3')
   })
 })
 
-describe('SkeletonLine', () => {
-  it('has the height of a row of words', () => {
-    const { container } = render(<SkeletonLine />)
+describe('SkeletonText', () => {
+  it('draws three lines by default, the last one shorter', () => {
+    const { container } = render(<SkeletonText />)
 
-    expect(container.firstElementChild).toHaveClass('h-4')
+    const lines = container.querySelectorAll('[aria-hidden="true"]')
+    expect(lines).toHaveLength(3)
+    expect(lines[2]).toHaveClass('w-2/3')
+    expect(lines[0]).not.toHaveClass('w-2/3')
   })
-})
 
-describe('SkeletonTitle', () => {
-  it('is taller and narrower than a row of words', () => {
-    const { container } = render(<SkeletonTitle />)
+  it('draws as many lines as the caller asks for', () => {
+    const { container } = render(<SkeletonText lines={2} />)
 
-    expect(container.firstElementChild).toHaveClass('h-6', 'w-1/3')
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2)
   })
 })

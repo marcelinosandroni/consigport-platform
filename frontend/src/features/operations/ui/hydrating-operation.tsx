@@ -69,7 +69,7 @@ export function HydratingOperation({ operationId, locale }: HydratingOperationPr
 
   return (
     <Card className='flex flex-col gap-space-md p-space-lg'>
-      <p role='status' aria-live='polite' className='text-body-sm text-text-secondary'>
+      <p className='text-body-sm text-text-secondary'>
         {t('wake.hydrating')}
       </p>
       <SkeletonTitle />

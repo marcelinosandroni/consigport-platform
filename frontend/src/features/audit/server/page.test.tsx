@@ -97,7 +97,7 @@ describe('AuditContent', () => {
 
     await renderAudit('OP-1')
 
-    expect(screen.getByRole('status')).toHaveTextContent('Os dados chegam assim que os serviços acordam.')
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toBeInTheDocument()
     expect(screen.queryByText('Operação criada')).not.toBeInTheDocument()
   })
 })
