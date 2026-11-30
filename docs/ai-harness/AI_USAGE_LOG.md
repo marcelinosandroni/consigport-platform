@@ -2441,3 +2441,39 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    [SDD/specs/history/phases/phase-4-finished.md](../../SDD/specs/history/phases/phase-4-finished.md)
    e o `PLAN.md` foi limpo. A tag `v1.0.0` nasce com o release-please, na
    promoção `develop → staging → main`.
+
+## Sessão #64 — Fase 5: plano, keep-warm removido e i18n por namespace
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/050-phase-5-plan` + `feat/052-i18n-feature`
+- **PR:** #83 (plano) e #84 (i18n) para `main` — o repo não tem mais os branches
+  remotos `develop`/`staging`; `main` é o branch de integração vigente.
+- **Ambiente:** harness remoto em EC2 (AWS); operação pelo Telegram.
+- **Objetivo:** abrir a Fase 5 (Experiência de Produto) com o plano aprovado e
+  destravar as ondas paralelas de execução.
+
+### Atividades Realizadas:
+1. **Deploy público verificado ponta a ponta (sessão anterior):** frontend na
+   Vercel, backend e mock no Render, com fluxo completo no navegador —
+   autorização, agenda, portabilidade, conclusão assíncrona e trilha de
+   auditoria. Swagger dos dois serviços confirmado em produção para os
+   avaliadores.
+2. **Plano da Fase 5 no SDD:** 16 tasks em 6 ondas (W0 leitura → W1 front
+   inteligente → W2 design no Stitch → W3 UI → W4 E2E/staging → W5 release),
+   com estimativa de ~7 h de relógio contra ~11 h sequenciais. Task specs no
+   `BACKLOG.md`, execução no `PLAN.md`, macro no `ROADMAP.md` §9.
+3. **Decisão de produto — sem keep-warm:** o job `consigport-keepwarm` foi
+   removido. O Render free dá 750 h de instância por workspace/mês; dois
+   serviços 24/7 (~1.488 h) estourariam a cota e o Render suspenderia os dois.
+   O despertar vira feature da experiência: aviso, ETA aprendido pelo
+   histórico, casca navegável sem backend e fila de reexecução pós-wake.
+4. **Stitch MCP integrado:** servidor remoto `stitch.googleapis.com/mcp` com o
+   header correto `X-Goog-Api-Key` (o `hermes mcp add` grava `Authorization`,
+   que é para OAuth — corrigido via `hermes config set`); 18/18 ferramentas,
+   chave em `~/.hermes/.env`.
+5. **Task 5.6 (i18n por namespace):** os três JSONs compartilhados eram gargalo
+   de merge — toda mensagem nova tocava os mesmos arquivos. Cada locale compõe
+   de `messages/<locale>/<feature>.ts`; teste de namespaces garante a paridade
+   entre idiomas. Evidência: typecheck 0 erros, lint 0 erros,
+   `npm run test:unit` 161 passed (30 arquivos), build ok.
