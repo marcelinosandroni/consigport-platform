@@ -17,6 +17,7 @@ import { agenda } from './agenda.ts'
 import { portability } from './portability.ts'
 import { operations } from './operations.ts'
 import { audit } from './audit.ts'
+import { wake } from './wake.ts'
 import { errors } from './errors.ts'
 
 export const ptBR = {
@@ -32,4 +33,5 @@ export const ptBR = {
   operations,
   audit,
   errors,
+  wake,
 } as const

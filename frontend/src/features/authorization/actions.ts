@@ -2,8 +2,7 @@
 
 import { z } from 'zod'
 
-import { createApiClient, resolveApiBaseUrl } from '../../shared/api/client.ts'
-import { parseApiError } from '../../shared/api/errors.ts'
+import { createApiClient, readApi, resolveApiBaseUrl } from '../../shared/api/client.ts'
 import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from '../../shared/i18n/locales.ts'
 
 /**
@@ -66,29 +65,14 @@ export async function registerAuthorization(
 
   const client = createApiClient(resolveApiBaseUrl(), readLocale(formData))
 
-  try {
-    const { data, error, response } = await client.POST('/api/v1/authorizations', { body: parsed.data })
+  // The read of the answer has a short fuse: an API that is still waking
+  // up answers within the same three seconds the pages are given, and the
+  // screen never waits on a form that says nothing.
+  const outcome = await readApi<RegisteredAuthorization>((signal) =>
+    client.POST('/api/v1/authorizations', { body: parsed.data, signal }),
+  )
 
-    if (data === undefined) {
-      const failure = parseApiError(error)
-      return {
-        status: 'error',
-        code: failure.code,
-        message: failure.message,
-        fieldErrors: failure.details.map((detail) => ({
-          field: detail.field,
-          message: detail.message,
-        })),
-      }
-    }
-
-    return {
-      status: 'success',
-      beneficiaryId: data.beneficiaryId,
-      agreementId: data.agreementId,
-      created: response?.status === 201,
-    }
-  } catch {
+  if (outcome.kind === 'silence') {
     // The API could not be reached at all. The screen still gets an answer:
     // a broken connection is a failure of the request, not a crash of the page.
     return {
@@ -97,4 +81,31 @@ export async function registerAuthorization(
       message: 'The API could not be reached.',
     }
   }
+
+  if (outcome.kind === 'failure') {
+    const failure = outcome.failure
+    return {
+      status: 'error',
+      code: failure.code,
+      message: failure.message,
+      fieldErrors: failure.details.map((detail) => ({
+        field: detail.field,
+        message: detail.message,
+      })),
+    }
+  }
+
+  return {
+    status: 'success',
+    beneficiaryId: outcome.data.beneficiaryId,
+    agreementId: outcome.data.agreementId,
+    // 201 is a consent this call registered; 200 is one that already lived.
+    created: outcome.status === 201,
+  }
+}
+
+/** The consent the API registered. */
+type RegisteredAuthorization = {
+  readonly beneficiaryId: string
+  readonly agreementId: string
 }

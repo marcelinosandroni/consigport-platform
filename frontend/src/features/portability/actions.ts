@@ -2,8 +2,7 @@
 
 import { z } from 'zod'
 
-import { createApiClient, resolveApiBaseUrl } from '../../shared/api/client.ts'
-import { parseApiError } from '../../shared/api/errors.ts'
+import { createApiClient, readApi, resolveApiBaseUrl } from '../../shared/api/client.ts'
 import { DEFAULT_LOCALE, isSupportedLocale, type SupportedLocale } from '../../shared/i18n/locales.ts'
 import { createIdempotencyKey, isUuid } from './idempotency.ts'
 
@@ -47,6 +46,28 @@ export type PortabilityState = {
   readonly operationStatus?: string
   readonly totalAmount?: number
   readonly fieldErrors?: readonly PortabilityFieldError[]
+  /**
+   * The API could not be reached at all — the services are asleep
+   * (task 5.5). The submission waits in the queue for the wake instead
+   * of being lost, and the screen says so.
+   */
+  readonly unreachable?: boolean
+}
+
+/** The operation the API accepted, as the contract publishes it. */
+type AcceptedOperation = {
+  readonly operationId: string
+  readonly protocol?: string | null
+  readonly status: string
+  readonly totalAmount: number
+}
+
+/** The failure of a submission the API could not answer in time. */
+const UNREACHABLE_STATE: PortabilityState = {
+  status: 'error',
+  code: 'INTERNAL_ERROR',
+  message: 'The API could not be reached.',
+  unreachable: true,
 }
 
 /** The field a validation issue belongs to. */
@@ -118,39 +139,40 @@ export async function submitPortabilityOperation(
 
   const client = createApiClient(resolveApiBaseUrl(), readLocale(formData))
 
-  try {
-    const { data, error } = await client.POST('/api/v1/portability-operations', {
+  const outcome = await readApi<AcceptedOperation>((signal) =>
+    client.POST('/api/v1/portability-operations', {
       params: { header: { 'Idempotency-Key': readIdempotencyKey(formData) } },
       body: parsed.data,
-    })
+      signal,
+    }),
+  )
 
-    if (data === undefined) {
-      const failure = parseApiError(error)
-      return {
-        status: 'error',
-        code: failure.code,
-        message: failure.message,
-        fieldErrors: failure.details.map((detail) => ({
-          field: detail.field,
-          message: detail.message,
-        })),
-      }
-    }
+  if (outcome.kind === 'silence') {
+    // The API did not answer in time: the services are asleep. The screen
+    // still gets an answer — a broken connection is a failure of the
+    // request, not a crash of the page — and the queue of task 5.5
+    // carries the submission until the wake.
+    return UNREACHABLE_STATE
+  }
 
-    return {
-      status: 'success',
-      operationId: data.operationId,
-      protocol: data.protocol ?? undefined,
-      operationStatus: data.status,
-      totalAmount: data.totalAmount,
-    }
-  } catch {
-    // The API could not be reached at all. The screen still gets an answer: a
-    // broken connection is a failure of the request, not a crash of the page.
+  if (outcome.kind === 'failure') {
+    const failure = outcome.failure
     return {
       status: 'error',
-      code: 'INTERNAL_ERROR',
-      message: 'The API could not be reached.',
+      code: failure.code,
+      message: failure.message,
+      fieldErrors: failure.details.map((detail) => ({
+        field: detail.field,
+        message: detail.message,
+      })),
     }
+  }
+
+  return {
+    status: 'success',
+    operationId: outcome.data.operationId,
+    protocol: outcome.data.protocol ?? undefined,
+    operationStatus: outcome.data.status,
+    totalAmount: outcome.data.totalAmount,
   }
 }

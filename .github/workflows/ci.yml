@@ -210,9 +210,17 @@ jobs:
 
       - name: Install oasdiff
         run: |
-          curl -sSfL \
-            "https://github.com/oasdiff/oasdiff/releases/download/${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION#v}_linux_amd64.tar.gz" \
-            | sudo tar -xz -C /usr/local/bin oasdiff
+          # The release CDN of the GitHub answers 618 (rate limit of the
+          # host) every now and then: the download waits instead of failing.
+          for attempt in 1 2 3 4 5; do
+            if curl -sSfL --retry 4 --retry-delay 15 --retry-all-errors \
+              "https://github.com/oasdiff/oasdiff/releases/download/${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION#v}_linux_amd64.tar.gz" \
+              | sudo tar -xz -C /usr/local/bin oasdiff; then
+              break
+            fi
+            sleep $((attempt * 15))
+            [ "$attempt" = 5 ] && exit 1
+          done
           oasdiff --version
 
       # The baseline is always `main`: the contract of the branch under review
@@ -398,9 +406,17 @@ jobs:
       # changes, the artifact is the snapshot that has to be committed.
       - name: Compare the published document with the contract
         run: |
-          curl -sSfL \
-            "https://github.com/oasdiff/oasdiff/releases/download/${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION#v}_linux_amd64.tar.gz" \
-            | sudo tar -xz -C /usr/local/bin oasdiff
+          # The release CDN of the GitHub answers 618 (rate limit of the
+          # host) every now and then: the download waits instead of failing.
+          for attempt in 1 2 3 4 5; do
+            if curl -sSfL --retry 4 --retry-delay 15 --retry-all-errors \
+              "https://github.com/oasdiff/oasdiff/releases/download/${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION#v}_linux_amd64.tar.gz" \
+              | sudo tar -xz -C /usr/local/bin oasdiff; then
+              break
+            fi
+            sleep $((attempt * 15))
+            [ "$attempt" = 5 ] && exit 1
+          done
           node scripts/check-contract-drift.mjs \
             --live http://localhost:8080/v3/api-docs \
             --snapshot tests/contracts/springdoc-consigport.json \
@@ -454,7 +470,7 @@ jobs:
         run: npm ci --prefix frontend
 
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium
+        run: npm exec --prefix frontend -- playwright install --with-deps chromium firefox
 
       # The suite drives the interface against the running stack: the API, the
       # Central and the PostgreSQL are the ones the CI builds.

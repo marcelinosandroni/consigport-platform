@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { server } from '../../test/mocks/server.ts'
 
 import { HomePage } from './home.tsx'
 import { resolveRoute } from '../router.tsx'
@@ -184,5 +185,34 @@ describe('HomePage', () => {
       'href',
       '/autorizacao',
     )
+  })
+})
+
+/**
+ * The landing page is static: nothing is asked of the API while the
+ * services sleep, and the screen is complete anyway.
+ *
+ * The proof is the silence: the fake API refuses every request it does
+ * not know, and this render makes none — the guarantee the wake UX of the
+ * shell depends on.
+ */
+describe('HomePage (static guarantee)', () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+  afterEach(() => server.resetHandlers())
+  afterAll(() => server.close())
+
+  it('asks nothing of the API', async () => {
+    let requests = 0
+    server.events.on('request:start', () => {
+      requests += 1
+    })
+
+    renderHome()
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Do consentimento à conclusão, sem papelada.',
+    )
+    expect(links(document.body).some((a) => a.getAttribute('href') === '/autorizacao')).toBe(true)
+    expect(requests).toBe(0)
   })
 })
