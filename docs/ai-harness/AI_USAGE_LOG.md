@@ -2619,3 +2619,26 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    na UI não tem fixture para exercer (documentado no PR).
 6. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 161 passed (30);
    build ok; `npm run test:e2e` 60 passed (10 specs × 3 projetos; 20/20/20).
+
+## Sessão #70 — Agenda sem fricção com o design aprovado (task 5.11, leva W3)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/056-agenda`
+- **PR:** #92 para `main`
+- **Objetivo:** a tabela como superfície de dados e a seleção entendida em
+  uma tela, fiéis ao design aprovado.
+
+### Atividades Realizadas:
+1. **Tabela:** hairline 1px, numéricos mono, colunas
+   SELEÇÃO/PARCELA/CONVÊNIO/VALOR/DESCONTO/SITUAÇÃO, chips ELEGÍVEL (mint) /
+   NÃO ELEGÍVEL (slate, linha apagada, checkbox desabilitado com o motivo
+   apontado por `aria-describedby`).
+2. **Resumo:** total em destaque com `aria-live`, chip de contagem, CTA
+   primário + secundário.
+3. **Integração (orquestrador):** a mesa de merge manteve a doutrina única do
+   despertar (`readApi` + ilha hidratante) e o skeleton da main; o leitor
+   local e a casca própria da branch saíram.
+4. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 273 passed (42
+   arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens`
+   verde.
