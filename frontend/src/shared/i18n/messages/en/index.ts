@@ -1,0 +1,32 @@
+/**
+ * Message catalog for English.
+ *
+ * One file per namespace: each feature owns its keys, so two writers never
+ * touch the same file. Rule: SDD/DESIGN.md and backlog task 5.6.
+ */
+
+import { common } from './common.ts'
+import { nav } from './nav.ts'
+import { home } from './home.ts'
+import { language } from './language.ts'
+import { notFound } from './notFound.ts'
+import { authorization } from './authorization.ts'
+import { agenda } from './agenda.ts'
+import { portability } from './portability.ts'
+import { operations } from './operations.ts'
+import { audit } from './audit.ts'
+import { errors } from './errors.ts'
+
+export const en = {
+  common,
+  nav,
+  home,
+  language,
+  notFound,
+  authorization,
+  agenda,
+  portability,
+  operations,
+  audit,
+  errors,
+} as const
