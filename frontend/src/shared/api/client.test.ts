@@ -28,7 +28,7 @@ describe('readApi', () => {
   it('hands the data when the API answers', async () => {
     const outcome = await readApi(async () => ({ data: { beneficiaryId: 'BEN-001' } }))
 
-    expect(outcome).toEqual({ kind: 'data', data: { beneficiaryId: 'BEN-001' } })
+    expect(outcome).toEqual({ kind: 'data', data: { beneficiaryId: 'BEN-001' }, status: 200 })
   })
 
   it('hands the mapped failure when the API answers with an error', async () => {
@@ -57,7 +57,7 @@ describe('readApi', () => {
       return { data: 'ok' }
     }, 1000)
 
-    expect(outcome).toEqual({ kind: 'data', data: 'ok' })
+    expect(outcome).toEqual({ kind: 'data', data: 'ok', status: 200 })
     expect(seen).toBeInstanceOf(AbortSignal)
     expect(seen?.aborted).toBe(false)
   })

@@ -22,9 +22,8 @@ export const wake = {
   retry: 'Intentar de nuevo',
   /** La pantalla que espera los datos mientras los servicios despiertan. */
   hydrating: 'Los datos llegan en cuanto los servicios despierten.',
-  skeleton: 'Cargando',
   /** La cola de reejecución de la tarea 5.5. */
+  queuedBadge: 'Envío guardado',
   queued: 'Envío guardado: la operación se reenviará una única vez cuando los servicios despierten.',
   replaying: 'Reenviando la operación…',
-  replayFailed: 'El reenvío fue rechazado. La operación volvió al formulario.',
 } as const

@@ -91,7 +91,7 @@ export const SERVER_FETCH_TIMEOUT_MS = 3000
  *   asking (task 5.4).
  */
 export type ApiReadOutcome<T> =
-  | { readonly kind: 'data'; readonly data: T }
+  | { readonly kind: 'data'; readonly data: T; readonly status: number }
   | { readonly kind: 'failure'; readonly failure: ApiError }
   | { readonly kind: 'silence' }
 
@@ -103,12 +103,14 @@ export type ApiReadOutcome<T> =
  * actually cancelled, not merely abandoned.
  */
 export const readApi = async <T>(
-  request: (signal: AbortSignal) => Promise<{ data?: T; error?: unknown }>,
+  request: (signal: AbortSignal) => Promise<{ data?: T; error?: unknown; response?: Response }>,
   timeoutMs: number = SERVER_FETCH_TIMEOUT_MS,
 ): Promise<ApiReadOutcome<T>> => {
   try {
-    const { data, error } = await request(AbortSignal.timeout(timeoutMs))
-    return data !== undefined ? { kind: 'data', data } : { kind: 'failure', failure: parseApiError(error) }
+    const { data, error, response } = await request(AbortSignal.timeout(timeoutMs))
+    return data !== undefined
+      ? { kind: 'data', data, status: response?.status ?? 200 }
+      : { kind: 'failure', failure: parseApiError(error) }
   } catch {
     // A timeout and a refused connection land here: the service is not
     // answering, and the screen keeps its shape while it wakes up.

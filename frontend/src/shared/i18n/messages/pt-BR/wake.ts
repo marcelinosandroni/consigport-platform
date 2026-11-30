@@ -22,10 +22,9 @@ export const wake = {
   retry: 'Tentar de novo',
   /** A tela que espera os dados enquanto os serviços acordam. */
   hydrating: 'Os dados chegam assim que os serviços acordam.',
-  skeleton: 'Carregando',
   /** A fila de reexecução da task 5.5. */
+  queuedBadge: 'Envio guardado',
   queued:
     'Envio guardado: a operação será reenviada uma única vez quando os serviços acordarem.',
   replaying: 'Reenviando a operação…',
-  replayFailed: 'O reenvio foi recusado. A operação voltou ao formulário.',
 } as const

@@ -21,9 +21,8 @@ export const wake = {
   retry: 'Try again',
   /** The screen that waits for the data while the services wake. */
   hydrating: 'The data arrives as soon as the services wake up.',
-  skeleton: 'Loading',
   /** The replay queue of task 5.5. */
+  queuedBadge: 'Submission saved',
   queued: 'Submission saved: the operation will be resent exactly once when the services wake up.',
   replaying: 'Resending the operation…',
-  replayFailed: 'The resend was refused. The operation is back in the form.',
 } as const
