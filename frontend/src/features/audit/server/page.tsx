@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { createApiClient, resolveApiBaseUrl } from '../../../shared/api/client.ts'
-import { parseApiError, type ApiError } from '../../../shared/api/errors.ts'
+import { createApiClient, readApi, resolveApiBaseUrl } from '../../../shared/api/client.ts'
+import type { ApiError } from '../../../shared/api/errors.ts'
 import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
@@ -9,6 +9,7 @@ import { Card } from '../../../shared/ui/card.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { EventTimeline } from '../ui/event-timeline.tsx'
+import { HydratingTimeline } from '../ui/hydrating-timeline.tsx'
 
 /**
  * The trail of the operation.
@@ -101,25 +102,35 @@ function AuditErrorState({
   )
 }
 
-/** The trail, read during the render. */
+/**
+ * The trail, read during the render.
+ *
+ * The read has a short fuse: when the API does not answer in time — the
+ * services are waking up — the shell stays and the browser keeps asking
+ * (task 5.4).
+ */
 export async function AuditContent({ operationId, locale, t }: AuditPageProps) {
   const client = createApiClient(resolveApiBaseUrl(), locale)
-  const { data, error } = await client.GET(
-    '/api/v1/portability-operations/{operationId}/events',
-    { params: { path: { operationId } } },
+  const outcome = await readApi((signal) =>
+    client.GET('/api/v1/portability-operations/{operationId}/events', {
+      params: { path: { operationId } },
+      signal,
+    }),
   )
 
-  if (data === undefined) {
-    return <AuditErrorState failure={parseApiError(error)} operationId={operationId} t={t} />
+  if (outcome.kind === 'silence') {
+    return <HydratingTimeline operationId={operationId} locale={locale} />
   }
 
-  if (data.events.length === 0) {
-    return (
-      <AuditState tone='neutral' label={t('audit.stateEmpty')} message={t('audit.empty')} />
-    )
+  if (outcome.kind === 'failure') {
+    return <AuditErrorState failure={outcome.failure} operationId={operationId} t={t} />
   }
 
-  return <EventTimeline events={data.events} locale={locale} t={t} />
+  if (outcome.data.events.length === 0) {
+    return <AuditState tone='neutral' label={t('audit.stateEmpty')} message={t('audit.empty')} />
+  }
+
+  return <EventTimeline events={outcome.data.events} locale={locale} t={t} />
 }
 
 /** The trail of the operation the URL named. */

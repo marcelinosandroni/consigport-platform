@@ -21,8 +21,10 @@ regexTarget = "match"
 regexes = [
   '''consigport-hmac-test-secret-2026''',
   '''(?i)idempotency-key[:=]\s*[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''',
+  '''key: 'not-a-real-key\'''',
 ]
 paths = [
   '''tests/contract/fixtures/''',
   '''contracts/hmac-vector.json''',
+  '''frontend/src/shared/api/queue.test.ts''',
 ]

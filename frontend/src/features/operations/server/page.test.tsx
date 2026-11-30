@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { OperationContent } from './page.tsx'
 import { QueryProvider } from '../../../shared/api/query-provider.tsx'
@@ -9,7 +9,10 @@ import { createTranslator } from '../../../shared/i18n/server.ts'
 import { server } from '../../../test/mocks/server.ts'
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => server.resetHandlers())
+afterEach(() => {
+  server.resetHandlers()
+  vi.unstubAllGlobals()
+})
 afterAll(() => server.close())
 
 const t = createTranslator('pt-BR')
@@ -82,5 +85,18 @@ describe('OperationContent', () => {
     await OperationContent({ operationId: 'OP-1', locale: 'es', t })
 
     expect(acceptLanguage).toBe('es')
+  })
+
+  it('draws the shell and keeps asking when the API is silent', async () => {
+    // The services are asleep: the read times out, and the panel keeps its
+    // shape — the browser takes over the asking (task 5.4).
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('fetch failed')
+    })
+
+    await renderOperation('OP-1')
+
+    expect(screen.getByText('Os dados chegam assim que os serviços acordam.')).toBeInTheDocument()
+    expect(screen.queryByText('Em andamento')).not.toBeInTheDocument()
   })
 })

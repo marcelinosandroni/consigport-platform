@@ -46,6 +46,22 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    // PREFLIGHT: the visual evidence is read on Chromium AND Firefox, always
+    // against the production build — never against `next dev`.
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+    },
+    // DESIGN §4b: the mobile viewport is named, not approximated. 390×844 is
+    // the iPhone 14 width — the geometric audit runs here, on the real
+    // browser, not through device emulation that Firefox cannot honor.
+    {
+      name: 'mobile-390px',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 390, height: 844 },
+      },
+    },
   ],
   // The interface is the production build: the suite starts the preview server
   // and waits for it to answer.

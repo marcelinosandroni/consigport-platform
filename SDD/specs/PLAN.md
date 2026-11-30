@@ -209,16 +209,35 @@
       demonstrável, decisões, trade-offs e próximos passos; roteiro de demo de 5
       minutos.
 
-## Fase 5 — Experiência de Produto: planejada ⏸️ (aguardando aprovação)
+## Fase 5 — Experiência de Produto: em execução ▶️ (ondas paralelas)
 
-> 🛑 **Fase parada por decisão do responsável.** Nenhuma task está `[-]` de
-> propósito: a fase só começa quando o plano for aprovado. O catálogo completo
-> está no [`BACKLOG.md`](./BACKLOG.md) (§ Fase 5) e a visão macro no
+> Aprovada pelo responsável em 30/11/2026. O catálogo completo está no
+> [`BACKLOG.md`](./BACKLOG.md) (§ Fase 5) e a visão macro no
 > [`ROADMAP.md`](./ROADMAP.md) (§ 9).
 >
 > **Decisão de produto: sem keep-warm.** O despertar do Render free é tratado
 > como feature — o front avisa, estima pelo histórico, segue navegável e
-> reexecuta a fila. (O job `consigport-keepwarm` já foi removido.)
+> reexecuta a fila. (O job `consigport-keepwarm` foi removido.)
+
+### Estado das tasks
+
+- [x] **5.1** — keep-warm desligado (job e script removidos; doc atualizado)
+- [ ] **5.2** — estado de despertar no shell *(branch `feat/051-wake-ux` em voo)*
+- [ ] **5.3** — ETA aprendida + progresso *(branch `feat/051-wake-ux` em voo)*
+- [ ] **5.4** — casca navegável sem backend *(branch `feat/051-wake-ux` em voo)*
+- [ ] **5.5** — fila de reexecução pós-wake *(branch `feat/051-wake-ux` em voo)*
+- [x] **5.6** — i18n por namespace (PR #84 mergeado; 161 testes)
+- [ ] **5.7/5.8** — design Stitch aprovado (7 telas; imagens em `docs/design/stitch/`)
+- [ ] **5.9/5.10** — home + stepper *(branch `feat/055-home-stepper` em voo)*
+- [ ] **5.11** — agenda *(branch `feat/056-agenda` em voo)*
+- [ ] **5.12** — portabilidade *(branch `feat/057-portabilidade` em voo)*
+- [ ] **5.13/5.14** — operações + auditoria *(branch `feat/058-operacoes-auditoria` em voo)*
+- [ ] **5.15** — E2E completo *(branch `feat/054-e2e-complete` em voo)*
+- [ ] **5.16** — staging sob demanda *(branch `feat/053-staging` em voo)*
+
+Nenhuma task está `[-]`: as ondas rodam em paralelo e cada uma é marcada `[x]`
+quando o PR émergeado com evidência. A integração (testes de contrato entre
+módulos, entrada no log de IA, release `v1.1.0`) fecha a fase.
 
 ### Ondas de execução (git worktrees + subagentes)
 

@@ -15,6 +15,7 @@ import { agenda } from './agenda.ts'
 import { portability } from './portability.ts'
 import { operations } from './operations.ts'
 import { audit } from './audit.ts'
+import { wake } from './wake.ts'
 import { errors } from './errors.ts'
 
 export const es = {
@@ -29,4 +30,5 @@ export const es = {
   operations,
   audit,
   errors,
+  wake,
 } as const

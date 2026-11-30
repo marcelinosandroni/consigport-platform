@@ -17,15 +17,35 @@ import { StatusBadge } from '../../../shared/ui/status-badge.tsx'
  * the stable code of the contract, and the message of the server — the reason
  * the API actually gave ("a parcela PAR-003 não está aberta"). The second
  * voice only appears when it says something the first does not.
+ *
+ * The queue of task 5.5 speaks with a third voice: the submission the API could
+ * not answer while it was asleep is not lost — it waits, and the screen says
+ * so until the wake replays it.
  */
 
 export type SubmitOperationProps = {
   state: PortabilityState
+  /** The notice of the queue, when there is one. */
+  queue?: QueueNotice | null
 }
 
-export function SubmitOperation({ state }: SubmitOperationProps) {
+/** What the screen says while the queue holds the submission. */
+export type QueueNotice = 'queued' | 'replaying'
+
+export function SubmitOperation({ state, queue }: SubmitOperationProps) {
   const { t } = useTranslation()
   const { locale } = useLocale()
+
+  if (queue !== undefined && queue !== null) {
+    return (
+      <Card role='status' className='flex flex-col gap-space-sm p-space-md'>
+        <StatusBadge tone='progress'>
+          {queue === 'queued' ? t('wake.queuedBadge') : t('wake.replaying')}
+        </StatusBadge>
+        <p className='text-body-md text-text-secondary'>{t('wake.queued')}</p>
+      </Card>
+    )
+  }
 
   if (state.status === 'idle') {
     return null
