@@ -2506,3 +2506,36 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    retry.
 5. **Evidência:** typecheck/lint/build verdes; `npm run test:unit` com os novos
    casos do componente e da página; `npm run test:e2e` verde.
+
+## Sessão #66 — Front inteligente: o despertar do Render (tasks 5.2–5.5)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/051-wake-ux`
+- **PR:** #87 para `main`
+- **Ambiente:** subagente em worktree dedicado; operação pelo Telegram.
+- **Objetivo:** tratar o spin-down do plano free como estado de produto:
+  avisar, estimar o tempo pelo histórico, continuar navegável e reexecutar
+  o que ficou na fila.
+
+### Atividades Realizadas:
+1. **Probe e estados:** `shared/api/health.ts` + `wake.ts` classificam
+   awake/waking/down; banner no shell com `role="status"` e `aria-live`.
+2. **ETA aprendida:** duração medida de cada despertar em localStorage
+   (últimos 5, chave versionada); média com clamp 15–90 s; barra de
+   progresso que recalibra pelo tempo real; fallback de 60 s explicado.
+3. **Casca navegável:** `readApi` (timepo ~3 s) — silêncio renderiza casca
+   + skeleton e ilhas hidratam a cada 2 s até a API responder; home provada
+   100% estática por teste.
+4. **Fila de reexecução:** `queue.ts` guarda o submit com o backend
+   dormindo e reexecuta UMA vez ao acordar (a idempotência do backend
+   protege a reexecução); falha definitiva volta ao formulário com a
+   mensagem do servidor.
+5. **Integração (orquestrador):** merge com a agenda (PR #85) resolvido —
+   um único anunciante por estado (`role=status` no banner/casca, nunca nas
+   ilhas), doutrina única de despertar (qualquer silêncio = casca; só erro
+   HTTP mapeado nomeia falha), `skeleton.tsx` unificado.
+6. **Evidência:** typecheck 0 erros; lint 0; `npm run test:unit` 258 passed;
+   `npm run build` ok; `npm run test:e2e` 8 passed (5 pré-existentes + 3 do
+   despertar: casca < 1 s com banner e ETA, hidratação ao acordar, fila
+   reexecutando uma vez).
