@@ -209,6 +209,40 @@
       demonstrável, decisões, trade-offs e próximos passos; roteiro de demo de 5
       minutos.
 
+## Fase 5 — Experiência de Produto: planejada ⏸️ (aguardando aprovação)
+
+> 🛑 **Fase parada por decisão do responsável.** Nenhuma task está `[-]` de
+> propósito: a fase só começa quando o plano for aprovado. O catálogo completo
+> está no [`BACKLOG.md`](./BACKLOG.md) (§ Fase 5) e a visão macro no
+> [`ROADMAP.md`](./ROADMAP.md) (§ 9).
+>
+> **Decisão de produto: sem keep-warm.** O despertar do Render free é tratado
+> como feature — o front avisa, estima pelo histórico, segue navegável e
+> reexecuta a fila. (O job `consigport-keepwarm` já foi removido.)
+
+### Ondas de execução (git worktrees + subagentes)
+
+| Onda | Tasks | Paralelismo | Estimativa |
+|---|---|---|---|
+| W0 | leitura: 2 shards (componentes; e2e + regras) + infra de worktrees | 2 filhos | 25 min |
+| W1 | 5.1 doc · corrente 5.2→5.3→5.4→5.5 (loop único) · 5.6 i18n | 1 filho (corrente) + 1 filho (i18n) | ~2 h |
+| W2 | Stitch 5.7 design system → 5.8 telas — **imagens no chat, aprovação antes do código** | orquestrador | ~2 h 10 |
+| W3 | UI 5.9 home · 5.10 stepper · 5.11 agenda · 5.12 portabilidade · 5.13 operações · 5.14 auditoria | 4 filhos em worktrees disjuntos | ~1 h 30 |
+| W4 | 5.15 E2E completo · 5.16 staging sob demanda | 2 filhos | ~1 h 30 |
+| W5 | integração, veredito, evidências, release `v1.1.0` | orquestrador | ~45 min |
+
+Sequencial ≈ 11 h; em ondas ≈ **7 h de relógio**, com 4 pontos de parada para
+aprovação (plano → design system → telas → homologação).
+
+### Regras da fase
+
+- Imagem aprovada **antes** do código; uma task `[-]` por vez (a em integração).
+- Worktree por tarefa em `~/consigport-worktrees/<task>`, branch `feat/05x-*`,
+  PR para `develop`; gates determinísticos (typecheck/lint/test) antes do merge.
+- Evidência colada com contagem real antes de `[x]`; nunca `test.skip`.
+- Fan-out só em galhos independentes e read-heavy; passos dependentes ficam em
+  um loop (doutrina `subagent-orchestration`).
+
 ### Como usar este arquivo
 
 1. Copie a próxima task do [`BACKLOG.md`](./BACKLOG.md) para cá, com o ID e o objetivo.

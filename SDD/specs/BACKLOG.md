@@ -1040,6 +1040,170 @@
 
 ---
 
+## Fase 5 — Experiência de Produto (planejada, aguardando aprovação do responsável)
+
+> Nenhuma task entra no `PLAN.md` enquanto a fase não for aprovada. Tasks com
+> mais de uma hora de trabalho são divididas antes de começar (regra do
+> `TASK_TEMPLATE.md`).
+>
+> **Decisão de produto desta fase: NÃO há keep-warm.** O Render free dá 750 h
+> de instância por workspace/mês — dois serviços 24/7 (~1.488 h) estourariam a
+> cota e o Render suspenderia tudo. Em vez de brigar contra o spin-down, o
+> produto abraça o despertar: o front avisa, estima, espera com o usuário e
+> **continua navegável enquanto o backend acorda** (o job `consigport-keepwarm`
+> foi removido na preparação desta fase).
+>
+> **Execução em ondas paralelas com git worktrees** (doutrina
+> `subagent-orchestration`): cada tarefa roda em worktree próprio
+> (`~/consigport-worktrees/<task>`, branch `feat/05x-*`), um subagente por
+> shard com arquivos disjuntos, PR para `develop` e verificação determinística
+> (typecheck/lint/test) antes do merge. O `PLAN.md` mantém no máximo uma task
+> `[-]` — a que está em integração; as demais da onda ficam `[ ]`.
+
+### 5.1 — Keep-warm desligado (preparação)
+- **Objetivo:** remover o keep-warm e registrar a decisão e a conta de horas.
+- **Arquivos:** `docs/process/DEPLOY.md`.
+- **Aceite:** job e script do Hermes removidos (feito na preparação); doc diz
+  "sem keep-warm por design" e registra a cota de 750 h/mês como razão.
+- **Verificação:** `cronjob` sem o job; `check-docs` verde.
+
+### 5.2 — Estado de despertar no shell
+- **Objetivo:** o front sabe quando os serviços estão dormindo e avisa.
+- **Arquivos:** `frontend/src/shared/api/wake.ts` (novo),
+  `frontend/src/shared/api/health.ts` (probe), `frontend/src/app/shell.tsx`
+  (banner), testes.
+- **Aceite:** probe de saúde com timeout curto classifica
+  `awake`/`waking`/`down`; banner no shell diz "os serviços estavam dormindo e
+  estão acordando" com `role="status"` e `aria-live`; some quando voltam;
+  estado real de falha persistente oferece retry, não silêncio.
+- **Verificação:** teste de unidade com timer fake.
+
+### 5.3 — Tempo estimado aprendido + progresso
+- **Objetivo:** a espera tem previsão, não é um relógio cego.
+- **Arquivos:** `frontend/src/shared/api/wake.ts` (histórico + ETA),
+  `frontend/src/shared/ui/progress.tsx` (indicador), testes.
+- **Aceite:** duração medida de cada despertar guardada em `localStorage`
+  (últimos 5, chave versionada); ETA = média com clamp 15–90 s; barra de
+  progresso anima no ritmo do ETA e é recalibrada pelo tempo real decorrido;
+  sem histórico, fallback de 60 s explicado na tela.
+- **Verificação:** teste de unidade do cálculo (média, clamp, calibração).
+
+### 5.4 — Casca navegável sem backend
+- **Objetivo:** navegar não depende do backend acordado.
+- **Arquivos:** `frontend/src/shared/api/client.ts` (timeout),
+  `frontend/src/features/*/server/*.ts` (timeout + fallback),
+  `frontend/src/app/pages/*` (casca + skeleton), testes.
+- **Aceite:** fetch do servidor com timeout ~3 s; em timeout a página renderiza
+  casca completa com skeleton; o cliente faz polling até o wake e hidrata os
+  dados; home é 100% estática; nenhuma tela branca em nenhum estado.
+- **Verificação:** E2E com API atrasada: casca em < 1 s, dados após o wake.
+
+### 5.5 — Fila de reexecução pós-wake
+- **Objetivo:** ação feita com o backend dormindo não se perde.
+- **Arquivos:** `frontend/src/shared/api/queue.ts` (novo),
+  `frontend/src/features/portability/ui/submit-operation.tsx`, testes.
+- **Aceite:** submit com backend dormindo entra em fila com aviso claro ao
+  usuário; ao acordar, reexecuta **uma** vez (idempotência já protege o
+  backend); falha definitiva volta ao formulário com a mensagem do servidor.
+- **Verificação:** teste de unidade da fila; E2E do replay.
+
+### 5.6 — i18n por feature (habilita o paralelo)
+- **Objetivo:** remover o gargalo de merge dos 3 JSONs compartilhados.
+- **Arquivos:** `frontend/src/shared/i18n/*`, testes de locale.
+- **Aceite:** um módulo de mensagens por feature, composto no índice; os 3
+  idiomas intactos; chaves sem prefixo de feature rejeitadas por teste.
+- **Verificação:** `npm run test:unit` + typecheck verdes.
+
+### 5.7 — Stitch: projeto e design system
+- **Objetivo:** projeto ConsigPort no Stitch com o design system derivado do
+  `SDD/DESIGN.md` (tema Matrix, tokens de `theme.css`).
+- **Arquivos:** fora do repo (projeto Stitch); decisão registrada em ADR nova.
+- **Aceite:** design system com paleta, tipografia (Manrope/JetBrains
+  Mono/Playfair), raio e modo escuro fiéis aos tokens; imagem do design system
+  **enviada ao responsável neste chat** antes de qualquer tela.
+- **Verificação:** comparação token a token (cor, fonte, raio) contra `theme.css`.
+
+### 5.8 — Stitch: telas + estado adormecido
+- **Objetivo:** gerar as 6 telas (home, autorização, agenda, portabilidade,
+  operações, auditoria) + o estado "serviço acordando", com o design system
+  aplicado.
+- **Arquivos:** fora do repo; prompts e resultados arquivados em
+  `docs/design/stitch/`.
+- **Aceite:** cada tela gerada, screenshot baixado e **enviado ao responsável
+  neste chat**; só depois de aprovada a tela entra no código (5.9–5.14).
+- **Verificação:** aprovação explícita do responsável por tela.
+
+### 5.9 — Home: porta de entrada única
+- **Objetivo:** qualquer usuário entende o sistema e começa em um clique.
+- **Arquivos:** `frontend/src/app/pages/home.tsx`,
+  `frontend/src/shared/i18n/features/home.ts` (após 5.6), testes.
+- **Aceite:** um CTA primário ("Iniciar portabilidade") leva à autorização;
+  três garantias em linguagem simples; estado do sistema visível (acordado /
+  despertando com ETA do 5.3); zero métrica inventada (regra já vigente).
+
+### 5.10 — Fluxo guiado (stepper)
+- **Objetivo:** as 4 etapas (autorizar → escolher → conta → acompanhar) sempre
+  visíveis, com a regra de cada etapa em uma frase.
+- **Arquivos:** `frontend/src/app/shell.tsx` (barra de etapas), i18n, testes.
+- **Aceite:** etapa atual destacada; concluídas com ✓; seleção preservada ao
+  voltar; uma frase de regra por etapa; funciona só com teclado.
+
+### 5.11 — Agenda sem fricção
+- **Objetivo:** selecionar parcelas sem erro nem dúvida.
+- **Arquivos:** `frontend/src/features/agenda/ui/*`, servidor da feature,
+  `frontend/src/shared/i18n/features/agenda.ts`, testes.
+- **Aceite:** só ELEGÍVEL selecionável (as demais desabilitadas com motivo);
+  total selecionado em destaque; sem consentimento, aviso que leva à
+  autorização; lista vazia explicada; erro do servidor tratado com retry.
+
+### 5.12 — Portabilidade confiável
+- **Objetivo:** envio que o usuário entende e que não duplica nem perde.
+- **Arquivos:** `frontend/src/features/portability/ui/*`,
+  `frontend/src/shared/i18n/features/portability.ts`, testes.
+- **Aceite:** confirmação antes do envio mostrando o resumo; idempotência
+  explicada em uma frase ("reenviar não duplica"); `409` mostra a operação
+  existente com link; `422` aponta o campo; `503` oferece retry e conversa com
+  a fila do 5.5.
+
+### 5.13 — Operações: painel de status
+- **Objetivo:** acompanhar sem ficar olhando tela branca.
+- **Arquivos:** `frontend/src/features/operations/ui/*`,
+  `frontend/src/shared/i18n/features/operations.ts`, testes.
+- **Aceite:** skeleton durante a carga; texto do que acontece agora ("a Central
+  está confirmando; próxima verificação em 2 s"); estado terminal com o
+  resultado e próximo passo; `nextPollAt` respeitado.
+
+### 5.14 — Auditoria legível
+- **Objetivo:** a trilha imutável contada como história, não como log.
+- **Arquivos:** `frontend/src/features/audit/ui/*`,
+  `frontend/src/shared/i18n/features/audit.ts`, testes.
+- **Aceite:** eventos agrupados por etapa; ícone por tipo; detalhe expansível;
+  ordem cronológica evidente; sem edição nem exclusão (regra já vigente).
+
+### 5.15 — E2E completo
+- **Objetivo:** a suíte provar o produto, não só o scaffold.
+- **Arquivos:** `frontend/e2e/*.spec.ts` (novos cenários), `playwright.config.ts`.
+- **Aceite:** fluxo feliz completo (autorizar → agenda → portabilidade →
+  conclusão → auditoria); `403` de consentimento; `409` de duplicidade; `422`
+  de validação; estado de despertar com API atrasada (casca < 1 s, ETA
+  visível); fila de reexecução; três idiomas (smoke); navegação só por teclado;
+  viewport mobile; 404. Todos verdes contra o build de produção.
+- **Verificação:** `npm run test:e2e` com contagem real colada.
+
+### 5.16 — Staging sob demanda
+- **Objetivo:** homologação com stack completa, criada e destruída por comando,
+  dentro da cota free.
+- **Arquivos:** `render.staging.yaml` (novo),
+  `scripts/render-staging-up.sh`, `scripts/render-staging-down.sh`,
+  `docs/process/DEPLOY.md`, `docs/demo/ROTEIRO.md`.
+- **Aceite:** `up` cria api-stg + mock-stg + db-stg (blueprint à parte); o
+  branch `staging` gera preview na Vercel apontando para o backend-stg; `down`
+  destrói os três recursos e o preview; roteiro de validação do responsável
+  documentado (o que testar, em que ordem, o que constitui aprovação).
+- **Verificação:** ciclo up → health dos três → down → workspace com 3 recursos.
+
+---
+
 ## Ideias registradas (não são compromisso)
 
 - [ ] Storybook dos componentes de `frontend/src/shared/ui`.

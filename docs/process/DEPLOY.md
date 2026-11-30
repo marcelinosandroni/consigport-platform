@@ -49,9 +49,12 @@ Central, uma assinatura que ele não reproduz vira `401` e a operação cai.
   `http://consigport-central-mock-<sufixo>:10000` — o hostname interno do
   Render **leva o sufixo** do serviço (`-2mdv`), e o blueprint referencia o
   endereço via `fromService: {property: host}` ou `{property: hostport}`.
-- Serviços free dormem após 15 min sem tráfego. O job do Hermes
-  `consigport-keepwarm` pinga os dois `/actuator/health` a cada 10 minutos e
-  avisa neste chat só quando algum falhar.
+- **Sem keep-warm, por decisão de produto.** O Render free dá **750 h de
+  instância por workspace/mês** — dois serviços 24/7 (~1.488 h) estourariam a
+  cota e o Render suspenderia os dois até o mês seguinte. Serviços free dormem
+  após 15 min sem tráfego e acordam em ~1 min: o front trata o despertar como
+  estado da experiência (aviso, ETA aprendido, navegação sem backend, fila de
+  reexecução — tarefas 5.2–5.5 do backlog).
 - O Postgres free **expira em 29/12/2026**; upgrade para um plano pago
   preserva os dados (o Flyway recria o schema no boot, de toda forma).
 

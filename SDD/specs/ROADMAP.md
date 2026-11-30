@@ -14,9 +14,10 @@
 | Fase 0 — Fundação | ✅ concluída e arquivada, tag `v0.1.0` |
 | Fase 1 — Central mock | ✅ concluída e arquivada, tag `v0.2.0` |
 | Fase 2 — Backend core | ✅ concluída e arquivada, tag `v0.3.0` |
-| Fase em andamento | Fase 4 — Qualidade e vitrine (7 tasks; task 4.7 em voo) |
-| Próxima task | 4.7 — README e vitrine |
-| Versão | `v0.4.0` (a Fase 4 fecha em `v1.0.0`) |
+| Stack pública (Vercel + Render) | ✅ frontend na Vercel, backend e mock no Render — verificado ponta a ponta |
+| Fase em andamento | Fase 5 — Experiência de Produto (planejada, aguardando aprovação do responsável) |
+| Próxima task | 5.1 — keep-warm desligado + doc (job já removido na preparação) |
+| Versão | `v1.0.0` (Fase 4 fechada; a Fase 5 entregará `v1.1.0`) |
 
 A Fase 0 entregou specs, ADRs, harness, gates, contratos, scaffolds, CI/CD e a
 release `v0.1.0`. A Fase 1 entregou a Central de Convênios simulada, com HMAC,
@@ -36,9 +37,10 @@ fluxo completo do titular, na release `v0.4.0`. A Fase 4 prova o sistema no CI/C
 | 1 — Central mock | Simular a Central com HMAC, idempotência, caos e admin | 7 | `feat/01x-central-mock` | `v0.2.0` ✅ |
 | 2 — Backend core | DDD + hexagonal + ACL + Flyway + i18n + polling + Swagger | 18 | `feat/02x-backend-*` | `v0.3.0` ✅ |
 | 3 — Frontend RSC | React 19 RSC, design Matrix, i18n, fluxo completo | 10 | `feat/03x-frontend-*` | `v0.4.0` ✅ |
-| 4 — Qualidade | Contratos, E2E, k6, Docker full, CD, release, README | 7 | `feat/04x-quality-*` | `v1.0.0` |
+| 4 — Qualidade | Contratos, E2E, k6, Docker full, CD, release, README | 7 | `feat/04x-quality-*` | `v1.0.0` ✅ |
+| 5 — Experiência de Produto | Front inteligente (despertar), design Stitch, E2E, staging sob demanda | 16 | `feat/05x-*` | `v1.1.0` |
 
-Total: **54 tasks**, cada uma com 2–4 arquivos e um commit.
+Total: **70 tasks**, cada uma com 2–4 arquivos e um commit.
 
 ---
 
@@ -220,3 +222,75 @@ polling resiliente e Swagger.
 3. PR obrigatório com CI verde; merge via squash.
 4. Task só fecha com evidência colada e commit.
 5. Fase só fecha com todas as tasks `[x]`, tag e histórico em `specs/history/phases/`.
+
+---
+
+## 9. Fase 5 — Experiência de Produto (planejada, aguardando aprovação)
+
+**Objetivo:** transformar o case em produto: **front inteligente que trata o
+despertar do Render como estado de primeira classe** (avisa, estima o tempo
+pelo histórico, navega sem o backend e reexecuta o que ficou na fila), design
+novo gerado no Google Stitch com aprovação do responsável tela a tela, E2E
+completo e staging de homologação sob demanda.
+
+**Por que esta fase existe:** a stack pública rodou ponta a ponta
+(Vercel + Render, verificado com operação real concluída), mas o front atual é
+scaffold fiel ao design system — bom para especialista, duro para qualquer
+usuário. O free do Render tem spin-down de 15 min e 750 h de instância por
+workspace/mês: **não há keep-warm nesta fase por decisão de produto** — o
+despertar é feature da experiência, não problema de infra.
+
+**Execução:** ondas paralelas com git worktrees (doutrina
+`subagent-orchestration`): `~/consigport-worktrees/<task>`, branch `feat/05x-*`,
+um subagente por shard com arquivos disjuntos, PR para `develop`, gates
+determinísticos (typecheck/lint/test) antes do merge. O `PLAN.md` mantém no
+máximo uma task `[-]` — a em integração.
+
+**Tasks**
+
+| ID | Entrega | Estado |
+|---|---|---|
+| 5.1 | Keep-warm desligado + doc da conta de horas | `[ ]` |
+| 5.2 | Estado de despertar no shell (probe + banner) | `[ ]` |
+| 5.3 | ETA aprendida + barra de progresso | `[ ]` |
+| 5.4 | Casca navegável sem backend (timeout + skeleton + hidratação) | `[ ]` |
+| 5.5 | Fila de reexecução pós-wake | `[ ]` |
+| 5.6 | i18n por feature (habilita o paralelo) | `[ ]` |
+| 5.7 | Stitch: projeto + design system do DESIGN.md | `[ ]` |
+| 5.8 | Stitch: 6 telas + estado adormecido (imagens para aprovação) | `[ ]` |
+| 5.9 | Home como porta de entrada única | `[ ]` |
+| 5.10 | Fluxo guiado (stepper) | `[ ]` |
+| 5.11 | Agenda sem fricção | `[ ]` |
+| 5.12 | Portabilidade confiável | `[ ]` |
+| 5.13 | Operações: painel com skeleton | `[ ]` |
+| 5.14 | Auditoria legível | `[ ]` |
+| 5.15 | E2E completo (happy path, erros, wake, fila, i18n, teclado, mobile) | `[ ]` |
+| 5.16 | Staging sob demanda + roteiro de homologação | `[ ]` |
+
+**Ondas e estimativa (paredes, não soma):**
+
+| Onda | Conteúdo | Paralelismo | Estimativa |
+|---|---|---|---|
+| W0 | 2 shards de leitura (componentes; e2e/regras) + infra de worktrees | 2 filhos | 25 min |
+| W1 | 5.1 + corrente 5.2→5.5 (loop único) + 5.6 i18n | 1 filho (corrente) + 1 filho (i18n) | ~2 h |
+| W2 | Stitch 5.7→5.8 (orquestrador) + aprovações do responsável | — | ~2 h 10 |
+| W3 | UI 5.9–5.14 em 4 worktrees disjuntos | 4 filhos | ~1 h 30 |
+| W4 | 5.15 E2E + 5.16 staging | 2 filhos | ~1 h 30 |
+| W5 | integração, veredito, evidências, release `v1.1.0` | orquestrador | ~45 min |
+
+Sequencial daria ~11 h; as ondas fecham em **~7 h de relógio** com 4 pontos de
+parada para aprovação (plano → design system → telas → homologação).
+
+**Saída**
+- Frontend redesignado, com imagens de cada tela aprovadas antes do código.
+- Despertar do Render tratado na UX: aviso, ETA aprendido, navegação sem
+  backend, fila de reexecução.
+- Suíte E2E cobrindo fluxos, erros de negócio e os estados de despertar.
+- Ambiente de homologação criável e destruível sob comando.
+- `docs/process/DEPLOY.md` e o roteiro de demo atualizados.
+
+**Riscos**
+- Design gerado por IA precisa de tradução fiel aos tokens do DESIGN.md; a
+  resposta é aprovação humana tela a tela, não confiança cega.
+- Fan-out custa ~10× em tokens: só nas ondas W1/W3/W4, com shards disjuntos e
+  gates determinísticos — nunca em passos dependentes.
