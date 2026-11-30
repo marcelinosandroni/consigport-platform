@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -202,8 +202,86 @@ describe('OperationStatus', () => {
     expect(state).toHaveAttribute('aria-live', 'polite')
 
     // The heartbeat changes every two seconds: it stays silent.
-    const heartbeat = screen.getByText(/Consultando a Central|Aguardando a próxima consulta/)
+    const heartbeat = screen.getByText(/A Central está confirmando a operação/)
     expect(heartbeat.closest('[aria-live]')).toBeNull()
+  })
+
+  it('shows the skeleton while the operation has not arrived', async () => {
+    server.use(http.get(URL_OPERATION, () => HttpResponse.json(detail('PENDING'))))
+
+    renderPanel()
+
+    // The load has a shape of its own, and the state is said once.
+    expect(screen.getByText('Carregando os detalhes…')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando os detalhes…')
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull()
+
+    await advance(0)
+    await settle()
+
+    // The answer takes the place of the skeleton.
+    expect(screen.queryByText('Carregando os detalhes…')).not.toBeInTheDocument()
+    expect(screen.getByText('Em andamento')).toBeInTheDocument()
+  })
+
+  it('says what happens now and when the next check comes', async () => {
+    server.use(http.get(URL_OPERATION, () => HttpResponse.json(detail('PENDING'))))
+
+    renderPanel()
+    await advance(0)
+    await settle()
+
+    // The sentence names the moment of the operation and the countdown.
+    const now = screen.getByText(/A Central está confirmando a operação; próxima verificação em \d+ s/)
+    expect(now).toBeInTheDocument()
+    expect(now.closest('[aria-live]')).toBeNull()
+  })
+
+  it('counts down to the instant the server declares', async () => {
+    server.use(
+      http.get(URL_OPERATION, () =>
+        HttpResponse.json(detail('PENDING', { nextPollAt: new Date(Date.now() + 10000).toISOString() })),
+      ),
+    )
+
+    renderPanel()
+    await advance(0)
+    await settle()
+
+    // Ten seconds is what the server asked for: that is what the screen says.
+    expect(screen.getByText(/próxima verificação em 10 s/)).toBeInTheDocument()
+  })
+
+  it('marks the concluded steps and names the current one', async () => {
+    server.use(http.get(URL_OPERATION, () => HttpResponse.json(detail('PENDING'))))
+
+    renderPanel()
+    await advance(0)
+    await settle()
+
+    const steps = screen.getByRole('list', { name: 'Etapas da portabilidade' })
+    expect(within(steps).getByText('Acompanhar')).toBeInTheDocument()
+    expect(within(steps).getByText('Atual')).toBeInTheDocument()
+    expect(within(steps).getByText('Autorizar')).toBeInTheDocument()
+    // The concluded steps carry a check, not a second announcement of the state.
+    expect(within(steps).queryByText('Concluída')).not.toBeInTheDocument()
+  })
+
+  it('shows the result and the next step when the operation ends', async () => {
+    server.use(http.get(URL_OPERATION, () => HttpResponse.json(detail('COMPLETED'))))
+
+    renderPanel()
+    await advance(0)
+    await settle()
+
+    expect(screen.getByText('Resultado')).toBeInTheDocument()
+    expect(screen.getByText('A operação foi concluída com sucesso.')).toBeInTheDocument()
+    expect(screen.getByText('Próximo passo')).toBeInTheDocument()
+    expect(
+      screen.getByText('Guarde o protocolo para referência. Nenhuma ação é necessária.'),
+    ).toBeInTheDocument()
+    // The countdown is gone: there is nothing left to wait for.
+    expect(screen.queryByText(/próxima verificação em/)).not.toBeInTheDocument()
   })
 
   it('says when the API cannot answer', async () => {

@@ -68,10 +68,10 @@ export function SubmitOperation({
     return (
       <Card role='status' className='flex flex-col gap-space-sm p-space-md'>
         <StatusBadge tone='progress'>
-          {replaying ? t('portability.queueReplaying') : t('portability.queueBadge')}
+          {replaying ? t('wake.replaying') : t('wake.queuedBadge')}
         </StatusBadge>
         <p className='text-body-md text-text-secondary'>
-          {replaying ? t('portability.queueReplaying') : t('portability.queueQueued')}
+          {replaying ? t('wake.replaying') : t('wake.queued')}
         </p>
       </Card>
     )

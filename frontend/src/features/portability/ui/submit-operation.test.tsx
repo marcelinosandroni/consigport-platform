@@ -38,10 +38,10 @@ describe('SubmitOperation', () => {
   it('speaks for the queue while it holds the submission', () => {
     renderOutcome({ queue: 'queued' })
 
-    expect(screen.getByText('Envio na fila')).toBeInTheDocument()
+    expect(screen.getByText('Envio guardado')).toBeInTheDocument()
     expect(
       screen.getByText(
-        'Envio na fila: a operação será reenviada uma única vez quando a Central acordar.',
+        'Envio guardado: a operação será reenviada uma única vez quando os serviços acordarem.',
       ),
     ).toBeInTheDocument()
   })
@@ -65,7 +65,7 @@ describe('SubmitOperation', () => {
       },
     })
 
-    expect(screen.getByText('Envio na fila: a operação será reenviada uma única vez quando a Central acordar.')).toBeInTheDocument()
+    expect(screen.getByText('Envio guardado: a operação será reenviada uma única vez quando os serviços acordarem.')).toBeInTheDocument()
     expect(
       screen.queryByText('A Central de Convênios está indisponível.'),
     ).not.toBeInTheDocument()

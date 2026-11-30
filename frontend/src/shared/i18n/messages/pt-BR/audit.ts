@@ -24,5 +24,20 @@ export const audit = {
     "ACCOUNT_UPDATED": "Conta atualizada",
     "OPERATION_COMPLETED": "Operação concluída",
     "INTEGRATION_FAILED": "Falha de integração"
-  }
+  },
+  "stageCreated": "Criação",
+  "stageSubmitted": "Envio",
+  "stageFollowUp": "Acompanhamento",
+  "stageConcluded": "Conclusão",
+  "stageFailed": "Falha",
+  "sequence": "Sequência cronológica",
+  "eventCount_one": "{{count}} evento registrado",
+  "eventCount_other": "{{count}} eventos registrados",
+  "duration": "duração de {{seconds}} s",
+  "attempt": "Tentativa {{number}}",
+  "immutableNote": "A trilha é imutável: nenhum evento pode ser editado ou excluído. Em estrita conformidade com a Resolução BACEN.",
+  "export": "Exportar trilha (JSON)",
+  "backHome": "Voltar ao início",
+  "wakingTitle": "Serviço acordando",
+  "waking": "O serviço está acordando; a trilha de eventos aparece em instantes."
 } as const

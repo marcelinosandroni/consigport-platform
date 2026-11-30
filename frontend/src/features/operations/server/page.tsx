@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react'
 
-import { createApiClient, resolveApiBaseUrl } from '../../../shared/api/client.ts'
-import { parseApiError, type ApiError } from '../../../shared/api/errors.ts'
+import { createApiClient, readApi, resolveApiBaseUrl } from '../../../shared/api/client.ts'
+import type { ApiError } from '../../../shared/api/errors.ts'
 import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
+import { HydratingOperation } from '../ui/hydrating-operation.tsx'
 import { OperationStatus } from '../ui/operation-status.tsx'
 
 /**
@@ -101,18 +102,31 @@ function OperationErrorState({
   )
 }
 
-/** The operation, read during the render and followed by the island. */
+/**
+ * The operation, read during the render and followed by the island.
+ *
+ * The read has a short fuse: when the API does not answer in time — the
+ * services are waking up — the shell stays and the browser keeps asking
+ * (task 5.4).
+ */
 export async function OperationContent({ operationId, locale, t }: OperationPageProps) {
   const client = createApiClient(resolveApiBaseUrl(), locale)
-  const { data, error } = await client.GET('/api/v1/portability-operations/{operationId}', {
-    params: { path: { operationId } },
-  })
+  const outcome = await readApi((signal) =>
+    client.GET('/api/v1/portability-operations/{operationId}', {
+      params: { path: { operationId } },
+      signal,
+    }),
+  )
 
-  if (data === undefined) {
-    return <OperationErrorState failure={parseApiError(error)} operationId={operationId} t={t} />
+  if (outcome.kind === 'silence') {
+    return <HydratingOperation operationId={operationId} locale={locale} />
   }
 
-  return <OperationStatus operationId={operationId} initialOperation={data} />
+  if (outcome.kind === 'failure') {
+    return <OperationErrorState failure={outcome.failure} operationId={operationId} t={t} />
+  }
+
+  return <OperationStatus operationId={operationId} initialOperation={outcome.data} />
 }
 
 /** The panel of the operation the URL named. */
