@@ -14,6 +14,7 @@ const NAMESPACES = [
   'common',
   'nav',
   'home',
+  'guidedFlow',
   'language',
   'notFound',
   'authorization',

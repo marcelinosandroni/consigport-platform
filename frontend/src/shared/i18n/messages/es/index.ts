@@ -8,6 +8,7 @@
 import { common } from './common.ts'
 import { nav } from './nav.ts'
 import { home } from './home.ts'
+import { guidedFlow } from './guidedFlow.ts'
 import { language } from './language.ts'
 import { notFound } from './notFound.ts'
 import { authorization } from './authorization.ts'
@@ -21,6 +22,7 @@ export const es = {
   common,
   nav,
   home,
+  guidedFlow,
   language,
   notFound,
   authorization,
