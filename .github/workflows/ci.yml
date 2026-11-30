@@ -454,7 +454,7 @@ jobs:
         run: npm ci --prefix frontend
 
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium
+        run: npm exec --prefix frontend -- playwright install --with-deps chromium firefox
 
       # The suite drives the interface against the running stack: the API, the
       # Central and the PostgreSQL are the ones the CI builds.
