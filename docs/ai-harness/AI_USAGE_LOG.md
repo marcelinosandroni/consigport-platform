@@ -2539,3 +2539,22 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    `npm run build` ok; `npm run test:e2e` 8 passed (5 pré-existentes + 3 do
    despertar: casca < 1 s com banner e ETA, hidratação ao acordar, fila
    reexecutando uma vez).
+
+## Sessão #67 — Integração das ondas W3/W4 (operações, auditoria, E2E completo)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `chore/ci-e2e-browsers`
+- **Objetivo:** preparar a main para receber as ondas W4 (operações/auditoria,
+  PR #88) e a suíte e2e completa (PR #86), que acrescenta os projetos Firefox e
+  mobile-390px.
+
+### Atividades Realizadas:
+1. **Correção do CI:** o job E2E instalava só o chromium — a suíte do PR #86
+   falha no lançamento do Firefox (`Executable doesn't exist`). O passo passa a
+   instalar `chromium firefox`.
+2. **Integração:** merge do PR #88 (operações + auditoria legíveis, tasks
+   5.13/5.14) e do PR #86 (e2e completo, task 5.15) após esta correção.
+3. **Evidência:** CI da main após o #87 teve falha de infra (instalação do
+   oasdiff com erro 618 do GitHub — flake, não do código); o job E2E passa a
+   cobrir o Firefox exigido pelo PREFLIGHT.
