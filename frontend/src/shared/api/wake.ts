@@ -46,10 +46,15 @@ export const PROBE_INTERVAL_MS = 2_000
 /**
  * How many unanswered probes turn "waking" into "down".
  *
- * One unanswered probe is a wake in progress; a minute of silence is a
+ * One unanswered probe is a wake in progress; a long silence is a
  * failure, and a failure offers a retry instead of an eternal bar.
+ *
+ * Render's free tier can take two minutes or more to cold-start a
+ * service: thirty probes (one minute) is not enough. Seventy-five keeps
+ * the banner honest for about two and a half minutes, and the reader
+ * always gets a retry button if the service never comes back.
  */
-export const DOWN_AFTER_FAILURES = 30
+export const DOWN_AFTER_FAILURES = 75
 
 /** The pair of reads and writes the history needs. */
 export type WakeStorage = {

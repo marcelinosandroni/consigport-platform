@@ -136,8 +136,9 @@ describe('WakeBanner', () => {
     renderBanner()
     await settle()
 
-    // Thirty unanswered probes — a minute of silence — is a failure.
-    await settle(60_000)
+    // Seventy-five unanswered probes — about two and a half minutes of
+    // silence — is a failure.
+    await settle(150_000)
 
     expect(screen.getByText('Os serviços não responderam.')).toBeInTheDocument()
     expect(screen.queryByText('Os serviços estavam dormindo e estão acordando.')).not.toBeInTheDocument()
