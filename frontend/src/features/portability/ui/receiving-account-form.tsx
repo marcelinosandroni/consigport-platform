@@ -10,6 +10,7 @@ import { queueSubmission, unqueueSubmission, useQueue } from '../../../shared/ap
 import type { QueuedSubmission } from '../../../shared/api/queue.ts'
 import { useWakeProbe } from '../../../shared/api/use-wake-probe.ts'
 import { Button } from '../../../shared/ui/button.tsx'
+import { Card } from '../../../shared/ui/card.tsx'
 import { TextField } from '../../../shared/ui/field.tsx'
 import { SubmitOperation } from './submit-operation.tsx'
 
@@ -235,14 +236,34 @@ export function ReceivingAccountForm({
         required
       />
 
+      {/*
+        The confirmation before the submission: the summary of the selection
+        lives above (the page reads the agenda and shows the chips and the
+        total), and here the reader hears the three sentences that make the
+        submission safe — what the Central does after it, why resending does
+        not duplicate, and what is written to the payroll sheet.
+      */}
+      <Card className='flex flex-col gap-space-xs p-space-md'>
+        <h2 className='font-mono text-label-mono uppercase tracking-[0.06em] text-text-secondary'>
+          {t('portability.review')}
+        </h2>
+        <p className='text-body-md text-text-secondary'>{t('portability.reviewCheck')}</p>
+        <p className='text-body-md text-text-secondary'>{t('portability.idempotencyNote')}</p>
+      </Card>
+
       <div className='flex flex-wrap items-center gap-space-md'>
         <Button type='submit' loading={pending}>
           {pending ? t('portability.submitting') : t('portability.submit')}
         </Button>
       </div>
 
+      <p className='text-body-sm text-text-secondary'>{t('portability.reviewSafe')}</p>
+
       <SubmitOperation
         state={state}
+        installmentIds={installmentIds}
+        agendaHref={`/agenda?beneficiaryId=${encodeURIComponent(beneficiaryId)}`}
+        pending={pending}
         queue={inQueue && servicesAsleep ? (pending ? 'replaying' : 'queued') : null}
       />
     </form>

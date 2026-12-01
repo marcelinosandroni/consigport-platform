@@ -2643,6 +2643,80 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens`
    verde.
 
+## Sessão #71 — Home como porta única e stepper guiado (tasks 5.9 e 5.10)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/055-home-stepper`
+- **Objetivo:** a entrada da plataforma em uma tela e o caminho de quatro
+  etapas sempre visível.
+
+### Atividades Realizadas:
+1. **Home:** UM CTA primário ('Iniciar portabilidade' → /autorizacao), três
+   garantias em linguagem simples, zero métrica inventada; estado do sistema
+   como slot (`systemState`) — sem detector de wake (é do outro filho).
+2. **Stepper:** `guided-flow.tsx` autocontido — 4 etapas, atual destacada,
+   concluídas com ✓, uma frase de regra por etapa (i18n pt-BR/en/es),
+   navegável por teclado, `ariaCurrent` correto, horizontal no desktop.
+3. **Copy que não existe no código foi removida:** 'AUTENTICAÇÃO FORTE
+   ICP-BRASIL', 'CALCULADORA DE SALDO' e 'LIQUIDAÇÃO CIP' viraram fatos
+   verificáveis (403 sem opt-in, chave UUID por tentativa, append-only).
+4. **Integração (orquestrador):** prova da home estática (zero chamadas de
+   API) preservada no arquivo de teste unido com os novos casos.
+5. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 300 passed (43
+   arquivos); build ok; `npm run test:e2e` 5 passed.
+
+## Sessão #72 — Portabilidade sem susto: confirma, nomeia a recusa, não perde o envio (task 5.12)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/057-portabilidade`
+- **PR:** #89 para `main`
+- **Objetivo:** o envio que o leitor entende — não duplica, não se perde e
+  diz o motivo de cada recusa.
+
+### Atividades Realizadas:
+1. **Resumo antes do envio:** a página lê a agenda no servidor e mostra as
+   parcelas escolhidas (chips + valores exatos + total); seleção que a agenda
+   não reconhece tem estado próprio.
+2. **Confirmação:** cartão de revisão, frase única de idempotência
+   ("reenviar não duplica"), 409 abre a operação existente, 422 aponta o
+   campo (a parcela recusada vem marcada "não elegível"), 503 oferece retry
+   e conversa com o despertar.
+3. **Fila:** o aviso da fila (`wake.*`) fala antes da resposta da tentativa —
+   a cópia da fila foi unificada no namespace `wake` na mesa de integração
+   (uma história, uma voz).
+4. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 314 passed (45
+   arquivos); build ok; `npm run test:e2e` 5 passed (a falha de 2 specs em
+   stack compartilhada foi reproduzida no commit base — ambiental, não do
+   código).
+
+## Sessão #73 — Staging sob demanda para homologação (task 5.16)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/053-staging` (empurrada também em `staging`)
+- **PR:** #90 para `main`
+- **Objetivo:** o ambiente de homologação nasce e morre por comando, dentro da
+  cota free do Render.
+
+### Atividades Realizadas:
+1. **Blueprint próprio:** `render.staging.yaml` — mesma forma do `render.yaml`
+   de produção, recursos com sufixo `-stg`, branch `staging`, plano free.
+2. **Ciclo de vida:** `scripts/render-staging-up.sh` (valida, cria/reaplica o
+   Blueprint, aprova a sync em 2 passadas para injetar o host interno do banco
+   e a URL real do mock, espera os dois `/actuator/health`) e
+   `scripts/render-staging-down.sh` (destrói — a cota free só fecha porque o
+   staging morre depois de homologar). Idempotente: rodar 2× não cria 2 bancos.
+3. **Runbook do dono:** `docs/process/DEPLOY.md` + `docs/demo/ROTEIRO.md` —
+  como subir, validar como dono da empresa e derrubar.
+4. **Correções de campo:** CORS apontando para o alias real do preview da
+  Vercel; falha rápida em erro de sync do Blueprint em vez de esperar um banco
+  que nunca foi criado; a parede do Postgres gratuito (expiração) anotada.
+5. **Evidência:** CI da main após o merge (o job de Stack Smoke falhou por
+  flake de rede do runner — 618 do GitHub — e passou na reexecução); diff
+  revisado: 5 arquivos, 650 inserções, nada de código de aplicação.
+
 ## Sessão #74 — O consentimento sobrevive ao despertar da Central (correção de campo)
 
 - **Data:** 2026-12-01

@@ -67,3 +67,131 @@ Central, uma assinatura que ele não reproduz vira `401` e a operação cai.
 (O serviço órfão da primeira tentativa de nome, `consigport-backend-2mdv`,
 já foi excluído via `DELETE /v1/services/<id>` — o workspace tem hoje
 exatamente os três recursos acima.)
+
+## Staging de homologação
+
+O staging é a **stack completa da produção, em recursos próprios**, criada e
+destruída por comando: `render.staging.yaml` é o blueprint paralelo (nomes
+`-stg`, branch `staging`) e `scripts/render-staging-up.sh` /
+`scripts/render-staging-down.sh` sobem e derrubam os três recursos. O front do
+staging é o **preview da Vercel do branch `staging`**.
+
+```bash
+git switch staging && git push   # o blueprint lê o arquivo do branch
+scripts/render-staging-up.sh     # cria api-stg + mock-stg + db-stg
+scripts/render-staging-down.sh   # destrói os três (idempotente)
+```
+
+### Como o `up` trabalha (duas passadas)
+
+1. **Valida** `render.staging.yaml` (`render blueprints validate`).
+2. **Reusa ou cria** o Blueprint `consigport-staging` (repo, branch `staging`,
+   path `render.staging.yaml`, `--auto-sync=false`: nada muda sem aprovação).
+   O id do Blueprint fica em `~/.cache/render-staging/blueprint-id`.
+3. **Aprova a primeira sync** — cria `consigport-api-stg`,
+   `consigport-central-mock-stg` e `consigport-db-stg`.
+4. **Descobre o host do banco** (o host interno do Render Postgres é o próprio
+   id `dpg-…-a`), regrava `DATABASE_URL` e a URL real do mock em
+   `CENTRAL_BASE_URL`, **comita e pusha em `staging`** e aprova a segunda sync.
+   O host só existe depois do banco — por isso a sincronização é em duas
+   passadas, e o valor placeholder nunca sobrevive a um ciclo.
+5. **Espera os dois `/actuator/health`** ficarem `UP` e imprime as URLs.
+   Se a sync falhar, o script morre na hora apontando para o dashboard do
+   Blueprint (uma sync com erro PAUSA o Blueprint).
+
+Os nomes do Render **ganham sufixo quando o nome base já existe** (produção:
+`-2mdv`; staging, em 30/11/2026: `-ilad` — `consigport-api-stg-ilad`,
+`consigport-central-mock-stg-ilad`, `consigport-db-stg-ilad`). Os scripts
+asseguram o match por prefixo; o `up` reescreve `CENTRAL_BASE_URL` com a URL
+que o Render atribuiu de fato.
+
+### ⚠ A parede do plano free: um único Postgres free por workspace
+
+**Verificado em 30/11/2026.** O Render permite **apenas um Postgres `free`
+ativo por workspace** ([docs do plano free](https://render.com/docs/free)) — e
+a produção já ocupa essa vaga (`consigport-db-2mdv`). Consequência medida no
+ciclo real de homologação:
+
+```text
+Blueprint consigport-staging (exs-dc6tsru1egvs73f6vo90)
+sync exe-dc6tvgd9el5s73fn43a0  state=error  20:42:42 → 20:45:13
+sync exe-dc6u4kkipgvc73ailg90  state=error  20:55:18 → 20:55:19
+sync exe-dc6u6ol6e07s73b1j950  state=error  20:58:10 → 20:58:11
+recursos criados pelo Blueprint: consigport-central-mock-stg-ilad (web)
+status do Blueprint após as falhas: paused
+```
+
+A única sync que aplicou de fato (2min31s) criou o mock — que não depende do
+banco — e **não criou o banco nem a api**. Ou seja: com a produção no ar, o
+`db-stg` free é recusado e a sync para com erro. `up` aborta em segundos depois
+dessa correção (antes esperava 10 minutos pelo banco que nunca viria).
+
+**Para o staging subir, uma destas três — decisão do responsável:**
+
+1. **Subir o Postgres de produção para um plano pago** (`basic-256mb` ≈ US$ 7/mês,
+   preserva os dados e expiração): a vaga `free` fica livre para o `db-stg` e
+   nada mais muda no blueprint.
+2. **Apontar `DATABASE_URL` para um Postgres externo free** (Neon, Supabase…):
+   remover a seção `databases:` de `render.staging.yaml` e colar o host
+   externo em `DATABASE_URL` (o Render alcança a internet pública; o banco
+   externo aceita conexão por SSL).
+3. **(Excepcional, mexe em produção)** criar um database `consigport_stg`
+   dentro do Postgres de produção e apontar `DATABASE_URL` para ele — só com
+   aprovação explícita do responsável; isola por nome de database, mas divide
+   disco e instância com a produção.
+
+Até uma dessas valer, o ciclo `up` cria `api-stg` + `mock-stg` e falha no
+`db-stg` — o `down` limpa o que ficou. O script, o blueprint, o preview da
+Vercel e o roteiro de validação ([`../demo/ROTEIRO.md`](../demo/ROTEIRO.md))
+estão prontos; o que falta é apenas a vaga do banco.
+
+### Preview da Vercel apontando para o api-stg
+
+- `VITE_API_BASE_URL` existe no ambiente **Preview** do projeto `consigport`
+  (criado em 30/11/2026; o valor aponta para a URL do api-stg do ciclo).
+  Como a URL do api-stg pode mudar de sufixo a cada ciclo, o `up` imprime a URL
+  real e o reajuste é:
+
+  ```bash
+  cd frontend
+  vercel env rm VITE_API_BASE_URL --environment preview --yes   # remove o valor antigo
+  printf '%s' "https://consigport-api-stg-ilad.onrender.com" | \
+    vercel env add VITE_API_BASE_URL --environment preview --yes
+  vercel redeploy consigport-8wnmdkn6f-marcelinosandronis-projects.vercel.app
+  ```
+
+  A variável é de **build** (o Vite a embute no bundle): sem o `redeploy`
+  (ou um commit novo no branch) o preview continua com a URL antiga.
+- **CORS:** `CORS_ALLOWED_ORIGINS` do api-stg lista o alias estável do preview
+  (`https://consigport-git-staging-marcelinosandronis-projects.vercel.app`) —
+  a lista é exata, sem padrões. Mudou o alias, edite `render.staging.yaml`,
+  comite em `staging`, `plan` + `approve`.
+- Os previews da Vercel ficam atrás da **proteção de deploy (SSO)**: só a conta
+  do responsável abre o link — o suficiente para homologar.
+
+### Cota e disciplina de uso
+
+Staging e produção dividem as **750 h/workspace/mês** do plano free. O staging
+**nasce e morre por comando**: depois de homologar, `down` — os wakes de 15 min
+são por serviço, e dois serviços a mais sem uso viram horas queimadas.
+
+### Evidência do ciclo real (30/11/2026)
+
+```text
+$ render blueprints validate ./render.staging.yaml
+{ "plan": { "databases": ["consigport-db-stg"],
+            "services": ["consigport-api-stg", "consigport-central-mock-stg"],
+            "totalActions": 3 }, "valid": true }
+
+$ scripts/render-staging-down.sh
+==> deleting service srv-dc6tvglg1s2s739r49ig (mock)
+    deleted
+==> resources left in the workspace:
+postgres consigport-db-2mdv available
+service consigport-api-2mdv https://consigport-api-2mdv.onrender.com
+service consigport-central-mock-2mdv https://consigport-central-mock-2mdv.onrender.com
+```
+
+Pendente por decisão do responsável: a vaga do Postgres free (as três opções
+acima). Escolhida a opção 1 ou 2, um `up` completo sobe os três recursos e o
+roteiro de validação do responsável roda contra o preview.
