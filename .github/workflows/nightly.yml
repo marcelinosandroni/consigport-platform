@@ -45,8 +45,11 @@ jobs:
       - name: Pin the package manager
         run: npm install --global npm@${{ env.NPM_VERSION }}
 
+      - name: Install dependencies
+        run: npm ci --prefix frontend
+
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium
+        run: npm exec --prefix frontend -- playwright install --with-deps chromium firefox
 
       - name: Wake the stack and run the smoke
         run: npm run --prefix frontend test:e2e:production
@@ -152,7 +155,7 @@ jobs:
         run: npm ci --prefix frontend
 
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium
+        run: npm exec --prefix frontend -- playwright install --with-deps chromium firefox
 
       # The suite drives the interface against the running stack: the API, the
       # Central and the PostgreSQL are the ones the nightly builds.
