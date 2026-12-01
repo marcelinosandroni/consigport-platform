@@ -203,7 +203,7 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 
 ---
 
-### 3.6. Portão de Testes Ponta a Ponta (Playwright — CI Only)
+### 3.6. Portão de Testes Ponta a Ponta (Playwright — CI Only, stack local)
 - **Workflow:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), job `e2e`.
 - **Execução:**
   ```bash
@@ -242,6 +242,40 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
   - O timeout de leitura da Central (3 s, `ARCHITECTURE.md` §11) vale para a
     aplicação; o ambiente da suíte dá 20 s ao backend por `CENTRAL_TIMEOUT_READ`,
     porque o navegador e as duas JVMs disputam o mesmo runner.
+
+---
+
+### 3.6.1. Portão da Stack Pública (Playwright — CD pós-deploy e Nightly)
+
+A suíte do CI sopra o contrato contra a stack que o runner constrói. A stack
+**pública** — a que o avaliador abre — tem suíte própria
+(`frontend/e2e/production.spec.ts`, config `playwright.production.config.ts`):
+
+- **CD:** o job `production-smoke` de `cd-production.yml` roda depois do deploy
+  (`needs: deploy-production` — a aprovação humana do deploy já o cobre),
+  **espera a stack pública subir** (orçamento de 10 min: o build da Vercel e o
+  wake do plano free) e caminha a stack no navegador.
+- **Nightly:** o job `production-watch` de `nightly.yml` roda a mesma suíte todo
+  dia — o mock re-semeia a cada boot, o CORS só aparece quando o leitor chega e
+  o free dorme entre as visitas: a vigia avisa antes do avaliador.
+
+**Cenários cobertos (seis provas):** a porta única (um CTA); os três idiomas;
+a cadeia navegador→api→Central (consentimento idempotente + agenda com as
+parcelas reais); o console sem exceção durante a cadeia; o `/actuator/health`
+da API e do Central; e o documento OpenAPI público (`/v3/api-docs`) — o
+avaliador lê a API em vez de perguntar.
+
+**Critérios de aceite:**
+- Seis provas verdes contra as URLs públicas (a Vercel, a API e o mock no
+  Render), com a suíte local intacta.
+- As escritas são só as idempotentes: **nenhuma operação é submetida em
+  produção** — o caminho de escrita éprovado pela suíte do contrato.
+- A primeira chamada de um serviço frio custa até ~2 min: os timeouts da
+  suíte (300 s por prova, 60 s de expectativa) esperam o despertar em vez de
+  falhar por ele.
+
+**Artefatos:** `production-smoke-report` (CD) e `production-watch-report`
+(nightly) — relatório HTML, trace, captura e vídeo de cada prova.
 
 ---
 

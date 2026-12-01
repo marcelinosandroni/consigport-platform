@@ -16,6 +16,9 @@ permissions:
 
 env:
   NODE_VERSION: '24'
+  E2E_PRODUCTION_FRONT_URL: https://consigport.vercel.app
+  E2E_PRODUCTION_API_URL: https://consigport-api-2mdv.onrender.com
+  E2E_PRODUCTION_MOCK_URL: https://consigport-central-mock-2mdv.onrender.com
   NPM_VERSION: '12.0.2'
   JAVA_VERSION: '21'
   OASDIFF_VERSION: 'v1.39.0'
@@ -23,6 +26,39 @@ env:
   K6_VERSION: 'v0.57.0'
 
 jobs:
+  production-watch:
+    name: Watch the public stack of production
+    # The deploy-time smoke proves the version that was just published; this
+    # one proves the stack is STILL alive — the free plan sleeps, the mock
+    # re-seeds on every boot and a broken CORS only shows up when a reader
+    # arrives. The same suite, every night, says it before the evaluator does.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Pin the package manager
+        run: npm install --global npm@${{ env.NPM_VERSION }}
+
+      - name: Install the browsers
+        run: npm exec --prefix frontend -- playwright install --with-deps chromium
+
+      - name: Wake the stack and run the smoke
+        run: npm run --prefix frontend test:e2e:production
+
+      - name: Upload the watch report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-watch-report
+          path: frontend/playwright-report
+          if-no-files-found: ignore
+
   detect:
     name: Detect the suites available in this commit
     runs-on: ubuntu-latest

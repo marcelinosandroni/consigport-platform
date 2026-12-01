@@ -2831,3 +2831,28 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    nomeada) → GREEN; suíte: 316 passed (45 arquivos).
 4. **Evidência de campo:** produção acordada (mock 63 s, api 118 s de boot) —
    `POST /authorizations` → 200 e `GET /agenda` → 200 com as 3 parcelas.
+
+## Sessão #79 — Smoke da produção no CD e vigia noturna
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/production-smoke`
+- **Objetivo:** o GitHub Actions provar a stack PÚBLICA depois do deploy — e
+  provar toda noite que ela continua viva.
+
+### Atividades Realizadas:
+1. **Spec própria** (`frontend/e2e/production.spec.ts` + config separada
+   `playwright.production.config.ts`, script `test:e2e:production`): a porta
+   única, os 3 idiomas, a cadeia navegador→api→Central (consentimento
+   idempotente + agenda com as parcelas reais), console sem exceção, health da
+   API e do mock, e o documento OpenAPI público (o avaliador lê a API).
+   Escritas só as idempotentes — nenhuma operação é submetida em produção.
+2. **CD:** job `production-smoke` no `cd-production.yml` — `needs:
+   deploy-production` (a aprovação humana do deploy já vale para ele),
+   **espera a stack pública subir** (orçamento de 10 min: o build da Vercel e
+   o wake do free) e então roda a suíte; relatório como artefato.
+3. **Nightly:** job `production-watch` — a mesma suíte toda noite: a vigia
+   avisa antes do avaliador (o mock re-semeia a cada boot, o CORS só aparece
+  quando o leitor chega, o free dorme entre as visitas).
+4. **Prova real:** a suíte rodou AQUI contra a produção —
+   **6 passed (6)** em 4,8 s (serviços quentes).
