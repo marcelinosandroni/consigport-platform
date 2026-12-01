@@ -16,7 +16,8 @@
     "test:unit": "vitest run",
     "pretest:e2e": "npm run build",
     "test:e2e": "playwright test",
-    "generate:types": "node openapi-ts.config.ts"
+    "generate:types": "node openapi-ts.config.ts",
+    "test:e2e:production": "playwright test -c playwright.production.config.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",
