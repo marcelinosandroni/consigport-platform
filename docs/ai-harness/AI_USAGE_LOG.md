@@ -2477,3 +2477,300 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    de `messages/<locale>/<feature>.ts`; teste de namespaces garante a paridade
    entre idiomas. Evidência: typecheck 0 erros, lint 0 erros,
    `npm run test:unit` 161 passed (30 arquivos), build ok.
+
+## Sessão #65 — Task 5.11 (Agenda sem fricção)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/056-agenda`
+- **PR:** #85 para `main`
+- **Ambiente:** orquestração com subagentes em worktree dedicado; operação pelo
+  Telegram.
+- **Objetivo:** tornar a seleção de parcelas impossível de errar, com os
+  estados (carregando, vazio, despertando, erro) desenhados e o backend
+  adormecido tratado sem tela branca.
+
+### Atividades Realizadas:
+1. **Tabela como superfície de dados:** colunas SELEÇÃO/PARCELA/CONVÊNIO/VALOR/
+   DESCONTO/SITUAÇÃO, separadores hairline, numéricos em mono; chips ELEGÍVEL
+   (mint) e NÃO ELEGÍVEL (slate, linha apagada, checkbox desabilitado com
+   motivo) — a regra de negócio (só OPEN selecionável) vira affordance.
+2. **Resumo da seleção:** contagem e total recalculado anunciados por
+   `aria-live`, ações Limpar/Continuar; sem consentimento, aviso que leva à
+   autorização; lista vazia explicada.
+3. **Estados novos:** componente `shared/ui/skeleton.tsx` (shimmer nos tokens
+   do tema) para carga; fallback de despertar quando o GET estoura o timeout
+   de ~3 s — a página renderiza casca + skeleton e o cliente hidrata quando o
+   backend voltar (slot documentado para o mecanismo de wake da task 5.2).
+4. **Erro tratado:** mensagem do servidor mapeada pelo código estável, com
+   retry.
+5. **Evidência:** typecheck/lint/build verdes; `npm run test:unit` com os novos
+   casos do componente e da página; `npm run test:e2e` verde.
+
+## Sessão #66 — Front inteligente: o despertar do Render (tasks 5.2–5.5)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/051-wake-ux`
+- **PR:** #87 para `main`
+- **Ambiente:** subagente em worktree dedicado; operação pelo Telegram.
+- **Objetivo:** tratar o spin-down do plano free como estado de produto:
+  avisar, estimar o tempo pelo histórico, continuar navegável e reexecutar
+  o que ficou na fila.
+
+### Atividades Realizadas:
+1. **Probe e estados:** `shared/api/health.ts` + `wake.ts` classificam
+   awake/waking/down; banner no shell com `role="status"` e `aria-live`.
+2. **ETA aprendida:** duração medida de cada despertar em localStorage
+   (últimos 5, chave versionada); média com clamp 15–90 s; barra de
+   progresso que recalibra pelo tempo real; fallback de 60 s explicado.
+3. **Casca navegável:** `readApi` (timepo ~3 s) — silêncio renderiza casca
+   + skeleton e ilhas hidratam a cada 2 s até a API responder; home provada
+   100% estática por teste.
+4. **Fila de reexecução:** `queue.ts` guarda o submit com o backend
+   dormindo e reexecuta UMA vez ao acordar (a idempotência do backend
+   protege a reexecução); falha definitiva volta ao formulário com a
+   mensagem do servidor.
+5. **Integração (orquestrador):** merge com a agenda (PR #85) resolvido —
+   um único anunciante por estado (`role=status` no banner/casca, nunca nas
+   ilhas), doutrina única de despertar (qualquer silêncio = casca; só erro
+   HTTP mapeado nomeia falha), `skeleton.tsx` unificado.
+6. **Evidência:** typecheck 0 erros; lint 0; `npm run test:unit` 258 passed;
+   `npm run build` ok; `npm run test:e2e` 8 passed (5 pré-existentes + 3 do
+   despertar: casca < 1 s com banner e ETA, hidratação ao acordar, fila
+   reexecutando uma vez).
+
+## Sessão #67 — Integração das ondas W3/W4 (operações, auditoria, E2E completo)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `chore/ci-e2e-browsers`
+- **Objetivo:** preparar a main para receber as ondas W4 (operações/auditoria,
+  PR #88) e a suíte e2e completa (PR #86), que acrescenta os projetos Firefox e
+  mobile-390px.
+
+### Atividades Realizadas:
+1. **Correção do CI:** o job E2E instalava só o chromium — a suíte do PR #86
+   falha no lançamento do Firefox (`Executable doesn't exist`). O passo passa a
+   instalar `chromium firefox`.
+2. **Integração:** merge do PR #88 (operações + auditoria legíveis, tasks
+   5.13/5.14) e do PR #86 (e2e completo, task 5.15) após esta correção.
+3. **Evidência:** CI da main após o #87 teve falha de infra (instalação do
+   oasdiff com erro 618 do GitHub — flake, não do código); o job E2E passa a
+   cobrir o Firefox exigido pelo PREFLIGHT.
+
+## Sessão #68 — Operações e Auditoria legíveis (tasks 5.13 e 5.14)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/058-operacoes-auditoria`
+- **PR:** #88 para `main`
+- **Ambiente:** subagente em worktree dedicado, rebaseado sobre a main durante
+  a operação; verificação visual contra a stack Docker real em 1440px e 390px.
+- **Objetivo:** o acompanhamento sem tela branca e a trilha de auditoria contada
+  como história.
+
+### Atividades Realizadas:
+1. **Painel de operações:** steps derivados dos dados, badge + protocolo, "o que
+   acontece agora" com contagem regressiva (`nextPollAt` respeitado), bloco
+   terminal com Resultado/Próximo passo, nota do ciclo assíncrono; heartbeat
+   sem `aria-live` (não vira ruído para leitor de tela).
+2. **Fallback de despertar:** GET do servidor com `AbortSignal.timeout(3000)`;
+   em timeout, nota "serviço acordando" + ilha sem initialData (casca +
+   skeleton para hidratação) — a mesa de integração substituiu esse caminho
+   pela doutrina única do despertar (`readApi` + ilha hidratante), já na main.
+3. **Auditoria:** timeline agrupada por etapa, rail hairline, ícone SVG por tipo
+   de evento, `#EVT-NN`, "· Tentativa N", `details` expansível do payload,
+   destaque do evento final, cabeçalho com duração real e nota de
+   imutabilidade.
+4. **Fidelidade:** rótulo CIP/STR, bloco de hash e badge "ledger verificado"
+   ficaram FORA — exigiriam dados inventados (regra do projeto).
+5. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 200 passed (32
+   arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens` verde;
+   sem overflow horizontal em 390px (`scrollWidth === clientWidth`).
+
+## Sessão #69 — E2E completo: erros do contrato, teclado, idiomas e telefone (task 5.15)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/054-e2e-complete`
+- **PR:** #86 para `main`
+- **Ambiente:** subagente em worktree dedicado; suíte contra a stack real
+  (backend:8080 + mock:8081 + PostgreSQL:5432).
+- **Objetivo:** a suíte provar o produto — não só o caminho feliz.
+
+### Atividades Realizadas:
+1. **Novos specs:** `conflict` (409 IDEMPOTENCY_CONFLICT — a chave viaja com
+   outro payload; descoberta: o input hidden reseta no re-render da action, e a
+   asserção vale na resposta da action e na mensagem do catálogo),
+   `ineligible` (422), `validation` (400), `not-found` (404 ×3), `keyboard`,
+   `languages`, `mobile`.
+2. **Suporte:** `e2e/support/attempt.ts` (observação read-only do POST da action
+   — mesma família de mecanismo dos specs atuais, sem stub de API) e
+   `e2e/support/geometric-audit.ts` (a auditoria do DESIGN §4b como código:
+   scroll horizontal, tap targets 44px, piso de 13px, CTA primário).
+3. **Config:** projetos `chromium`, `firefox` e `mobile-390px` — a suíte inteira
+   (a antiga também) roda nos três; nada degradou mal no telefone.
+4. **Achado documentado (fora do escopo):** a agenda devolve
+   `BENEFICIARY_NOT_FOUND` em pt-BR e `VALIDATION_ERROR` embrulhado em 400 com
+   `Accept-Language: es` para o mesmo 404.
+5. **Pendência honesta:** a semente da Central não tem parcela fechada — o 422
+   é provado pela rejeição do servidor; o caminho "linha fechada desabilitada"
+   na UI não tem fixture para exercer (documentado no PR).
+6. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 161 passed (30);
+   build ok; `npm run test:e2e` 60 passed (10 specs × 3 projetos; 20/20/20).
+
+## Sessão #70 — Agenda sem fricção com o design aprovado (task 5.11, leva W3)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/056-agenda`
+- **PR:** #92 para `main`
+- **Objetivo:** a tabela como superfície de dados e a seleção entendida em
+  uma tela, fiéis ao design aprovado.
+
+### Atividades Realizadas:
+1. **Tabela:** hairline 1px, numéricos mono, colunas
+   SELEÇÃO/PARCELA/CONVÊNIO/VALOR/DESCONTO/SITUAÇÃO, chips ELEGÍVEL (mint) /
+   NÃO ELEGÍVEL (slate, linha apagada, checkbox desabilitado com o motivo
+   apontado por `aria-describedby`).
+2. **Resumo:** total em destaque com `aria-live`, chip de contagem, CTA
+   primário + secundário.
+3. **Integração (orquestrador):** a mesa de merge manteve a doutrina única do
+   despertar (`readApi` + ilha hidratante) e o skeleton da main; o leitor
+   local e a casca própria da branch saíram.
+4. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 273 passed (42
+   arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens`
+   verde.
+
+## Sessão #71 — Home como porta única e stepper guiado (tasks 5.9 e 5.10)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/055-home-stepper`
+- **Objetivo:** a entrada da plataforma em uma tela e o caminho de quatro
+  etapas sempre visível.
+
+### Atividades Realizadas:
+1. **Home:** UM CTA primário ('Iniciar portabilidade' → /autorizacao), três
+   garantias em linguagem simples, zero métrica inventada; estado do sistema
+   como slot (`systemState`) — sem detector de wake (é do outro filho).
+2. **Stepper:** `guided-flow.tsx` autocontido — 4 etapas, atual destacada,
+   concluídas com ✓, uma frase de regra por etapa (i18n pt-BR/en/es),
+   navegável por teclado, `ariaCurrent` correto, horizontal no desktop.
+3. **Copy que não existe no código foi removida:** 'AUTENTICAÇÃO FORTE
+   ICP-BRASIL', 'CALCULADORA DE SALDO' e 'LIQUIDAÇÃO CIP' viraram fatos
+   verificáveis (403 sem opt-in, chave UUID por tentativa, append-only).
+4. **Integração (orquestrador):** prova da home estática (zero chamadas de
+   API) preservada no arquivo de teste unido com os novos casos.
+5. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 300 passed (43
+   arquivos); build ok; `npm run test:e2e` 5 passed.
+
+## Sessão #72 — Portabilidade sem susto: confirma, nomeia a recusa, não perde o envio (task 5.12)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/057-portabilidade`
+- **PR:** #89 para `main`
+- **Objetivo:** o envio que o leitor entende — não duplica, não se perde e
+  diz o motivo de cada recusa.
+
+### Atividades Realizadas:
+1. **Resumo antes do envio:** a página lê a agenda no servidor e mostra as
+   parcelas escolhidas (chips + valores exatos + total); seleção que a agenda
+   não reconhece tem estado próprio.
+2. **Confirmação:** cartão de revisão, frase única de idempotência
+   ("reenviar não duplica"), 409 abre a operação existente, 422 aponta o
+   campo (a parcela recusada vem marcada "não elegível"), 503 oferece retry
+   e conversa com o despertar.
+3. **Fila:** o aviso da fila (`wake.*`) fala antes da resposta da tentativa —
+   a cópia da fila foi unificada no namespace `wake` na mesa de integração
+   (uma história, uma voz).
+4. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 314 passed (45
+   arquivos); build ok; `npm run test:e2e` 5 passed (a falha de 2 specs em
+   stack compartilhada foi reproduzida no commit base — ambiental, não do
+   código).
+
+## Sessão #73 — Staging sob demanda para homologação (task 5.16)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/053-staging` (empurrada também em `staging`)
+- **PR:** #90 para `main`
+- **Objetivo:** o ambiente de homologação nasce e morre por comando, dentro da
+  cota free do Render.
+
+### Atividades Realizadas:
+1. **Blueprint próprio:** `render.staging.yaml` — mesma forma do `render.yaml`
+   de produção, recursos com sufixo `-stg`, branch `staging`, plano free.
+2. **Ciclo de vida:** `scripts/render-staging-up.sh` (valida, cria/reaplica o
+   Blueprint, aprova a sync em 2 passadas para injetar o host interno do banco
+   e a URL real do mock, espera os dois `/actuator/health`) e
+   `scripts/render-staging-down.sh` (destrói — a cota free só fecha porque o
+   staging morre depois de homologar). Idempotente: rodar 2× não cria 2 bancos.
+3. **Runbook do dono:** `docs/process/DEPLOY.md` + `docs/demo/ROTEIRO.md` —
+  como subir, validar como dono da empresa e derrubar.
+4. **Correções de campo:** CORS apontando para o alias real do preview da
+  Vercel; falha rápida em erro de sync do Blueprint em vez de esperar um banco
+  que nunca foi criado; a parede do Postgres gratuito (expiração) anotada.
+5. **Evidência:** CI da main após o merge (o job de Stack Smoke falhou por
+  flake de rede do runner — 618 do GitHub — e passou na reexecução); diff
+  revisado: 5 arquivos, 650 inserções, nada de código de aplicação.
+
+## Sessão #74 — O consentimento sobrevive ao despertar da Central (correção de campo)
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `fix/authorization-replay-consent`
+- **Objetivo:** a demo não quebrar depois de cada cold start.
+
+### Atividades Realizadas:
+1. **Achado (em produção, durante a verificação da Fase 5):** a Central livre
+   não é durável — a cada spin-down o consentimento em memória é perdido, e o
+   replay idempotente da autorização não o re-registrava. Resultado: após
+   cada despertar, a agenda respondia 403 `AUTHORIZATION_REQUIRED` e o dono
+   via um erro no meio da homologação.
+2. **Correção:** o repeat do opt-in replica o consentimento na Central de
+   novo — a replicação é idempotente do outro lado (como a própria classe já
+   documentava), o que torna repetir seguro. O registro local continua único
+   (`created=false`).
+3. **TDD:** teste invertido (`doesNotTalk...` → `talksToTheCentralAgain...`)
+   falhou com `expected: 2`, a correção deixou-o verde; suíte completa do
+   backend + mock: `BUILD SUCCESS`.
+
+## Sessão #75 — Fechamento formal da Fase 5
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `docs/phase-5-finished`
+- **Objetivo:** marcar as tasks, escrever o histórico da fase e deixar a
+  promoção para o `release-please`.
+
+### Atividades Realizadas:
+1. **PLAN.md:** Fase 5 marcada `concluída ✅`; todas as tasks 5.1–5.16 `[x]`
+   com o PR de cada uma.
+2. **Histórico:** `SDD/specs/history/phases/phase-5-finished.md` — entregas,
+   tasks, métricas de encerramento e as 5 decisões que a fase consolida.
+3. **Tag:** a promoção `v1.1.0` fica com o `release-please` (PR de release
+   já aberto), como nas fases anteriores.
+
+## Sessão #76 — Staging com banco externo no Supabase (rota escolhida)
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `chore/staging-supabase` → `main`
+- **Objetivo:** fechar a parede do plano free do Render (1 Postgres free por
+  workspace, produção ocupa a vaga) com a rota que o responsável escolheu.
+
+### Atividades Realizadas:
+1. **Projeto Supabase criado** via API de gestão (token do CLI em
+   `~/.supabase/access-token`): `consigport-stg`, região `sa-east-1`, plano
+   free, `ACTIVE_HEALTHY`. Credenciais gravadas em
+   `~/.consigport-staging-supabase.env` (modo 600) — nunca no repo/chat.
+2. **Blueprint:** seção `databases:` removida; as três envs do banco documento-
+   das como injeção via API (`PUT /services/<id>/env-vars` com merge do conjunto
+   atual — sobrescrever arriscava apagar SERVER_PORT/HMAC/CORS).
+3. **Scripts:** `render-staging-up.sh` injeta as envs, redeploy automático,
+   regrava `CENTRAL_BASE_URL`; `down.sh` documentado (não apaga o Supabase).
+4. **Docs:** `docs/process/DEPLOY.md` § Staging reescrito com a rota, o formato
+   do arquivo de credenciais e o destino do banco externo no fim do ciclo.

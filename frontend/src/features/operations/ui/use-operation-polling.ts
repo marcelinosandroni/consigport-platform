@@ -79,10 +79,41 @@ export const pollDelay = (input: {
   return Math.max(POLL_INTERVAL_MS, earliest - now)
 }
 
+/**
+ * The instant of the next check, as the screen counts it.
+ *
+ * The schedule is the same one the polling obeys: the instant the server
+ * declares, or one interval after the answer that just arrived. `undefined`
+ * means there is nothing to wait for — the operation ended, or the question
+ * is not being asked at all.
+ */
+export const nextCheckInstant = (input: {
+  readonly operation: OperationDetail | undefined
+  readonly failure: ApiError | undefined
+  readonly dataUpdatedAt: number | undefined
+}): number | undefined => {
+  const { operation, failure, dataUpdatedAt } = input
+
+  if (failure !== undefined || operation === undefined || isTerminalStatus(operation.status)) {
+    return undefined
+  }
+
+  const declared = readNextPollAt(operation)
+  const instant = declared === undefined ? Number.NaN : Date.parse(declared)
+
+  if (!Number.isNaN(instant)) {
+    return instant
+  }
+
+  return dataUpdatedAt === undefined ? undefined : dataUpdatedAt + POLL_INTERVAL_MS
+}
+
 export type OperationPolling = {
   readonly operation: OperationDetail | undefined
   readonly failure: ApiError | undefined
   readonly isFetching: boolean
+  /** The instant of the next check, for the countdown the screen shows. */
+  readonly nextCheckAt: number | undefined
   readonly refresh: () => void
 }
 
@@ -130,10 +161,17 @@ export function useOperationPolling({
       }),
   })
 
+  const failure = query.error instanceof ApiError ? query.error : undefined
+
   return {
     operation: query.data,
-    failure: query.error instanceof ApiError ? query.error : undefined,
+    failure,
     isFetching: query.isFetching,
+    nextCheckAt: nextCheckInstant({
+      operation: query.data,
+      failure,
+      dataUpdatedAt: query.dataUpdatedAt,
+    }),
     refresh: () => {
       void query.refetch()
     },

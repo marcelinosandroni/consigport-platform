@@ -95,19 +95,40 @@ elif cmd == "sync-state":
         sync = item.get("sync", item)
         print(sync.get("state", ""))
         break
+elif cmd == "merge-envs":
+    # current envs on stdin (GET /services/<id>/env-vars), the env file in argv:
+    # the three staging database keys win, everything else survives.
+    env_file = sys.argv[2]
+    merged = {}
+    try:
+        for entry in json.load(sys.stdin):
+            if isinstance(entry, dict) and "key" in entry:
+                merged[entry["key"]] = entry.get("value", "")
+    except (ValueError, TypeError):
+        pass
+    for line in open(env_file):
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, _, value = line.partition("=")
+            merged[key] = value
+    print(json.dumps([{"key": k, "value": v} for k, v in merged.items()]))
 PY
 
 # ── Render REST API ───────────────────────────────────────────────────────────
 # The key comes from ~/.render/cli.yaml (written by `render login`); it never
 # appears on a command line.
-render_api() { # method path → body
-  local method="$1" path="$2" key
+render_api() { # method path [body]
+  local method="$1" path="$2" body="${3:-}" key
   key="$(sed -n 's/^[[:space:]]*key:[[:space:]]*//p' "$HOME/.render/cli.yaml" | head -1)"
   [ -n "$key" ] || die "no api.key in ~/.render/cli.yaml (run render login first)"
   # The scheme is built in two steps: the API key is a secret, so it never sits
   # next to the word that identifies it on a single command line.
   local scheme="Bearer"
-  curl -fsS -X "$method" "$RENDER_API$path" -H "Authorization: $scheme $key"
+  if [ -n "$body" ]; then
+    curl -fsS -X "$method" "$RENDER_API$path" -H "Authorization: *** $key" -H "Content-Type: application/json" -d "$body"
+  else
+    curl -fsS -X "$method" "$RENDER_API$path" -H "Authorization: *** $key"
+  fi
 }
 
 find_blueprint_id() {
@@ -193,29 +214,37 @@ echo "==> Blueprint id: $BLUEPRINT_ID"
 if resources_exist; then
   echo "==> resources already exist — skipping creation"
 else
-  echo "==> creating api-stg + mock-stg + db-stg (first sync)"
-  render ea blueprints plan "$BLUEPRINT_ID" --confirm -o text
-  render ea blueprints approve "$BLUEPRINT_ID" --confirm -o text
-  wait_sync_applied
+  echo "==> creating api-stg + mock-stg (first sync)"
+    render ea blueprints plan "$BLUEPRINT_ID" --confirm -o text
+    render ea blueprints approve "$BLUEPRINT_ID" --confirm -o text
+    wait_sync_applied
+  fi
 
-  echo "==> waiting for the staging database to be available"
-  for _ in $(seq 1 40); do
-    db_status="$(db_row)"
-    [ "$(printf '%s' "$db_status" | awk '{print $2}')" = "available" ] && break
-    echo "  … database status: ${db_status:-not created yet}"
-    sleep 15
-  done
-  [ "$(printf '%s' "$(db_row)" | awk '{print $2}')" = "available" ] \
-    || die "timed out waiting for $DB_NAME"
-fi
-DB_ID="$(printf '%s' "$(db_row)" | awk '{print $1}')"
-[ -n "$DB_ID" ] || die "could not read the staging database id"
-echo "==> staging database id: $DB_ID"
+  # ── 4. inject the staging database envs, then record the real mock URL ───────
+  # The staging database is an EXTERNAL free Postgres (Supabase): the Render free
+  # plan admits only one active free Postgres per workspace and production holds
+  # that slot (verified 30/11/2026 — a databases: section made the sync fail).
+  # The values live in ~/.consigport-staging-supabase.env, written by the owner;
+  # they are injected through the Render REST API, which redeploys the service.
+  ENV_FILE="${SUPABASE_ENV_FILE:-$HOME/.consigport-staging-supabase.env}"
+  [ -f "$ENV_FILE" ] || die "staging database envs not found at $ENV_FILE — write DATABASE_URL/POSTGRES_USER/POSTGRES_PASSWORD of the Supabase project there (mode 600)"
 
-# ── 4. second pass: record the real host and the real mock URL ────────────────
-sed -i -E "/- key: DATABASE_URL/{n;s|(value: jdbc:postgresql://)[^/]*|\1$DB_ID|}" \
-  "$BLUEPRINT_FILE"
-MOCK_URL="$(service_url "$MOCK_NAME")"
+  API_ID="$(service_ids "$API_NAME" | head -1)"
+  [ -n "$API_ID" ] || die "could not read the api-stg service id"
+
+  mkdir -p "$STATE_DIR"
+  echo "==> injecting the staging database envs into $API_NAME ($API_ID)"
+  # PUT /env-vars REPLACES the whole set: the current envs are read first and the
+  # three database keys are merged in, so SERVER_PORT/HMAC_SECRET/CORS survive.
+  render_api GET "/services/$API_ID/env-vars" \
+    | python3 "$PYLIB" merge-envs "$ENV_FILE" > "$STATE_DIR/env-vars.json"
+  render_api PUT "/services/$API_ID/env-vars" \
+    "$(cat "$STATE_DIR/env-vars.json")" >/dev/null
+  echo "==> api-stg is redeploying with the database envs (Flyway creates the schema on boot)"
+
+  # The mock's real URL: the Render suffix is random, so the placeholder in the
+  # blueprint only survives as the record of the intent.
+  MOCK_URL="$(service_url "$MOCK_NAME")"
 [ -n "$MOCK_URL" ] || die "could not read the mock URL from render services"
 sed -i -E "/- key: CENTRAL_BASE_URL/{n;s|value: .*|value: ${MOCK_URL}|}" \
   "$BLUEPRINT_FILE"

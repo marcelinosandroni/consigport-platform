@@ -37,7 +37,7 @@ const ROUTES: Route[] = [
   },
   {
     path: '/portabilidade',
-    render: ({ t, searchParams }) => {
+    render: ({ t, locale, searchParams }) => {
       const beneficiaryId = searchParams.get('beneficiaryId')?.trim() ?? ''
       const agreementId = searchParams.get('agreementId')?.trim() ?? ''
       const installmentIds = (searchParams.get('installments') ?? '')
@@ -54,6 +54,7 @@ const ROUTES: Route[] = [
           beneficiaryId={beneficiaryId}
           agreementId={agreementId}
           installmentIds={installmentIds}
+          locale={locale}
           t={t}
         />
       )

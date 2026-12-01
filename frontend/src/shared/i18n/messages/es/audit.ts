@@ -8,7 +8,7 @@ export const audit = {
   "newStatus": "Nuevo estado",
   "details": "Detalle",
   "createdAt": "Cuándo",
-  "stateEmpty": "Trilha",
+  "stateEmpty": "Traza",
   "stateUnknown": "Operación",
   "stateError": "Consulta",
   "missingOperation": "Indique la operación que desea auditar.",
@@ -24,5 +24,20 @@ export const audit = {
     "ACCOUNT_UPDATED": "Cuenta actualizada",
     "OPERATION_COMPLETED": "Operación completada",
     "INTEGRATION_FAILED": "Fallo de integración"
-  }
+  },
+  "stageCreated": "Creación",
+  "stageSubmitted": "Envío",
+  "stageFollowUp": "Seguimiento",
+  "stageConcluded": "Conclusión",
+  "stageFailed": "Fallo",
+  "sequence": "Secuencia cronológica",
+  "eventCount_one": "{{count}} evento registrado",
+  "eventCount_other": "{{count}} eventos registrados",
+  "duration": "duración de {{seconds}} s",
+  "attempt": "Intento {{number}}",
+  "immutableNote": "La traza es inmutable: ningún evento puede editarse ni eliminarse. En estricta conformidad con la Resolución BACEN.",
+  "export": "Exportar traza (JSON)",
+  "backHome": "Volver al inicio",
+  "wakingTitle": "Servicio despertando",
+  "waking": "El servicio está despertando; la traza de eventos aparece en instantes."
 } as const

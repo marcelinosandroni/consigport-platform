@@ -14,6 +14,7 @@ const NAMESPACES = [
   'common',
   'nav',
   'home',
+  'guidedFlow',
   'language',
   'notFound',
   'authorization',
@@ -22,6 +23,7 @@ const NAMESPACES = [
   'operations',
   'audit',
   'errors',
+  'wake',
 ] as const
 
 describe('message namespaces', () => {

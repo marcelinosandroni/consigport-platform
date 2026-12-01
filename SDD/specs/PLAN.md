@@ -209,16 +209,37 @@
       demonstrável, decisões, trade-offs e próximos passos; roteiro de demo de 5
       minutos.
 
-## Fase 5 — Experiência de Produto: planejada ⏸️ (aguardando aprovação)
+## Fase 5 — Experiência de Produto: concluída ✅
 
-> 🛑 **Fase parada por decisão do responsável.** Nenhuma task está `[-]` de
-> propósito: a fase só começa quando o plano for aprovado. O catálogo completo
-> está no [`BACKLOG.md`](./BACKLOG.md) (§ Fase 5) e a visão macro no
+> Aprovada pelo responsável em 30/11/2026. O catálogo completo está no
+> [`BACKLOG.md`](./BACKLOG.md) (§ Fase 5) e a visão macro no
 > [`ROADMAP.md`](./ROADMAP.md) (§ 9).
 >
 > **Decisão de produto: sem keep-warm.** O despertar do Render free é tratado
 > como feature — o front avisa, estima pelo histórico, segue navegável e
-> reexecuta a fila. (O job `consigport-keepwarm` já foi removido.)
+> reexecuta a fila. (O job `consigport-keepwarm` foi removido.)
+
+### Estado das tasks
+
+- [x] **5.1** — keep-warm desligado (job e script removidos; doc atualizado)
+- [x] **5.2** — estado de despertar no shell (PR #87 mergeado; 258 testes)
+- [x] **5.3** — ETA aprendida + progresso (PR #87 mergeado; histórico em localStorage, clamp 15–90 s)
+- [x] **5.4** — casca navegável sem backend (PR #87 mergeado; casca < 1 s + ilha hidratante)
+- [x] **5.5** — fila de reexecução pós-wake (PR #87 mergeado; reexecuta UMA vez)
+- [x] **5.6** — i18n por namespace (PR #84 mergeado; 161 testes)
+- [x] **5.7/5.8** — design Stitch aprovado (7 telas; imagens em `docs/design/stitch/`)
+- [x] **5.9/5.10** — home + stepper (PR #93 mergeado; CTA único + stepper de 4 etapas)
+- [x] **5.11** — agenda (PR #92 mergeado; tabela do design aprovado)
+- [x] **5.12** — portabilidade (PR #89 mergeado; confirmação + recusas nomeadas)
+- [x] **5.13/5.14** — operações + auditoria (PR #88 mergeado; painel vivo + trilha legível)
+- [x] **5.15** — E2E completo (PR #86 mergeado; 60 testes × 3 projetos)
+- [x] **5.16** — staging sob demanda (PR #90 mergeado; ciclo up/down por comando)
+
+Todas as tasks `[x]`. Correção de campo incluída: PR #95 — o replay do opt-in
+replica o consentimento na Central de novo (a Central livre não é durável;
+sem isso a demo quebrava com 403 após cada cold start). O fechamento formal
+com tag e histórico está em
+[`history/phases/phase-5-finished.md`](./history/phases/phase-5-finished.md).
 
 ### Ondas de execução (git worktrees + subagentes)
 
