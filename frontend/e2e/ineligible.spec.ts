@@ -22,10 +22,12 @@ test.describe('A parcela não elegível', () => {
   test('recusa a operação quando a parcela não é elegível', async ({ page }) => {
     await authorize(page, HAPPY_BENEFICIARY, HAPPY_AGREEMENT)
 
-    // A selection the agenda never offered: the installment does not exist in
-    // the Central, which is what a closed installment looks like to the API.
+    // A selection the agenda half-knows: PAR-001 is offered, PAR-UNKNOWN does
+    // not exist in the Central — which is what a closed installment looks like
+    // to the API. The form renders (the selection is not entirely gone) and
+    // the refusal names the installment the contract refuses.
     await page.goto(
-      `/portabilidade?beneficiaryId=${HAPPY_BENEFICIARY}&agreementId=${HAPPY_AGREEMENT}&installments=${UNKNOWN_INSTALLMENT}`,
+      `/portabilidade?beneficiaryId=${HAPPY_BENEFICIARY}&agreementId=${HAPPY_AGREEMENT}&installments=PAR-001,${UNKNOWN_INSTALLMENT}`,
     )
 
     await page.getByLabel('Banco').fill('001')

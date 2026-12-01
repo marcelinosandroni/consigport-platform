@@ -2665,3 +2665,28 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    API) preservada no arquivo de teste unido com os novos casos.
 5. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 300 passed (43
    arquivos); build ok; `npm run test:e2e` 5 passed.
+
+## Sessão #72 — Portabilidade sem susto: confirma, nomeia a recusa, não perde o envio (task 5.12)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/057-portabilidade`
+- **PR:** #89 para `main`
+- **Objetivo:** o envio que o leitor entende — não duplica, não se perde e
+  diz o motivo de cada recusa.
+
+### Atividades Realizadas:
+1. **Resumo antes do envio:** a página lê a agenda no servidor e mostra as
+   parcelas escolhidas (chips + valores exatos + total); seleção que a agenda
+   não reconhece tem estado próprio.
+2. **Confirmação:** cartão de revisão, frase única de idempotência
+   ("reenviar não duplica"), 409 abre a operação existente, 422 aponta o
+   campo (a parcela recusada vem marcada "não elegível"), 503 oferece retry
+   e conversa com o despertar.
+3. **Fila:** o aviso da fila (`wake.*`) fala antes da resposta da tentativa —
+   a cópia da fila foi unificada no namespace `wake` na mesa de integração
+   (uma história, uma voz).
+4. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 314 passed (45
+   arquivos); build ok; `npm run test:e2e` 5 passed (a falha de 2 specs em
+   stack compartilhada foi reproduzida no commit base — ambiental, não do
+   código).
