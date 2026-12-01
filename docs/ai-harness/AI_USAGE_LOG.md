@@ -2737,3 +2737,19 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 3. **TDD:** teste invertido (`doesNotTalk...` → `talksToTheCentralAgain...`)
    falhou com `expected: 2`, a correção deixou-o verde; suíte completa do
    backend + mock: `BUILD SUCCESS`.
+
+## Sessão #75 — Fechamento formal da Fase 5
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `docs/phase-5-finished`
+- **Objetivo:** marcar as tasks, escrever o histórico da fase e deixar a
+  promoção para o `release-please`.
+
+### Atividades Realizadas:
+1. **PLAN.md:** Fase 5 marcada `concluída ✅`; todas as tasks 5.1–5.16 `[x]`
+   com o PR de cada uma.
+2. **Histórico:** `SDD/specs/history/phases/phase-5-finished.md` — entregas,
+   tasks, métricas de encerramento e as 5 decisões que a fase consolida.
+3. **Tag:** a promoção `v1.1.0` fica com o `release-please` (PR de release
+   já aberto), como nas fases anteriores.
