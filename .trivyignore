@@ -2,7 +2,7 @@
 #
 # The nightly image scan (01/12/2026) found 13 vulnerabilities in the app.jar.
 # Eleven are closed by the version overrides of the root pom (Tomcat 10.1.62,
-# Jackson 2.22.4). The two below are different in kind: the fix only exists in
+# Jackson 2.23.0). The two below are different in kind: the fix only exists in
 # Spring Framework 7, which rides on Spring Boot 4 — a MAJOR migration, not a
 # version bump. Until that migration lands (BACKLOG, phase 5 follow-up), they
 # are named here.

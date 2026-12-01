@@ -116,6 +116,28 @@
         <type>pom</type>
         <scope>import</scope>
       </dependency>
+
+      <!-- Jackson — overrides the Spring Boot 3.5.16 BOM. Nightly Trivy
+           scan (01/12/2026) found CVEs on jackson 2.21.4; 2.23.x ships the
+           fixes (CVE-2026-89407 HIGH etc.). The explicit dependencyManagement
+           entry wins over the imported BOM. Annotations latest 2.x is 2.23,
+           core/databind ship 2.23.0 — same release family, mutually
+           compatible. -->
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-annotations</artifactId>
+        <version>2.23</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-core</artifactId>
+        <version>2.23.0</version>
+      </dependency>
+      <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>2.23.0</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 
