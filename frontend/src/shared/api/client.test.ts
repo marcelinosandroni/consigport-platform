@@ -42,6 +42,30 @@ describe('readApi', () => {
     })
   })
 
+  it('is silence when the platform itself answers 502/503 — the boot page', async () => {
+    // The Render router answers its own HTML page while the service boots: a
+    // body that is not the contract is not an answer, so the reader keeps
+    // asking (the cold start measured in production took 118 seconds).
+    const outcome = await readApi(async () => ({
+      error: '<html><body>service is starting</body></html>',
+      response: new Response(null, { status: 502 }),
+    }))
+
+    expect(outcome).toEqual({ kind: 'silence' })
+  })
+
+  it('names the failure when the 503 IS the contract — the Central asleep', async () => {
+    const outcome = await readApi(async () => ({
+      error: { code: 'CENTRAL_UNAVAILABLE', message: 'A Central está indisponível.' },
+      response: new Response(null, { status: 503 }),
+    }))
+
+    expect(outcome.kind).toBe('failure')
+    if (outcome.kind === 'failure') {
+      expect(outcome.failure.code).toBe('CENTRAL_UNAVAILABLE')
+    }
+  })
+
   it('is silence when the request throws — a timeout or a refused connection', async () => {
     const outcome = await readApi(async () => {
       throw new TypeError('fetch failed')

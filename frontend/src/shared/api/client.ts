@@ -1,6 +1,6 @@
 import createClient, { type Client } from 'openapi-fetch'
 
-import { ApiError, parseApiError } from './errors.ts'
+import { ApiError, isApiErrorPayload, parseApiError } from './errors.ts'
 import type { paths } from './schema.ts'
 import { DEFAULT_LOCALE, type SupportedLocale } from '../i18n/locales.ts'
 
@@ -108,9 +108,20 @@ export const readApi = async <T>(
 ): Promise<ApiReadOutcome<T>> => {
   try {
     const { data, error, response } = await request(AbortSignal.timeout(timeoutMs))
-    return data !== undefined
-      ? { kind: 'data', data, status: response?.status ?? 200 }
-      : { kind: 'failure', failure: parseApiError(error) }
+    if (data !== undefined) {
+      return { kind: 'data', data, status: response?.status ?? 200 }
+    }
+
+    // The platform answers for the service that has not come up yet — the
+    // boot page of the Render router carries no contract payload. That is not
+    // a failure to name: the screen keeps asking until the real answer
+    // arrives (the cold start of production took 118 seconds).
+    const status = response?.status ?? 0
+    if (!isApiErrorPayload(error) && (status === 502 || status === 503 || status === 504)) {
+      return { kind: 'silence' }
+    }
+
+    return { kind: 'failure', failure: parseApiError(error) }
   } catch {
     // A timeout and a refused connection land here: the service is not
     // answering, and the screen keeps its shape while it wakes up.

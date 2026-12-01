@@ -2807,3 +2807,27 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 6. **Pendência de higiene:** a senha do banco de staging foi impressa uma vez
    no log do terminal ao reescrever o arquivo de credenciais — o projeto
    Supabase deve ser destruído no fim da homologação (o `down` já não o faz).
+
+## Sessão #78 — A página de boot da plataforma é silêncio, não falha (achar em produção)
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `fix/wake-platform-boot-silence`
+- **Objetivo:** o erro que o responsável viu ao cadastrar BEN-001/AGR-001
+  durante a janela de cold start.
+
+### Atividades Realizadas:
+1. **Diagnóstico:** a API de produção levou 118 s para bootar (cold start do
+   free); nessa janela o roteador do Render responde o **502 HTML** da página
+   de "serviço subindo". O `parseApiError` sem payload do contrato
+   devolvia `INTERNAL_ERROR` — a tela nomeava "Algo quebrou do nosso lado" e
+   PARAVA de perguntar, em vez de esperar o despertar.
+2. **Correção (doutrina do despertar completada):** em `readApi`, uma resposta
+   **sem payload do contrato** em status de plataforma (502/503/504) é
+   **silêncio** — casca, aviso, ETA e a ilha continua perguntando a cada 2 s.
+   Só um erro JSON com código do catálogo nomeia falha (o 503
+   `CENTRAL_UNAVAILABLE` continua nomeado, com retry).
+3. **TDD:** RED (502 HTML → silêncio; 503 `CENTRAL_UNAVAILABLE` → falha
+   nomeada) → GREEN; suíte: 316 passed (45 arquivos).
+4. **Evidência de campo:** produção acordada (mock 63 s, api 118 s de boot) —
+   `POST /authorizations` → 200 e `GET /agenda` → 200 com as 3 parcelas.

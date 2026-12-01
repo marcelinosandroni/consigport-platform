@@ -90,6 +90,27 @@ const readDetails = (value: unknown): readonly ApiErrorDetail[] => {
  * otherwise: a malformed body degrades to `INTERNAL_ERROR` instead of
  * throwing inside the UI.
  */
+/**
+ * Whether the value is the error payload of the contract.
+ *
+ * The public API always answers an error as a JSON record with a `code` from
+ * the catalog. Anything else — the HTML page of a platform that is still
+ * booting, an empty body — is not an answer and must not be named as a
+ * failure: it is the service that has not come up yet.
+ */
+export const isApiErrorPayload = (value: unknown): value is ApiErrorPayload =>
+  isRecord(value) && isApiErrorCode((value as { code?: unknown }).code)
+
+/** The payload shape of a public API error, before the parse. */
+export interface ApiErrorPayload {
+  readonly code: ApiErrorCode
+  readonly message?: string
+  readonly locale?: string
+  readonly timestamp?: string
+  readonly path?: string
+  readonly details?: unknown
+}
+
 export const parseApiError = (payload: unknown): ApiError => {
   if (!isRecord(payload)) {
     return new ApiError({
