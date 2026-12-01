@@ -14,6 +14,11 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export default defineConfig({
   testDir: './e2e',
+  // production.spec.ts drives the PUBLIC stack (Vercel + Render URLs) and is
+  // executed by the CD post-deploy smoke and the nightly production-watch
+  // jobs, which use playwright.production.config.ts. It must NOT run here
+  // against the local compose stack — those URLs are not localhost.
+  testIgnore: ['**/production.spec.ts'],
   // The mock of the Central keeps the state of the operations in memory: two
   // flows at the same time would compete for the same beneficiary.
   fullyParallel: false,
