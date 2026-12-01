@@ -208,6 +208,36 @@ docker compose down -v     # derruba a stack e apaga o volume local
 | 3:45 | `/auditoria?operationId=…` | — | seis eventos, com a resposta da Central |
 | 4:30 | `/autorizacao` | `BEN-REJ` + `AGR-003` → `PAR-101` | “Rejeitada” + `MARGIN_INSUFFICIENT` |
 
+## Homologação no staging (o mesmo roteiro, na nuvem)
+
+> O staging é o roteiro acima rodando contra a stack de homologação na nuvem
+> (Render + preview da Vercel), criada e destruída por comando — ver
+> [`../process/DEPLOY.md`](../process/DEPLOY.md) § "Staging de homologação"
+> para subir (`scripts/render-staging-up.sh`) e derrubar
+> (`scripts/render-staging-down.sh`).
+
+### Ordem da validação
+
+| # | O que testar | Onde | O que constitui aprovação |
+|---|---|---|---|
+| 1 | Os três recursos existindo | saída do `up` + `render services -o json` | `api-stg`, `mock-stg` e `db-stg` criados, banco `available` |
+| 2 | Saúde dos serviços | `curl <api-stg>/actuator/health` e o mesmo no mock | `{"status":"UP"}` nos dois |
+| 3 | O preview abre | `https://consigport-git-staging-marcelinosandronis-projects.vercel.app` (SSO: entra com a conta do responsável) | a home carrega em pt-BR |
+| 4 | O front fala com o api-stg | a home mostra os dados do backend (não o estado "sem backend") | `VITE_API_BASE_URL` do Preview aponta para o api-stg do ciclo |
+| 5 | O caminho feliz | seções 1–5 acima, no preview | `PRT-…` criado, `Concluída`, trilha completa — a Central mock respondeu pela URL pública (o HMAC fez o acordo) |
+| 6 | O caminho da rejeição | seção 6 (`BEN-REJ` + `AGR-003`) | `Rejeitada` + `MARGIN_INSUFFICIENT` |
+| 7 | Os três idiomas | seletor de idioma | as telas trocam sem recarregar |
+| 8 | Destruição | `scripts/render-staging-down.sh` | o workspace volta a ter só os 3 recursos de produção |
+
+### O que constitui a aprovação da homologação
+
+- Itens 1–8 verdes, com o **print do preview** no item 5 (protocolo + trilha)
+  e a saída do `down` no item 8.
+- Qualquer divergência abre evidência antes de virar tarefa: URL, protocolo e
+  o corpo da resposta da Central (a trilha guarda o payload bruto).
+- Aprovado: `scripts/render-staging-down.sh` **imediatamente** — o staging
+  divide a cota free de 750 h/mês com a produção.
+
 ## O que a demo prova
 
 - **O consentimento vem primeiro.** A agenda de um beneficiário sem opt-in é
