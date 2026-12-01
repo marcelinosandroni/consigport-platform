@@ -2774,3 +2774,36 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    regrava `CENTRAL_BASE_URL`; `down.sh` documentado (não apaga o Supabase).
 4. **Docs:** `docs/process/DEPLOY.md` § Staging reescrito com a rota, o formato
    do arquivo de credenciais e o destino do banco externo no fim do ciclo.
+
+## Sessão #77 — Staging de pé: ciclo real contra o Supabase (task 5.16, execução)
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `chore/staging-cycle-fixes` (ciclo rodado em `staging`, worktree
+  `staging-live`)
+- **Objetivo:** provar o ciclo up/down da homologação com o banco externo.
+
+### Atividades Realizadas:
+1. **Projeto Supabase criado** (`consigport-stg`, sa-east-1, free) via API de
+   gestão; credenciais em `~/.consigport-staging-supabase.env` (600).
+2. **Blueprint e script ajustados:** seção `databases:` fora; envs injetadas por
+   `PUT /services/<id>/env-vars` com merge do conjunto atual.
+3. **Paredes encontradas e vencidas no ciclo real:**
+   - a env-vars do Render vem embrulhada em `envVar` (merge plano apagaria as
+     outras vars);
+   - a chave OAuth do CLI expira no meio do script (401 → refresh + retry);
+   - o PUT de env NEM SEMPRE inicia o deploy — o serviço ficou morto até um
+     `POST /deploys` explícito;
+   - **a conexão direta do Supabase é IPv6-only e o Render não tem egresso
+     IPv6** (`Connection refused` no boot, confirmado por `getaddrinfo`) — a
+     rota virou o pooler IPv4 (`aws-0-sa-east-1.pooler.supabase.com`, usuário
+     `postgres.<ref>`).
+4. **Stagem NO AR e provado:** api-stg `UP` (0.3 s), mock-stg `UP` (0.05 s);
+   `POST /authorizations` → **201**; `GET /agenda` → **200** com as 3 parcelas
+   reais (cadeia api → mock por HMAC + banco Supabase por pooler).
+5. **Pré-visualiza:** o preview do branch `staging` fica atrás do SSO da
+   Vercel (só a conta do responsável) — a homologação no navegador é do dono,
+   por design.
+6. **Pendência de higiene:** a senha do banco de staging foi impressa uma vez
+   no log do terminal ao reescrever o arquivo de credenciais — o projeto
+   Supabase deve ser destruído no fim da homologação (o `down` já não o faz).
