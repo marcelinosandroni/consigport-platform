@@ -257,6 +257,13 @@ else
     | python3 "$PYLIB" merge-envs "$ENV_FILE" > "$STATE_DIR/env-vars.json"
   render_api PUT "/services/$API_ID/env-vars" \
     "$(cat "$STATE_DIR/env-vars.json")" >/dev/null
+  # An env-var PUT does not always start a deploy on its own (verified
+  # 01/12/2026: the service sat dead with the new envs and no new deploy in
+  # the list). Make sure one is running: the API answers 409 when a deploy is
+  # already in flight, which means the redeploy did start.
+  if ! render_api POST "/services/$API_ID/deploys" '{}' >/dev/null 2>&1; then
+    echo "  … a deploy is already in flight (or was just started by the PUT)"
+  fi
   echo "==> api-stg is redeploying with the database envs (Flyway creates the schema on boot)"
 
   # The mock's real URL: the Render suffix is random, so the placeholder in the
