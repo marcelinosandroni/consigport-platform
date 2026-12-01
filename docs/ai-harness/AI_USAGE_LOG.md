@@ -2690,3 +2690,29 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    arquivos); build ok; `npm run test:e2e` 5 passed (a falha de 2 specs em
    stack compartilhada foi reproduzida no commit base — ambiental, não do
    código).
+
+## Sessão #73 — Staging sob demanda para homologação (task 5.16)
+
+- **Data:** 2026-11-30
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `feat/053-staging` (empurrada também em `staging`)
+- **PR:** #90 para `main`
+- **Objetivo:** o ambiente de homologação nasce e morre por comando, dentro da
+  cota free do Render.
+
+### Atividades Realizadas:
+1. **Blueprint próprio:** `render.staging.yaml` — mesma forma do `render.yaml`
+   de produção, recursos com sufixo `-stg`, branch `staging`, plano free.
+2. **Ciclo de vida:** `scripts/render-staging-up.sh` (valida, cria/reaplica o
+   Blueprint, aprova a sync em 2 passadas para injetar o host interno do banco
+   e a URL real do mock, espera os dois `/actuator/health`) e
+   `scripts/render-staging-down.sh` (destrói — a cota free só fecha porque o
+   staging morre depois de homologar). Idempotente: rodar 2× não cria 2 bancos.
+3. **Runbook do dono:** `docs/process/DEPLOY.md` + `docs/demo/ROTEIRO.md` —
+  como subir, validar como dono da empresa e derrubar.
+4. **Correções de campo:** CORS apontando para o alias real do preview da
+  Vercel; falha rápida em erro de sync do Blueprint em vez de esperar um banco
+  que nunca foi criado; a parede do Postgres gratuito (expiração) anotada.
+5. **Evidência:** CI da main após o merge (o job de Stack Smoke falhou por
+  flake de rede do runner — 618 do GitHub — e passou na reexecução); diff
+  revisado: 5 arquivos, 650 inserções, nada de código de aplicação.
