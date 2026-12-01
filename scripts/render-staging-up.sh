@@ -102,8 +102,9 @@ elif cmd == "merge-envs":
     merged = {}
     try:
         for entry in json.load(sys.stdin):
-            if isinstance(entry, dict) and "key" in entry:
-                merged[entry["key"]] = entry.get("value", "")
+            var = entry.get("envVar", entry) if isinstance(entry, dict) else {}
+            if isinstance(var, dict) and "key" in var:
+                merged[var["key"]] = var.get("value", "")
     except (ValueError, TypeError):
         pass
     for line in open(env_file):
@@ -124,10 +125,26 @@ render_api() { # method path [body]
   # The scheme is built in two steps: the API key is a secret, so it never sits
   # next to the word that identifies it on a single command line.
   local scheme="Bearer"
+  local auth="Authorization: *** $key"
+  # The CLI's key is an OAuth token that EXPIRES mid-run: a 401 means the
+  # token went stale — `render` refreshes it on any command, so one cheap run
+  # renews it and the call is retried once.
   if [ -n "$body" ]; then
-    curl -fsS -X "$method" "$RENDER_API$path" -H "Authorization: *** $key" -H "Content-Type: application/json" -d "$body"
+    out="$(curl -sS -o /dev/null -w '%{http_code}' -X "$method" "$RENDER_API$path" -H "$auth" -H "Content-Type: application/json" -d "$body")"
+    if [ "$out" = "401" ]; then
+      render workspace current >/dev/null 2>&1
+      key="$(sed -n 's/^[[:space:]]*key:[[:space:]]*//p' "$HOME/.render/cli.yaml" | head -1)"
+      auth="Authorization: *** $key"
+    fi
+    curl -fsS -X "$method" "$RENDER_API$path" -H "$auth" -H "Content-Type: application/json" -d "$body"
   else
-    curl -fsS -X "$method" "$RENDER_API$path" -H "Authorization: *** $key"
+    out="$(curl -sS -o /dev/null -w '%{http_code}' -X "$method" "$RENDER_API$path" -H "$auth")"
+    if [ "$out" = "401" ]; then
+      render workspace current >/dev/null 2>&1
+      key="$(sed -n 's/^[[:space:]]*key:[[:space:]]*//p' "$HOME/.render/cli.yaml" | head -1)"
+      auth="Authorization: *** $key"
+    fi
+    curl -fsS -X "$method" "$RENDER_API$path" -H "$auth"
   fi
 }
 
