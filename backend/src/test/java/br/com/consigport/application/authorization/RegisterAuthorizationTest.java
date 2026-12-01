@@ -70,11 +70,17 @@ class RegisterAuthorizationTest {
   }
 
   @Test
-  void doesNotTalkToTheCentralAgainWhenTheOptInIsRepeated() {
+  void talksToTheCentralAgainWhenTheOptInIsRepeated() {
+    // The Central is not durable: the free plan spins the services down and
+    // the consent it held is gone when they come back. The repeat of the
+    // opt-in is the moment the consent is replicated again, so the agenda
+    // the Central answers stays reachable — the replication is idempotent on
+    // its side, which is what makes saying it again safe.
     useCase.execute(BENEFICIARY, AGREEMENT);
     useCase.execute(BENEFICIARY, AGREEMENT);
 
-    assertThat(central.replicationCount()).isEqualTo(1);
+    assertThat(central.replicationCount()).isEqualTo(2);
+    assertThat(central.replications()).containsExactly("BEN-001:AGR-001", "BEN-001:AGR-001");
   }
 
   @Test
