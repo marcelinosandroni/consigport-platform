@@ -32,7 +32,12 @@ services:
       # nunca no chat nem no repo) e o `render-staging-up.sh` as injeta via API
       # depois que o serviço existe — uma env-var nova redeploya o serviço
       # sozinha. O Flyway cria o schema no primeiro boot.
-      #   DATABASE_URL=jdbc:postgresql://<host-do-supabase>:5432/postgres
+      #   DATABASE_URL=jdbc:postgresql://<POOLER-do-supabase>:5432/postgres
+      # O host do arquivo é o POOLER (`aws-0-<regiao>.pooler.supabase.com`), não
+      # o direto (`db.<ref>.supabase.co`): a conexão direta do Supabase é
+      # IPv6-only (verificado 01/12/2026 por getaddrinfo) e o Render não tem
+      # egresso IPv6 — o boot morria com Connection refused. O usuário do
+      # pooler é `postgres.<ref>` (não apenas `postgres`).
       #   POSTGRES_USER=postgres.<ref>
       #   POSTGRES_PASSWORD=<senha-do-projeto>
       # Segredo aleatório de 256 bits; o mock de staging herda o mesmo.
@@ -44,7 +49,7 @@ services:
       # nome do mock (`consigport-central-mock-stg-xxxxx`), o `up` reescreve
       # este valor com a URL real antes da segunda passada.
       - key: CENTRAL_BASE_URL
-        value: https://consigport-central-mock-stg.onrender.com
+        value: https://consigport-central-mock-stg-ilad.onrender.com
       # Origens permitidas no CORS. Lista EXATA (CorsConfig usa
       # `allowedOrigins`, sem padrões): o preview da Vercel do branch `staging`
       # (o alias estável por branch é `<projeto>-git-<branch>-<slug-do-time>.vercel.app`) e a origem local. Se o preview mudar de endereço,
