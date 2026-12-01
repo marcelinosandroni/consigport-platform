@@ -22,23 +22,19 @@ services:
       # valor, então o port scanner e a aplicação concordam.
       - key: SERVER_PORT
         value: "10000"
-      # URL JDBC. O host só existe DEPOIS que o banco de staging é criado:
-      # `render-staging-up.sh` sincroniza em 2 passadas — aprova a primeira sync
-      # (cria os três recursos), descobre o host interno do banco, regrava esta
-      # linha, comita em staging e aprova a segunda sync. O valor placeholder
-      # abaixo nunca sobrevive a um ciclo completo. Credenciais NÃO entram na
-      # URL (o driver trata user:senha como host): vão em POSTGRES_USER e
-      # POSTGRES_PASSWORD via fromDatabase.
-      - key: DATABASE_URL
-        value: jdbc:postgresql://pending-staging-database:5432/consigport
-      - key: POSTGRES_USER
-        fromDatabase:
-          name: consigport-db-stg
-          property: user
-      - key: POSTGRES_PASSWORD
-        fromDatabase:
-          name: consigport-db-stg
-          property: password
+      # BANCO DE STAGING: Postgres externo (rota Supabase, escolhida em
+      # 01/12/2026). O Render free permite APENAS UM Postgres ativo por
+      # workspace e a produção ocupa a vaga — um `databases:` aqui faria o sync
+      # falhar (ver docs/process/DEPLOY.md, "Staging de homologação").
+      #
+      # As três envs abaixo NÃO entram no blueprint: o host o responsável
+      # escreve em um arquivo na máquina (~/.consigport-staging-supabase.env,
+      # nunca no chat nem no repo) e o `render-staging-up.sh` as injeta via API
+      # depois que o serviço existe — uma env-var nova redeploya o serviço
+      # sozinha. O Flyway cria o schema no primeiro boot.
+      #   DATABASE_URL=jdbc:postgresql://<host-do-supabase>:5432/postgres
+      #   POSTGRES_USER=postgres.<ref>
+      #   POSTGRES_PASSWORD=<senha-do-projeto>
       # Segredo aleatório de 256 bits; o mock de staging herda o mesmo.
       - key: HMAC_SECRET
         generateValue: true
@@ -88,25 +84,3 @@ services:
       - key: MOCK_TIMEOUT_DELAY_MS
         value: "6000"
 
-databases:
-  # Render Postgres (PG 18): o Flyway cria o schema no primeiro boot do api-stg.
-  # O host interno é o PRÓPRIO id (`dpg-<...>-a`) — o `up` o lê de
-  # `render services` e o escreve em DATABASE_URL na segunda passada.
-  #
-  # ⚠ LIMITAÇÃO VERIFICADA DO PLANO FREE (30/11/2026): o Render permite APENAS
-  # UM Postgres free ATIVO por workspace, e a produção já ocupa essa vaga
-  # (consigport-db-2mdv). Com a produção no ar, este banco NÃO é criado — o
-  # sync do blueprint falha e fica pausado (ver docs/process/DEPLOY.md,
-  # "Staging de homologação"). Para o staging subir é preciso uma destas:
-  #   1. subir o banco de produção para um plano pago (libera a vaga free); ou
-  #   2. apontar DATABASE_URL para um Postgres externo free (Neon, Supabase…)
-  #      e REMOVER esta seção `databases`; ou
-  #   3. (excepcional) criar um database `consigport_stg` dentro do Postgres de
-  #      produção — mexe em recurso de produção, só com aprovação explícita.
-  - name: consigport-db-stg
-    databaseName: consigport
-    region: ohio
-    # Plano novo do Postgres: o free expira em 30 dias, mas o ciclo de staging
-    # é horas — e o `down` apaga o banco no fim da homologação.
-    plan: free
-    ipAllowList: [] # sem entradas = somente conexões pela rede privada
