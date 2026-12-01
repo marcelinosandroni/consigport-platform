@@ -1040,6 +1040,15 @@
 
 ---
 
+## Follow-up da Fase 5 (pós-fechamento)
+
+- [ ] **Migrar o backend para o Spring Boot 4.x** (o 4.2.0 é estável): fecha as
+  duas vulnerabilidades CRITICAL/HIGH do `spring-webmvc` (CVE-2026-47884,
+  CVE-2026-47890) que só têm cura no Spring Framework 7 — hoje nomeadas em
+  `.trivyignore` com data de reavaliação (15/12/2026). A migração é maior:
+  Boot 4 muda empacotamento e autocongiração; exige plano próprio (spec +
+  tasks), não um bump de versão.
+
 ## Fase 5 — Experiência de Produto (planejada, aguardando aprovação do responsável)
 
 > Nenhuma task entra no `PLAN.md` enquanto a fase não for aprovada. Tasks com
