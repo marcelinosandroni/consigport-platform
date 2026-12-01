@@ -51,7 +51,7 @@ test.describe('Os idiomas da interface', () => {
     // the stable code, and the message of the server — the one the API wrote
     // after reading the `Accept-Language` — comes as the detail.
     await page.goto(
-      `/portabilidade?beneficiaryId=${HAPPY_BENEFICIARY}&agreementId=${HAPPY_AGREEMENT}&installments=PAR-UNKNOWN`,
+      `/portabilidade?beneficiaryId=${HAPPY_BENEFICIARY}&agreementId=${HAPPY_AGREEMENT}&installments=PAR-001,PAR-UNKNOWN`,
     )
     await page.locator('#bank').fill('001')
     await page.locator('#branch').fill('1234')
