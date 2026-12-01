@@ -1,12 +1,16 @@
 'use client'
 
-import { useActionState, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { submitPortabilityOperation, type PortabilityState } from '../actions.ts'
 import { createIdempotencyKey } from '../idempotency.ts'
 import { useLocale } from '../../../shared/i18n/provider.tsx'
+import { queueSubmission, unqueueSubmission, useQueue } from '../../../shared/api/queue-store.ts'
+import type { QueuedSubmission } from '../../../shared/api/queue.ts'
+import { useWakeProbe } from '../../../shared/api/use-wake-probe.ts'
 import { Button } from '../../../shared/ui/button.tsx'
+import { Card } from '../../../shared/ui/card.tsx'
 import { TextField } from '../../../shared/ui/field.tsx'
 import { SubmitOperation } from './submit-operation.tsx'
 
@@ -17,6 +21,12 @@ import { SubmitOperation } from './submit-operation.tsx'
  * the attempt. The mutation belongs to the server action — the browser never
  * speaks to the API — and the form works without JavaScript, because the action
  * is the `action` of the form.
+ *
+ * When the API is asleep the submission is not lost (task 5.5): the attempt
+ * joins a persisted queue and the very form is resubmitted once per wake,
+ * carrying the same idempotency key — so the backend sees a retry of the same
+ * attempt, never a duplicate. A definitive refusal comes back to the form with
+ * the message the server gave.
  */
 
 export type ReceivingAccountFormProps = {
@@ -41,6 +51,20 @@ const EMPTY_ACCOUNT: Account = {
   assigneeCreditor: 'ConsigPort',
 }
 
+/** The attempt: the fingerprint of the payload and the key that names it. */
+type Attempt = {
+  readonly fingerprint: string
+  readonly key: string
+}
+
+/** The account a queued submission carries back to the form. */
+const accountOf = (submission: QueuedSubmission): Account => ({
+  bank: submission.receivingAccount.bank,
+  branch: submission.receivingAccount.branch,
+  account: submission.receivingAccount.account,
+  assigneeCreditor: submission.assigneeCreditor,
+})
+
 export function ReceivingAccountForm({
   beneficiaryId,
   agreementId,
@@ -48,12 +72,21 @@ export function ReceivingAccountForm({
 }: ReceivingAccountFormProps) {
   const { t } = useTranslation()
   const { locale } = useLocale()
-  const [state, formAction, pending] = useActionState(submitPortabilityOperation, INITIAL_STATE)
-  const [account, setAccount] = useState<Account>(EMPTY_ACCOUNT)
+
+  // A submission from an earlier visit comes back to the form, so the wake
+  // can replay the very attempt the reader made.
+  const queue = useQueue()
+  const [account, setAccount] = useState<Account>(
+    queue.length === 0 ? EMPTY_ACCOUNT : accountOf(queue[0] as QueuedSubmission),
+  )
+  const [attempt, setAttempt] = useState<Attempt | null>(null)
 
   // The attempt: the fingerprint of the payload and the key that names it.
-  const attempt = useRef<{ fingerprint: string; key: string } | null>(null)
   const keyInput = useRef<HTMLInputElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+
+  const wake = useWakeProbe()
+  const [state, formAction, pending] = useActionState(submitPortabilityOperation, INITIAL_STATE)
 
   const fingerprint = JSON.stringify({
     beneficiaryId,
@@ -70,11 +103,10 @@ export function ReceivingAccountForm({
    * the API refuses a key that arrives with another content.
    */
   const onSubmit = () => {
-    const current = attempt.current
     const key =
-      current !== null && current.fingerprint === fingerprint ? current.key : createIdempotencyKey()
+      attempt !== null && attempt.fingerprint === fingerprint ? attempt.key : createIdempotencyKey()
 
-    attempt.current = { fingerprint, key }
+    setAttempt({ fingerprint, key })
 
     if (keyInput.current !== null) {
       keyInput.current.value = key
@@ -87,8 +119,73 @@ export function ReceivingAccountForm({
   const update = (field: keyof Account, value: string) =>
     setAccount((current) => ({ ...current, [field]: value }))
 
+  // A submission the API could not answer joins the queue, once per attempt.
+  //
+  // Two silences say the same thing: the action could not reach the API at
+  // all, or the services are not answering the browser either. A refusal
+  // that arrives while the services are up is the truth about the operation
+  // and is shown at once — only a failure of the wake is queued.
+  const servicesAsleep = state.unreachable === true || wake.state === 'waking' || wake.state === 'down'
+  const inQueue = attempt !== null && queue.some((entry) => entry.key === attempt.key)
+
+  useEffect(() => {
+    if (state.status !== 'error' || state.code === 'VALIDATION_ERROR' || attempt === null) {
+      return
+    }
+    if (!servicesAsleep || inQueue) {
+      return
+    }
+
+    queueSubmission({
+      key: attempt.key,
+      queuedAt: new Date().toISOString(),
+      beneficiaryId,
+      agreementId,
+      installmentIds,
+      assigneeCreditor: account.assigneeCreditor,
+      receivingAccount: {
+        bank: account.bank,
+        branch: account.branch,
+        account: account.account,
+      },
+      locale,
+    })
+  }, [
+    account,
+    agreementId,
+    attempt,
+    beneficiaryId,
+    inQueue,
+    installmentIds,
+    locale,
+    queue,
+    servicesAsleep,
+    state,
+  ])
+
+  // The answer is definitive: the queue retires the entry and the screen shows
+  // what the API said — the protocol, or the refusal with its message.
+  useEffect(() => {
+    if (attempt === null || state.status === 'idle' || servicesAsleep || !inQueue) {
+      return
+    }
+
+    unqueueSubmission(attempt.key)
+  }, [attempt, inQueue, servicesAsleep, state.status])
+
+  // The retry belongs to the wake: the very form is resubmitted once when the
+  // services answer, carrying the same idempotency key. A wake that goes
+  // silent again reopens the retry; a definitive answer ends it.
+  useEffect(() => {
+    if (wake.state !== 'awake' || !inQueue) {
+      return
+    }
+
+    form.current?.requestSubmit()
+  }, [inQueue, wake.state])
+
   return (
-    <form action={formAction} onSubmit={onSubmit} className='flex flex-col gap-space-md'>
+    <form ref={form} action={formAction} onSubmit={onSubmit} className='flex flex-col gap-space-md'>
       <input type='hidden' name='beneficiaryId' value={beneficiaryId} />
       <input type='hidden' name='agreementId' value={agreementId} />
       <input type='hidden' name='installmentIds' value={installmentIds.join(',')} />
@@ -139,13 +236,36 @@ export function ReceivingAccountForm({
         required
       />
 
+      {/*
+        The confirmation before the submission: the summary of the selection
+        lives above (the page reads the agenda and shows the chips and the
+        total), and here the reader hears the three sentences that make the
+        submission safe — what the Central does after it, why resending does
+        not duplicate, and what is written to the payroll sheet.
+      */}
+      <Card className='flex flex-col gap-space-xs p-space-md'>
+        <h2 className='font-mono text-label-mono uppercase tracking-[0.06em] text-text-secondary'>
+          {t('portability.review')}
+        </h2>
+        <p className='text-body-md text-text-secondary'>{t('portability.reviewCheck')}</p>
+        <p className='text-body-md text-text-secondary'>{t('portability.idempotencyNote')}</p>
+      </Card>
+
       <div className='flex flex-wrap items-center gap-space-md'>
         <Button type='submit' loading={pending}>
           {pending ? t('portability.submitting') : t('portability.submit')}
         </Button>
       </div>
 
-      <SubmitOperation state={state} />
+      <p className='text-body-sm text-text-secondary'>{t('portability.reviewSafe')}</p>
+
+      <SubmitOperation
+        state={state}
+        installmentIds={installmentIds}
+        agendaHref={`/agenda?beneficiaryId=${encodeURIComponent(beneficiaryId)}`}
+        pending={pending}
+        queue={inQueue && servicesAsleep ? (pending ? 'replaying' : 'queued') : null}
+      />
     </form>
   )
 }

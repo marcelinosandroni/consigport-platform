@@ -8,6 +8,7 @@
 import { common } from './common.ts'
 import { nav } from './nav.ts'
 import { home } from './home.ts'
+import { guidedFlow } from './guidedFlow.ts'
 import { language } from './language.ts'
 import { notFound } from './notFound.ts'
 import { authorization } from './authorization.ts'
@@ -15,12 +16,14 @@ import { agenda } from './agenda.ts'
 import { portability } from './portability.ts'
 import { operations } from './operations.ts'
 import { audit } from './audit.ts'
+import { wake } from './wake.ts'
 import { errors } from './errors.ts'
 
 export const es = {
   common,
   nav,
   home,
+  guidedFlow,
   language,
   notFound,
   authorization,
@@ -29,4 +32,5 @@ export const es = {
   operations,
   audit,
   errors,
+  wake,
 } as const

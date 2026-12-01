@@ -24,5 +24,20 @@ export const audit = {
     "ACCOUNT_UPDATED": "Account updated",
     "OPERATION_COMPLETED": "Operation completed",
     "INTEGRATION_FAILED": "Integration failure"
-  }
+  },
+  "stageCreated": "Creation",
+  "stageSubmitted": "Submission",
+  "stageFollowUp": "Follow-up",
+  "stageConcluded": "Conclusion",
+  "stageFailed": "Failure",
+  "sequence": "Chronological sequence",
+  "eventCount_one": "{{count}} recorded event",
+  "eventCount_other": "{{count}} recorded events",
+  "duration": "duration of {{seconds}} s",
+  "attempt": "Attempt {{number}}",
+  "immutableNote": "The trail is immutable: no event can be edited or deleted. In strict conformity with the BACEN resolution.",
+  "export": "Export trail (JSON)",
+  "backHome": "Back to home",
+  "wakingTitle": "Service waking",
+  "waking": "The service is waking up; the event trail appears shortly."
 } as const
