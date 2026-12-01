@@ -126,24 +126,35 @@ banco — e **não criou o banco nem a api**. Ou seja: com a produção no ar, o
 `db-stg` free é recusado e a sync para com erro. `up` aborta em segundos depois
 dessa correção (antes esperava 10 minutos pelo banco que nunca viria).
 
-**Para o staging subir, uma destas três — decisão do responsável:**
+**Decisão do responsável (01/12/2026): rota 2 — Postgres externo no Supabase.**
+O projeto de staging (`consigport-stg`, região `sa-east-1`, plano free) foi
+criado e a seção `databases:` saiu do `render.staging.yaml`. O ciclo completo
+fica assim:
 
-1. **Subir o Postgres de produção para um plano pago** (`basic-256mb` ≈ US$ 7/mês,
-   preserva os dados e expiração): a vaga `free` fica livre para o `db-stg` e
-   nada mais muda no blueprint.
-2. **Apontar `DATABASE_URL` para um Postgres externo free** (Neon, Supabase…):
-   remover a seção `databases:` de `render.staging.yaml` e colar o host
-   externo em `DATABASE_URL` (o Render alcança a internet pública; o banco
-   externo aceita conexão por SSL).
-3. **(Excepcional, mexe em produção)** criar um database `consigport_stg`
-   dentro do Postgres de produção e apontar `DATABASE_URL` para ele — só com
-   aprovação explícita do responsável; isola por nome de database, mas divide
-   disco e instância com a produção.
+1. O responsável (ou o agente, com o token de gestão do Supabase CLI —
+   `~/.supabase/access-token`, nunca pelo chat) cria o projeto Supabase e
+   escreve três linhas em `~/.consigport-staging-supabase.env` (modo 600):
 
-Até uma dessas valer, o ciclo `up` cria `api-stg` + `mock-stg` e falha no
-`db-stg` — o `down` limpa o que ficou. O script, o blueprint, o preview da
-Vercel e o roteiro de validação ([`../demo/ROTEIRO.md`](../demo/ROTEIRO.md))
-estão prontos; o que falta é apenas a vaga do banco.
+   ```text
+   DATABASE_URL=jdbc:postgresql://db.<ref>.supabase.co:5432/postgres
+   POSTGRES_USER=postgres
+   POSTGRES_PASSWORD=<senha do projeto>
+   ```
+
+   Credenciais **nunca** no repo, no blueprint ou no chat — só nesse arquivo
+   da máquina.
+2. `scripts/render-staging-up.sh` cria `api-stg` + `mock-stg`, **injeta as três
+   envs via `PUT /services/<id>/env-vars` da API do Render** (lendo o arquivo;
+   uma env-var nova redeploya o serviço sozinho — o Flyway cria o schema no
+   primeiro boot), regrava `CENTRAL_BASE_URL` com a URL real do mock, aprova a
+   segunda sync e espera os dois `/actuator/health`.
+
+O banco externo **não é destruído pelo `down`** (o script apaga só os dois
+serviços Render): ao fim da homologação o responsável pausa o projeto Supabase
+— ou o deleta — para não acumular uso do plano free dele. O Render só alcança
+o Supabase pela internet pública: a conexão do Supabase exige SSL, que o driver
+JDBC já usa por padrão (`jdbc:postgresql://...` sem `?ssl=true` — o Supabase
+força SSL em todas as conexões).
 
 ### Preview da Vercel apontando para o api-stg
 

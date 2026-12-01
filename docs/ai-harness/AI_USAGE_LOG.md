@@ -2753,3 +2753,24 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    tasks, métricas de encerramento e as 5 decisões que a fase consolida.
 3. **Tag:** a promoção `v1.1.0` fica com o `release-please` (PR de release
    já aberto), como nas fases anteriores.
+
+## Sessão #76 — Staging com banco externo no Supabase (rota escolhida)
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `chore/staging-supabase` → `main`
+- **Objetivo:** fechar a parede do plano free do Render (1 Postgres free por
+  workspace, produção ocupa a vaga) com a rota que o responsável escolheu.
+
+### Atividades Realizadas:
+1. **Projeto Supabase criado** via API de gestão (token do CLI em
+   `~/.supabase/access-token`): `consigport-stg`, região `sa-east-1`, plano
+   free, `ACTIVE_HEALTHY`. Credenciais gravadas em
+   `~/.consigport-staging-supabase.env` (modo 600) — nunca no repo/chat.
+2. **Blueprint:** seção `databases:` removida; as três envs do banco documento-
+   das como injeção via API (`PUT /services/<id>/env-vars` com merge do conjunto
+   atual — sobrescrever arriscava apagar SERVER_PORT/HMAC/CORS).
+3. **Scripts:** `render-staging-up.sh` injeta as envs, redeploy automático,
+   regrava `CENTRAL_BASE_URL`; `down.sh` documentado (não apaga o Supabase).
+4. **Docs:** `docs/process/DEPLOY.md` § Staging reescrito com a rota, o formato
+   do arquivo de credenciais e o destino do banco externo no fim do ciclo.
