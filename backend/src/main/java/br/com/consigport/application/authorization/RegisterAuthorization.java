@@ -49,6 +49,12 @@ public final class RegisterAuthorization {
     Optional<Authorization> existing =
         repository.findByBeneficiaryAndAgreement(beneficiaryId, agreementId);
     if (existing.isPresent()) {
+      // The Central is not durable — the free plan spins the services down
+      // and the consent it held is gone when they come back. The repeat of
+      // the opt-in replicates the consent again so the agenda the Central
+      // answers stays reachable; the replication is idempotent on its side,
+      // which is what makes saying it again safe.
+      central.register(beneficiaryId, agreementId);
       return new AuthorizationResult(existing.get(), false);
     }
 

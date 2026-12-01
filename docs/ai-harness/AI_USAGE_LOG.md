@@ -2642,3 +2642,24 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 4. **Evidência:** typecheck 0; lint 0; `npm run test:unit` 273 passed (42
    arquivos); build ok; `npm run test:e2e` 5 passed; `check-theme-tokens`
    verde.
+
+## Sessão #74 — O consentimento sobrevive ao despertar da Central (correção de campo)
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `fix/authorization-replay-consent`
+- **Objetivo:** a demo não quebrar depois de cada cold start.
+
+### Atividades Realizadas:
+1. **Achado (em produção, durante a verificação da Fase 5):** a Central livre
+   não é durável — a cada spin-down o consentimento em memória é perdido, e o
+   replay idempotente da autorização não o re-registrava. Resultado: após
+   cada despertar, a agenda respondia 403 `AUTHORIZATION_REQUIRED` e o dono
+   via um erro no meio da homologação.
+2. **Correção:** o repeat do opt-in replica o consentimento na Central de
+   novo — a replicação é idempotente do outro lado (como a própria classe já
+   documentava), o que torna repetir seguro. O registro local continua único
+   (`created=false`).
+3. **TDD:** teste invertido (`doesNotTalk...` → `talksToTheCentralAgain...`)
+   falhou com `expected: 2`, a correção deixou-o verde; suíte completa do
+   backend + mock: `BUILD SUCCESS`.
