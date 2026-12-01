@@ -1,0 +1,16 @@
+# Trivy findings accepted WITH a reason and a review date — never silently.
+#
+# The nightly image scan (01/12/2026) found 13 vulnerabilities in the app.jar.
+# Eleven are closed by the version overrides of the root pom (Tomcat 10.1.62,
+# Jackson 2.22.4). The two below are different in kind: the fix only exists in
+# Spring Framework 7, which rides on Spring Boot 4 — a MAJOR migration, not a
+# version bump. Until that migration lands (BACKLOG, phase 5 follow-up), they
+# are named here.
+#
+# Review date: 2026-12-15 — if the Boot 4 migration has not landed by then,
+# this file must be re-evaluated, not renewed by inertia.
+#
+# CVE-2026-47884  spring-webmvc  CRITICAL  fixed only in Spring 7 (Boot 4.x)
+# CVE-2026-47890  spring-webmvc  HIGH      fixed only in Spring 7 (Boot 4.x)
+CVE-2026-47884
+CVE-2026-47890

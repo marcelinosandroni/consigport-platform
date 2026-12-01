@@ -2856,3 +2856,27 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
   quando o leitor chega, o free dorme entre as visitas).
 4. **Prova real:** a suíte rodou AQUI contra a produção —
    **6 passed (6)** em 4,8 s (serviços quentes).
+
+## Sessão #80 — O nightly achou 13 vulnerabilidades; 11 fechadas, 2 nomeadas
+
+- **Data:** 2026-12-01
+- **Agente / Modelo:** Hermes (provider NVIDIA) — Step 5 Preview
+- **Branch:** `fix/nightly-wiring-and-cves`
+- **Objetivo:** fechar o que a primeira vigia noturna achou — nela mesma e na
+  imagem.
+
+### Atividades Realizadas:
+1. **A vigia da produção passou** (`Watch the public stack of production`,
+   sucesso no runner do GitHub contra as URLs públicas) — o smoke de produção
+   está provado no CI, não só nesta máquina.
+2. **A vigia captou os próprios fios:** o job do smoke não rodava `npm ci`
+   (`playwright: not found`) e o e2e-full instalava só chromium enquanto a
+   suíte roda firefox e mobile. Corrigido — a segunda rodada fecha tudo verde
+   exceto a segurança.
+3. **Segurança — 13 achados (7 CRITICAL):** todos no `app.jar`, geridos pelo
+   BOM do Boot 3.5.16. Onze fechados por override cirúrgico de versão
+   (`tomcat.version=10.1.62`, `jackson.version=2.22.4`): suíte completa verde
+   (482 backend + 39 mock). Os dois do `spring-webmvc` (CVE-2026-47884/47890)
+   só têm cura no Spring 7 (Boot 4) — migração maior, virou task no BACKLOG e
+   os dois estão em `.trivyignore` COM razão e data de reavaliação
+  (15/12/2026), lido pelos dois scans.
