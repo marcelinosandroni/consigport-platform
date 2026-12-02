@@ -2,10 +2,13 @@ import type { ReactNode } from 'react'
 
 import { HomePage } from './pages/home.tsx'
 import { NotFoundPage } from './pages/not-found.tsx'
-import { AgendaPage, AgendaWithoutBeneficiary } from '../features/agenda/server/page.tsx'
-import { AuditPage, AuditWithoutOperation } from '../features/audit/server/page.tsx'
+import { AgendaPage } from '../features/agenda/server/page.tsx'
+import { AgendaWithoutBeneficiary } from '../features/agenda/ui/agenda-without-beneficiary.tsx'
+import { AuditPage } from '../features/audit/server/page.tsx'
+import { AuditWithoutOperation } from '../features/audit/ui/audit-without-operation.tsx'
 import { AuthorizationPage } from '../features/authorization/server/page.tsx'
-import { OperationPage, OperationWithoutId } from '../features/operations/server/page.tsx'
+import { OperationPage } from '../features/operations/server/page.tsx'
+import { OperationWithoutId } from '../features/operations/ui/operation-without-id.tsx'
 import { PortabilityPage, PortabilityWithoutSelection } from '../features/portability/server/page.tsx'
 import { DEFAULT_LOCALE, type SupportedLocale } from '../shared/i18n/locales.ts'
 import { createTranslator, type Translator } from '../shared/i18n/server.ts'
@@ -68,7 +71,7 @@ const ROUTES: Route[] = [
       return operationId.length > 0 ? (
         <OperationPage operationId={operationId} locale={locale} t={t} />
       ) : (
-        <OperationWithoutId t={t} />
+        <OperationWithoutId />
       )
     },
   },
@@ -80,7 +83,7 @@ const ROUTES: Route[] = [
       return beneficiaryId.length > 0 ? (
         <AgendaPage beneficiaryId={beneficiaryId} locale={locale} t={t} />
       ) : (
-        <AgendaWithoutBeneficiary t={t} />
+        <AgendaWithoutBeneficiary />
       )
     },
   },
@@ -92,7 +95,7 @@ const ROUTES: Route[] = [
       return operationId.length > 0 ? (
         <AuditPage operationId={operationId} locale={locale} t={t} />
       ) : (
-        <AuditWithoutOperation t={t} />
+        <AuditWithoutOperation />
       )
     },
   },
