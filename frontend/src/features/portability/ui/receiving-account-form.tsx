@@ -88,18 +88,14 @@ export function ReceivingAccountForm({
   const wake = useWakeProbe()
   const [state, formAction, pending] = useActionState(submitPortabilityOperation, INITIAL_STATE)
 
-  // Track the previous pending state to detect when the action completes.
-  const prevPending = useRef(pending)
-
   // Navigate to the operations page when the submission succeeds.
-  // We watch the pending flag: when it goes from true -> false and the
-  // state is successful, we navigate to the operations page.
+  // The server action returns a success state with the operationId, so we
+  // navigate to the operations tracking page to show the success feedback.
   useEffect(() => {
-    if (prevPending.current === true && pending === false && state.status === 'success' && state.operationId !== undefined) {
+    if (state.status === 'success' && state.operationId !== undefined) {
       window.location.href = `/operacoes?operationId=${encodeURIComponent(state.operationId)}`
     }
-    prevPending.current = pending
-  }, [pending, state.status, state.operationId])
+  }, [state.status, state.operationId])
 
   const fingerprint = JSON.stringify({
     beneficiaryId,
