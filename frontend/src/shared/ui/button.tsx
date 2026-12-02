@@ -55,21 +55,16 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   loading?: boolean
 }
 
-export function Button({
-  variant = 'primary',
-  className,
-  type = 'button',
-  loading = false,
-  disabled,
-  ...props
-}: ButtonProps) {
+export function Button(props: ButtonProps) {
+  const { variant = 'primary', className, loading = false, disabled, ...rest } = props
+  const type = props.type ?? 'button'
   return (
     <button
+      {...rest}
       type={type}
       className={buttonClasses({ variant, className })}
       aria-busy={loading || undefined}
       disabled={disabled || loading}
-      {...props}
     />
   )
 }

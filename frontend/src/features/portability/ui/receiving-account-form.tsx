@@ -9,7 +9,7 @@ import { useLocale } from '../../../shared/i18n/provider.tsx'
 import { queueSubmission, unqueueSubmission, useQueue } from '../../../shared/api/queue-store.ts'
 import type { QueuedSubmission } from '../../../shared/api/queue.ts'
 import { useWakeProbe } from '../../../shared/api/use-wake-probe.ts'
-import { Button } from '../../../shared/ui/button.tsx'
+import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
 import { TextField } from '../../../shared/ui/field.tsx'
 import { SubmitOperation } from './submit-operation.tsx'
@@ -88,6 +88,19 @@ export function ReceivingAccountForm({
   const wake = useWakeProbe()
   const [state, formAction, pending] = useActionState(submitPortabilityOperation, INITIAL_STATE)
 
+  // Track the previous pending state to detect when the action completes.
+  const prevPending = useRef(pending)
+
+  // Navigate to the operations page when the submission succeeds.
+  // We watch the pending flag: when it goes from true -> false and the
+  // state is successful, we navigate to the operations page.
+  useEffect(() => {
+    if (prevPending.current === true && pending === false && state.status === 'success' && state.operationId !== undefined) {
+      window.location.href = `/operacoes?operationId=${encodeURIComponent(state.operationId)}`
+    }
+    prevPending.current = pending
+  }, [pending, state.status, state.operationId])
+
   const fingerprint = JSON.stringify({
     beneficiaryId,
     agreementId,
@@ -95,14 +108,10 @@ export function ReceivingAccountForm({
     ...account,
   })
 
-  /**
-   * Names the attempt before the form leaves the browser.
-   *
-   * The same payload keeps the same key — a retry of a failed submission must
-   * not create a second operation — and another payload gets a new key, because
-   * the API refuses a key that arrives with another content.
-   */
-  const onSubmit = () => {
+  /** The attempt: the fingerprint of the payload and the key that names it. */
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
     const key =
       attempt !== null && attempt.fingerprint === fingerprint ? attempt.key : createIdempotencyKey()
 
@@ -111,6 +120,10 @@ export function ReceivingAccountForm({
     if (keyInput.current !== null) {
       keyInput.current.value = key
     }
+
+    // Submit via the server action directly (bypasses native form submit).
+    const formData = new FormData(form.current!)
+    formAction(formData)
   }
 
   const fieldError = (field: string): string | undefined =>
@@ -185,7 +198,7 @@ export function ReceivingAccountForm({
   }, [inQueue, wake.state])
 
   return (
-    <form ref={form} action={formAction} onSubmit={onSubmit} className='flex flex-col gap-space-md'>
+    <form ref={form} onSubmit={handleSubmit} className='flex flex-col gap-space-md'>
       <input type='hidden' name='beneficiaryId' value={beneficiaryId} />
       <input type='hidden' name='agreementId' value={agreementId} />
       <input type='hidden' name='installmentIds' value={installmentIds.join(',')} />
@@ -252,9 +265,14 @@ export function ReceivingAccountForm({
       </Card>
 
       <div className='flex flex-wrap items-center gap-space-md'>
-        <Button type='submit' loading={pending}>
+        <button
+          type='button'
+          className={buttonClasses({ variant: 'primary' })}
+          disabled={pending}
+          onClick={handleSubmit}
+        >
           {pending ? t('portability.submitting') : t('portability.submit')}
-        </Button>
+        </button>
       </div>
 
       <p className='text-body-sm text-text-secondary'>{t('portability.reviewSafe')}</p>
