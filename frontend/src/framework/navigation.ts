@@ -19,7 +19,5 @@
  * @param target the path with the query, relative to the origin
  */
 export const navigate = (target: string): void => {
-  queueMicrotask(() => {
-    window.history.pushState(null, '', target)
-  })
+  window.history.pushState(null, '', target)
 }
