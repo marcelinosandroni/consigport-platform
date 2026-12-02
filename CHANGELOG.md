@@ -1,5 +1,79 @@
 # Changelog
 
+## [1.0.0](https://github.com/marcelinosandroni/consigport-platform/compare/v1.0.0...v1.0.0) (2026-12-02)
+
+
+### Funcionalidades
+
+* **agenda/audit/operations:** add selectors for beneficiary/operation when query params missing ([d002c60](https://github.com/marcelinosandroni/consigport-platform/commit/d002c60be9a9d515a9887cbdb0e06bb59338774d))
+* **agenda/audit/operations:** add selectors for beneficiary/operation when query params missing ([d16d7a2](https://github.com/marcelinosandroni/consigport-platform/commit/d16d7a2519c307d773ba78278764ceb77f21c664))
+* **agenda:** frictionless installment selection with waking fallback ([#85](https://github.com/marcelinosandroni/consigport-platform/issues/85)) ([8c11b5d](https://github.com/marcelinosandroni/consigport-platform/commit/8c11b5d4548a15edb6cbfdeb027c584a498277b2))
+* **agenda:** frictionless selection with the approved data table (task 5.11) ([#92](https://github.com/marcelinosandroni/consigport-platform/issues/92)) ([1b26ae6](https://github.com/marcelinosandroni/consigport-platform/commit/1b26ae6fec8f7947da8d3c7d9626b27a312d4f52))
+* **frontend:** wake UX — awareness, learned ETA, navigable shell, replay queue (tasks 5.2-5.5) ([#87](https://github.com/marcelinosandroni/consigport-platform/issues/87)) ([ba1184a](https://github.com/marcelinosandroni/consigport-platform/commit/ba1184a942412e5b47e1ea5d7153e4c6ef542ca5))
+* **home:** the platform behind a single door and the guided stepper (tasks 5.9, 5.10) ([#93](https://github.com/marcelinosandroni/consigport-platform/issues/93)) ([b9d7830](https://github.com/marcelinosandroni/consigport-platform/commit/b9d7830c2058d22d81462ed5902ff2fb2b5b5c37))
+* **operations,audit:** status panel with skeleton/live progress and readable event trail (tasks 5.13, 5.14) ([#88](https://github.com/marcelinosandroni/consigport-platform/issues/88)) ([0ace021](https://github.com/marcelinosandroni/consigport-platform/commit/0ace0210b7696542382a10dad9390400c3e47200))
+* **portability:** confirm the submission, name the field of every refusal ([#89](https://github.com/marcelinosandroni/consigport-platform/issues/89)) ([58f2b19](https://github.com/marcelinosandroni/consigport-platform/commit/58f2b19de85eed77460f52aa91c5f7fe12d1775c))
+* **staging:** staging on demand for homologation (Phase 5, 5.16) ([#90](https://github.com/marcelinosandroni/consigport-platform/issues/90)) ([5cbf398](https://github.com/marcelinosandroni/consigport-platform/commit/5cbf398e82b37524bb38481df96dad847b68db00))
+
+
+### Correções
+
+* **authorization:** replicate the consent again when the opt-in is repeated. ([#95](https://github.com/marcelinosandroni/consigport-platform/issues/95)) ([57ab3b1](https://github.com/marcelinosandroni/consigport-platform/commit/57ab3b1d6f44f56595a4df0b2ac9f16827a98775))
+* **cors:** allow the production front origins. ([08c164a](https://github.com/marcelinosandroni/consigport-platform/commit/08c164a5e09ca4e36f5a47b5db8b01b7047c3930))
+* **deploy:** CENTRAL_BASE_URL pela URL publica do mock (plano free nao recebe rede privada). ([c3710bb](https://github.com/marcelinosandroni/consigport-platform/commit/c3710bb1447bfefe532c8efc2e7c2373f3588dda))
+* **deploy:** DATABASE_URL sem credenciais na autoridade da URL JDBC. ([329fac6](https://github.com/marcelinosandroni/consigport-platform/commit/329fac6f39b14c82aa9dd2ffc7374cba0eeb2263))
+* **frontend:** handler fetch no entry ssr para o servidor Nitro da Vercel. ([a4c87c4](https://github.com/marcelinosandroni/consigport-platform/commit/a4c87c49864aaeff27151171d8d6f33165acc4d2))
+* **navigation:** remove queueMicrotask from navigate for immediate pushState ([3ff3a97](https://github.com/marcelinosandroni/consigport-platform/commit/3ff3a97efbee456b4b9cf70f2a87d5338bea2eea))
+* **nightly:** install the dependencies and the firefox the new jobs run on. ([a1d6792](https://github.com/marcelinosandroni/consigport-platform/commit/a1d679283b15bbcc0b7be1c7c6b139952fd22a61))
+* **portability:** prevent native form submit, enable client-side navigation after success ([7f4bea7](https://github.com/marcelinosandroni/consigport-platform/commit/7f4bea78dbfec292365fd900043334ba4b915180))
+* **portability:** simplify navigation useEffect to trigger on success state ([e4373a0](https://github.com/marcelinosandroni/consigport-platform/commit/e4373a0fb1b55c350cbc7ed7d5b5b5e81713b8af))
+* **security:** close the nightly findings — version overrides, named exceptions. ([#101](https://github.com/marcelinosandroni/consigport-platform/issues/101)) ([1349ac8](https://github.com/marcelinosandroni/consigport-platform/commit/1349ac8fe7fb052695bd37989fd5ca5514f1664d))
+* **security:** pin jackson to 2.23.0 to close the remaining nightly CVEs. ([2519236](https://github.com/marcelinosandroni/consigport-platform/commit/25192366dda1c7baa3b8a02f266e37f25d8d62bd))
+* **staging:** the verified up cycle — payload, token, deploy trigger, Supabase pooler ([#98](https://github.com/marcelinosandroni/consigport-platform/issues/98)) ([b939a9c](https://github.com/marcelinosandroni/consigport-platform/commit/b939a9c307c9d5ed2eaabbaa3114ee4fe875a83b))
+* **wake:** the platform's boot page is silence, not a failure. ([#99](https://github.com/marcelinosandroni/consigport-platform/issues/99)) ([768a075](https://github.com/marcelinosandroni/consigport-platform/commit/768a075a8ffffe8b61ba0ed32a221247cc1dd6e2))
+* **wake:** wait two and a half minutes before declaring the services down. ([036e68a](https://github.com/marcelinosandroni/consigport-platform/commit/036e68acd1392f4badd94577ac1c1be9f9ffcc88))
+
+
+### Refatoração
+
+* **frontend:** i18n em um módulo por namespace (habilita as ondas paralelas) ([#84](https://github.com/marcelinosandroni/consigport-platform/issues/84)) ([a370380](https://github.com/marcelinosandroni/consigport-platform/commit/a3703801b21cee2005835b863abcb4517a1cef3b))
+
+
+### Testes
+
+* **ci:** exclude production.spec.ts from the local E2E job. ([b503073](https://github.com/marcelinosandroni/consigport-platform/commit/b50307328df9ccc118e9d68ac533ca41dcd3b354))
+* **e2e:** prove the deployed production in the CD and watch it nightly ([#100](https://github.com/marcelinosandroni/consigport-platform/issues/100)) ([313ffe8](https://github.com/marcelinosandroni/consigport-platform/commit/313ffe8401866cc3a6c9c07600a83c1678ed09f7))
+* **e2e:** the suite proves the product — contract failures, keyboard, languages, phone ([#86](https://github.com/marcelinosandroni/consigport-platform/issues/86)) ([c3d219f](https://github.com/marcelinosandroni/consigport-platform/commit/c3d219f682438c700ca77a283e35704dcb7d6164))
+* **router:** wrap with I18nProvider for proper i18n in tests ([0176a44](https://github.com/marcelinosandroni/consigport-platform/commit/0176a4469e1e2c647569247ae61404b30d904d04))
+
+
+### Integração contínua
+
+* **e2e:** install firefox for the new browser projects ([#91](https://github.com/marcelinosandroni/consigport-platform/issues/91)) ([964506f](https://github.com/marcelinosandroni/consigport-platform/commit/964506f54117babc258cfcac547df07866be11a2))
+
+
+### Documentação
+
+* **ai-harness:** restore session 70 — the approved agenda table (task 5.11). ([#94](https://github.com/marcelinosandroni/consigport-platform/issues/94)) ([9db2cba](https://github.com/marcelinosandroni/consigport-platform/commit/9db2cba0ad46b34bdd76c93877ffa854daad13ab))
+* **design:** archive the approved Stitch screens and the fidelity rule. ([631b63d](https://github.com/marcelinosandroni/consigport-platform/commit/631b63d9db916b79e1983ef344393566544fea7f))
+* **process:** orfao consigport-backend-2mdv excluido via API do Render. ([c5a2a8c](https://github.com/marcelinosandroni/consigport-platform/commit/c5a2a8c613b1fb49ce14a218b855688ce318fd6c))
+* **process:** registro do deploy publico — Vercel (front) + Render (back). ([9594699](https://github.com/marcelinosandroni/consigport-platform/commit/95946990e34d0b219d3e94e92012f28b9cfcc865))
+* **sdd:** close Phase 5 — experience as a product ([#96](https://github.com/marcelinosandroni/consigport-platform/issues/96)) ([c531316](https://github.com/marcelinosandroni/consigport-platform/commit/c53131604a8ae41ceeef5a161f48c42de6b71cee))
+* **sdd:** phase 5 in execution — 5.1 and 5.6 done, seven parallel branches in flight. ([0c62df9](https://github.com/marcelinosandroni/consigport-platform/commit/0c62df9cc9119c0f8426daefd12de7cc2a1bd452))
+* **sdd:** plan phase 5 — smart frontend wake UX, Stitch design, E2E, on-demand staging. ([#83](https://github.com/marcelinosandroni/consigport-platform/issues/83)) ([e3800c0](https://github.com/marcelinosandroni/consigport-platform/commit/e3800c0d058d8d10cd36778d99d30e5150999d0a))
+
+
+### Diversos
+
+* **cors:** trigger redeploy for CORS fix ([ca2e213](https://github.com/marcelinosandroni/consigport-platform/commit/ca2e2133e22a106fef54400449365cb70cdaf3df))
+* **cors:** trigger redeploy for domain fix ([0f6963e](https://github.com/marcelinosandroni/consigport-platform/commit/0f6963efc9511e386f3884c559b7978b880c5a24))
+* **deploy:** blueprint do backend e do mock da Central no Render. ([aa15534](https://github.com/marcelinosandroni/consigport-platform/commit/aa155343bddc26dbe3a2755c67b9338cd3c14577))
+* **deploy:** nota da versão do Postgres no blueprint. (Agent: Hermes) ([9fe740f](https://github.com/marcelinosandroni/consigport-platform/commit/9fe740fea912adf2994172607992693e4e801f5c))
+* **deploy:** renomeia o servico do backend para consigport-api no blueprint. ([463dafc](https://github.com/marcelinosandroni/consigport-platform/commit/463dafc36f56f1739bed1b6658bb6e5dded896da))
+* **frontend:** build da Vercel com adapter Nitro (RSC via Build Output API). ([a436edc](https://github.com/marcelinosandroni/consigport-platform/commit/a436edc19cde0581050085a903e82cce888bcf62))
+* **frontend:** ignora artefatos locais do Vercel CLI. (Agent: Hermes) ([f26e14f](https://github.com/marcelinosandroni/consigport-platform/commit/f26e14f034236fc7ec6e6fbf63d2090dcef254de))
+* **staging:** route the staging database to an external Supabase project. ([#97](https://github.com/marcelinosandroni/consigport-platform/issues/97)) ([da7f244](https://github.com/marcelinosandroni/consigport-platform/commit/da7f244167c0498f015885e5684558a7cb9d09f0))
+
 ## [1.0.0](https://github.com/marcelinosandroni/consigport-platform/compare/v0.4.0...v1.0.0) (2026-11-29)
 
 Primeira release estável do ConsigPort: as cinco fases do roadmap entregues — 54
