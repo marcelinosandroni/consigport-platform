@@ -40,5 +40,8 @@ export const agenda = {
   "summaryLockNote": "Ningún cambio se registra en la hoja antes de la confirmación de la CIP.",
   "continue": "Continuar a la portabilidad",
   "clear": "Limpiar selección",
-  "tableLabel": "Cuotas del beneficiario"
+  "tableLabel": "Cuotas del beneficiario",
+  "selectBeneficiary": "Seleccionar beneficiario",
+  "selectBeneficiaryPlaceholder": "Elija un beneficiario...",
+  "selectHint": "Los beneficiarios de prueba vienen del mock de la Central."
 } as const

@@ -53,5 +53,8 @@ export const operations = {
   "rejectedResult": "The operation was rejected by the Central.",
   "completedNextStep": "Keep the protocol for reference. No action is needed.",
   "rejectedNextStep": "Fix the stated reason and request a new portability.",
-  "factPollingLine": "Automatic query every {{seconds}} s"
+  "factPollingLine": "Automatic query every {{seconds}} s",
+  "selectOperation": "Select operation",
+  "selectOperationPlaceholder": "Choose an operation...",
+  "selectHint": "Test operations come from the Central mock."
 } as const

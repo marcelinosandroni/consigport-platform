@@ -10,6 +10,8 @@ import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { EventTimeline } from '../ui/event-timeline.tsx'
 import { HydratingTimeline } from '../ui/hydrating-timeline.tsx'
+import { SelectField } from '../../../shared/ui/field.tsx'
+import { navigate } from '../../../framework/navigation.ts'
 
 /**
  * The trail of the operation.
@@ -26,6 +28,14 @@ export type AuditPageProps = {
   locale: SupportedLocale
   t: Translator
 }
+
+/** Known test operation protocols from the mock. */
+const TEST_OPERATIONS = [
+  { value: 'PRT-20261123-0001', label: 'PRT-20261123-0001 — Confirmed (BEN-001, 2 installments)' },
+  { value: 'PRT-20261123-0002', label: 'PRT-20261123-0002 — Rejected (BEN-REJ, margin)' },
+  { value: 'PRT-20261123-0003', label: 'PRT-20261123-0003 — Rejected (BEN-MARGIN, margin)' },
+  { value: 'PRT-20261123-0004', label: 'PRT-20261123-0004 — Timeout scenario (BEN-TIMEOUT)' },
+] as const
 
 function AuditShell({ t, children }: { readonly t: Translator; children: ReactNode }) {
   return (
@@ -142,16 +152,32 @@ export function AuditPage(props: AuditPageProps) {
   )
 }
 
-/** The trail without an operation: the screen asks for one. */
+/** The trail without an operation: the screen asks for one with a selector. */
 export function AuditWithoutOperation({ t }: { readonly t: Translator }) {
+  const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const operationId = e.target.value
+    if (operationId) {
+      navigate(`/auditoria?operationId=${encodeURIComponent(operationId)}`)
+    }
+  }
+
   return (
     <AuditShell t={t}>
-      <AuditState
-        tone='neutral'
-        label={t('audit.stateUnknown')}
-        message={t('audit.missingOperation')}
-        action={{ href: '/portabilidade', label: t('audit.create') }}
-      />
+      <Card className='flex flex-col gap-space-md p-space-lg'>
+        <StatusBadge tone='neutral'>{t('audit.stateUnknown')}</StatusBadge>
+        <p className='max-w-[64ch] text-body-md text-text-secondary'>{t('audit.missingOperation')}</p>
+        <SelectField
+          id='operationSelect'
+          label={t('audit.selectOperation')}
+          placeholder={t('audit.selectOperationPlaceholder')}
+          options={TEST_OPERATIONS}
+          onChange={handleSelect}
+        />
+        <p className='text-body-sm text-text-secondary'>{t('audit.selectHint')}</p>
+        <a href='/portabilidade' className={buttonClasses({ variant: 'primary' })}>
+          {t('audit.create')}
+        </a>
+      </Card>
     </AuditShell>
   )
 }

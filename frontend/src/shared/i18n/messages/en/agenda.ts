@@ -40,5 +40,8 @@ export const agenda = {
   "summaryLockNote": "Nothing is written to the payslip before the CIP confirms.",
   "continue": "Continue to portability",
   "clear": "Clear selection",
-  "tableLabel": "Installments of the beneficiary"
+  "tableLabel": "Installments of the beneficiary",
+  "selectBeneficiary": "Select beneficiary",
+  "selectBeneficiaryPlaceholder": "Choose a beneficiary...",
+  "selectHint": "Test beneficiaries come from the Central mock."
 } as const

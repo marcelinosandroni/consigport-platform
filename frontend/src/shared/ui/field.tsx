@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 
 /**
  * A labelled control with its hint and its error.
@@ -99,6 +99,36 @@ export function TextField({ id, label, error, hint, required = false, className,
           {...props}
           className={[controlClasses, className].filter(Boolean).join(' ')}
         />
+      )}
+    </Field>
+  )
+}
+
+export type SelectFieldProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> & {
+  id: string
+  label: string
+  error?: string
+  hint?: string
+  options: readonly { value: string; label: string }[]
+  placeholder?: string
+}
+
+export function SelectField({ id, label, error, hint, required = false, options, placeholder, className, ...props }: SelectFieldProps) {
+  return (
+    <Field id={id} label={label} error={error} hint={hint} required={required}>
+      {(control) => (
+        <select
+          {...control}
+          {...props}
+          className={[controlClasses, className].filter(Boolean).join(' ')}
+        >
+          {placeholder ? <option value='' disabled>{placeholder}</option> : null}
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
       )}
     </Field>
   )

@@ -53,5 +53,8 @@ export const operations = {
   "rejectedResult": "La operación fue rechazada por la Central.",
   "completedNextStep": "Guarde el protocolo como referencia. No se necesita ninguna acción.",
   "rejectedNextStep": "Corrija el motivo indicado y solicite una nueva portabilidad.",
-  "factPollingLine": "Consulta automática cada {{seconds}} s"
+  "factPollingLine": "Consulta automática cada {{seconds}} s",
+  "selectOperation": "Seleccionar operación",
+  "selectOperationPlaceholder": "Elija una operación...",
+  "selectHint": "Las operaciones de prueba vienen del mock de la Central."
 } as const

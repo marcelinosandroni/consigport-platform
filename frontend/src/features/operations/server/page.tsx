@@ -10,6 +10,8 @@ import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { HydratingOperation } from '../ui/hydrating-operation.tsx'
 import { OperationStatus } from '../ui/operation-status.tsx'
+import { SelectField } from '../../../shared/ui/field.tsx'
+import { navigate } from '../../../framework/navigation.ts'
 
 /**
  * The panel of the operation.
@@ -26,6 +28,14 @@ export type OperationPageProps = {
   locale: SupportedLocale
   t: Translator
 }
+
+/** Known test operation protocols from the mock. */
+const TEST_OPERATIONS = [
+  { value: 'PRT-20261123-0001', label: 'PRT-20261123-0001 — Confirmed (BEN-001, 2 installments)' },
+  { value: 'PRT-20261123-0002', label: 'PRT-20261123-0002 — Rejected (BEN-REJ, margin)' },
+  { value: 'PRT-20261123-0003', label: 'PRT-20261123-0003 — Rejected (BEN-MARGIN, margin)' },
+  { value: 'PRT-20261123-0004', label: 'PRT-20261123-0004 — Timeout scenario (BEN-TIMEOUT)' },
+] as const
 
 function OperationShell({ t, children }: { readonly t: Translator; children: ReactNode }) {
   return (
@@ -138,16 +148,32 @@ export function OperationPage(props: OperationPageProps) {
   )
 }
 
-/** The panel without an operation: the screen asks for one. */
+/** The panel without an operation: the screen asks for one with a selector. */
 export function OperationWithoutId({ t }: { readonly t: Translator }) {
+  const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const operationId = e.target.value
+    if (operationId) {
+      navigate(`/operacoes?operationId=${encodeURIComponent(operationId)}`)
+    }
+  }
+
   return (
     <OperationShell t={t}>
-      <OperationState
-        tone='neutral'
-        label={t('operations.stateUnknown')}
-        message={t('operations.missingOperation')}
-        action={{ href: '/portabilidade', label: t('operations.create') }}
-      />
+      <Card className='flex flex-col gap-space-md p-space-lg'>
+        <StatusBadge tone='neutral'>{t('operations.stateUnknown')}</StatusBadge>
+        <p className='max-w-[64ch] text-body-md text-text-secondary'>{t('operations.missingOperation')}</p>
+        <SelectField
+          id='operationSelect'
+          label={t('operations.selectOperation')}
+          placeholder={t('operations.selectOperationPlaceholder')}
+          options={TEST_OPERATIONS}
+          onChange={handleSelect}
+        />
+        <p className='text-body-sm text-text-secondary'>{t('operations.selectHint')}</p>
+        <a href='/portabilidade' className={buttonClasses({ variant: 'primary' })}>
+          {t('operations.create')}
+        </a>
+      </Card>
     </OperationShell>
   )
 }

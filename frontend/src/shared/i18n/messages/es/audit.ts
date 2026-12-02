@@ -39,5 +39,8 @@ export const audit = {
   "export": "Exportar traza (JSON)",
   "backHome": "Volver al inicio",
   "wakingTitle": "Servicio despertando",
-  "waking": "El servicio está despertando; la traza de eventos aparece en instantes."
+  "waking": "El servicio está despertando; la traza de eventos aparece en instantes.",
+  "selectOperation": "Seleccionar operación",
+  "selectOperationPlaceholder": "Elija una operación...",
+  "selectHint": "Las operaciones de prueba vienen del mock de la Central."
 } as const

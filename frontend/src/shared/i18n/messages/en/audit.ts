@@ -39,5 +39,8 @@ export const audit = {
   "export": "Export trail (JSON)",
   "backHome": "Back to home",
   "wakingTitle": "Service waking",
-  "waking": "The service is waking up; the event trail appears shortly."
+  "waking": "The service is waking up; the event trail appears shortly.",
+  "selectOperation": "Select operation",
+  "selectOperationPlaceholder": "Choose an operation...",
+  "selectHint": "Test operations come from the Central mock."
 } as const

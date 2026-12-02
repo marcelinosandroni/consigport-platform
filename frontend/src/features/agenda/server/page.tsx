@@ -10,6 +10,8 @@ import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { HydratingAgenda } from '../ui/hydrating-agenda.tsx'
 import { InstallmentTable, type AgendaInstallment } from '../ui/installment-table.tsx'
+import { SelectField } from '../../../shared/ui/field.tsx'
+import { navigate } from '../../../framework/navigation.ts'
 
 /**
  * The agenda of the beneficiary.
@@ -70,6 +72,14 @@ export type AgendaPageProps = {
   locale: SupportedLocale
   t: Translator
 }
+
+/** Known test beneficiaries from the mock (SeedData). */
+const TEST_BENEFICIARIES = [
+  { value: 'BEN-001', label: 'BEN-001 (AGR-001, AGR-002) — Happy path' },
+  { value: 'BEN-REJ', label: 'BEN-REJ (AGR-003) — Rejected scenario' },
+  { value: 'BEN-MARGIN', label: 'BEN-MARGIN (AGR-004) — Margin exceeded' },
+  { value: 'BEN-TIMEOUT', label: 'BEN-TIMEOUT (AGR-005) — Timeout scenario' },
+] as const
 
 function AgendaShell({ t, children }: { t: Translator; children: ReactNode }) {
   return (
@@ -220,16 +230,32 @@ export function AgendaPage(props: AgendaPageProps) {
   )
 }
 
-/** The agenda without a beneficiary: the screen asks for one and points to the consent. */
+/** The agenda without a beneficiary: the screen asks for one with a selector. */
 export function AgendaWithoutBeneficiary({ t }: { t: Translator }) {
+  const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const beneficiaryId = e.target.value
+    if (beneficiaryId) {
+      navigate(`/agenda?beneficiaryId=${encodeURIComponent(beneficiaryId)}`)
+    }
+  }
+
   return (
     <AgendaShell t={t}>
-      <AgendaState
-        tone='neutral'
-        label={t('agenda.stateUnknown')}
-        message={t('agenda.missingBeneficiary')}
-        action={{ href: '/autorizacao', label: t('agenda.authorize') }}
-      />
+      <Card className='flex flex-col gap-space-md p-space-lg'>
+        <StatusBadge tone='neutral'>{t('agenda.stateUnknown')}</StatusBadge>
+        <p className='max-w-[64ch] text-body-md text-text-secondary'>{t('agenda.missingBeneficiary')}</p>
+        <SelectField
+          id='beneficiarySelect'
+          label={t('agenda.selectBeneficiary')}
+          placeholder={t('agenda.selectBeneficiaryPlaceholder')}
+          options={TEST_BENEFICIARIES}
+          onChange={handleSelect}
+        />
+        <p className='text-body-sm text-text-secondary'>{t('agenda.selectHint')}</p>
+        <a href='/autorizacao' className={buttonClasses({ variant: 'primary' })}>
+          {t('agenda.authorize')}
+        </a>
+      </Card>
     </AgendaShell>
   )
 }
