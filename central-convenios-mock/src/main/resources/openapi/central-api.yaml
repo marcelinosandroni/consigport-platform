@@ -28,6 +28,8 @@ tags:
     description: Registro e consulta assíncrona de operações.
   - name: Administração
     description: Reset e inspeção do estado em memória do mock.
+  - name: Panel
+    description: Cadastros e operação do painel do Payroll Hub (somente ambiente DEV/MOCK).
 paths:
   /autorizacoes:
     post:
@@ -244,6 +246,137 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EstadoMock'
+  /_panel/beneficiarios:
+    get:
+      tags:
+        - Panel
+      operationId: listarBeneficiarios
+      summary: Lista beneficiários cadastrados
+      description: |
+        Devolve todos os beneficiários do estado em memória. Aceita busca livre por
+        identificador, nome ou CPF (`q`) e filtro por convênio (`convenio`).
+      parameters:
+        - $ref: '#/components/parameters/BeneficiarioIdPath'
+        - name: q
+          in: query
+          description: Busca livre por ID, nome ou CPF.
+          schema:
+            type: string
+        - name: convenio
+          in: query
+          description: Identidade do convênio para filtrar (AGR-001..AGR-005).
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Lista de beneficiários.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Beneficiario'
+    post:
+      tags:
+        - Panel
+      operationId: cadastrarBeneficiario
+      summary: Cadastra um beneficiário
+      description: |
+        Cadastra um beneficiário com identificador único. Identificador duplicado
+        devolve `409`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BeneficiarioRequest'
+      responses:
+        '201':
+          description: Beneficiário criado.
+          headers:
+            Location:
+              description: URL do beneficiário criado.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Beneficiario'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '409':
+          description: Identificador já cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCentral'
+  /_panel/beneficiarios/{beneficiarioId}:
+    put:
+      tags:
+        - Panel
+      operationId: atualizarBeneficiario
+      summary: Edita nome, CPF e convênios de um beneficiário
+      parameters:
+        - $ref: '#/components/parameters/BeneficiarioIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BeneficiarioRequest'
+      responses:
+        '200':
+          description: Beneficiário atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Beneficiario'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '404':
+          $ref: '#/components/responses/BeneficiarioNaoEncontrado'
+        '409':
+          description: Identificador já cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCentral'
+    delete:
+      tags:
+        - Panel
+      operationId: removerBeneficiario
+      summary: Remove um beneficiário, bloqueado quando referenciado
+      description: |
+        Recusado com `409` quando o beneficiário ainda tem parcelas na agenda ou
+        autorizações registradas; a mensagem nomeia os registros bloqueadores.
+      parameters:
+        - $ref: '#/components/parameters/BeneficiarioIdPath'
+      responses:
+        '204':
+          description: Beneficiário removido.
+        '404':
+          $ref: '#/components/responses/BeneficiarioNaoEncontrado'
+        '409':
+          description: Beneficiário referenciado por parcelas ou autorizações.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCentral'
+  /_panel/convenios:
+    get:
+      tags:
+        - Panel
+      operationId: listarConvenios
+      summary: Lista convênios cadastrados
+      responses:
+        '200':
+          description: Lista de convênios.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Convenio'
 components:
   parameters:
     XSignature:
@@ -591,3 +724,100 @@ components:
       type: object
       description: Estado em memória do mock, sem estrutura estável.
       additionalProperties: true
+  Beneficiario:
+    type: object
+    required:
+      - id
+      - name
+      - cpf
+      - convenioIds
+      - createdAt
+    properties:
+      id:
+        type: string
+        minLength: 1
+        maxLength: 64
+        description: Identificador do beneficiário, e.g. BEN-001.
+        example: BEN-001
+      name:
+        type: string
+        minLength: 1
+        maxLength: 255
+        description: Nome completo do beneficiário.
+        example: João da Silva
+      cpf:
+        type: string
+        description: CPF do beneficiário, com ou sem máscara.
+        example: '111.222.333-44'
+      convenioIds:
+        type: array
+        description: Convênios dos quais o beneficiário participa.
+        items:
+          type: string
+          minLength: 1
+        example:
+          - AGR-001
+      installmentCount:
+        type: integer
+        minimum: 0
+        description: Quantidade de parcelas na agenda do beneficiário.
+        example: 3
+      createdAt:
+        type: string
+        format: date-time
+        description: Instante de criação.
+        example: '2026-12-03T00:00:00Z'
+  Convenio:
+    type: object
+    required:
+      - id
+      - name
+      - createdAt
+    properties:
+      id:
+        type: string
+        minLength: 1
+        maxLength: 64
+        description: Identidade do convênio, e.g. AGR-001.
+        example: AGR-001
+      name:
+        type: string
+        minLength: 1
+        maxLength: 255
+        description: Nome de exibição do convênio.
+        example: Convênio Folha A
+      createdAt:
+        type: string
+        format: date-time
+        description: Instante de criação.
+        example: '2026-12-03T00:00:00Z'
+  BeneficiarioRequest:
+    type: object
+    required:
+      - id
+      - name
+    properties:
+      id:
+        type: string
+        minLength: 1
+        maxLength: 64
+        description: Identificador do beneficiário a cadastrar ou atualizar.
+        example: BEN-100
+      name:
+        type: string
+        minLength: 1
+        maxLength: 255
+        description: Nome completo do beneficiário.
+        example: Ana Pereira
+      cpf:
+        type: string
+        description: CPF do beneficiário, com ou sem máscara.
+        example: '111.111.111-11'
+      convenioIds:
+        type: array
+        description: Convênios dos quais o beneficiário participará.
+        items:
+          type: string
+          minLength: 1
+        example:
+          - AGR-002

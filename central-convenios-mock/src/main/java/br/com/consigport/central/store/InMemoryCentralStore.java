@@ -2,6 +2,8 @@ package br.com.consigport.central.store;
 
 import br.com.consigport.central.chaos.ChaosPolicy;
 import br.com.consigport.central.domain.Authorization;
+import br.com.consigport.central.domain.Beneficiario;
+import br.com.consigport.central.domain.Convenio;
 import br.com.consigport.central.domain.Installment;
 import br.com.consigport.central.domain.Operation;
 import br.com.consigport.central.domain.OperationStatus;
@@ -9,6 +11,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +41,8 @@ public class InMemoryCentralStore {
   private final ConcurrentMap<String, Authorization> autorizacoes = new ConcurrentHashMap<>();
   private final ConcurrentMap<String, String> autorizacaoPorChave = new ConcurrentHashMap<>();
   private final ConcurrentMap<String, Operation> operacoes = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, Beneficiario> beneficiarios = new ConcurrentHashMap<>();
+  private final ConcurrentMap<String, Convenio> convenios = new ConcurrentHashMap<>();
   private final AtomicLong sequenciaAutorizacao = new AtomicLong();
   private final AtomicLong sequenciaOperacao = new AtomicLong();
   private final IdempotencyRegistry idempotencia;
@@ -59,6 +65,10 @@ public class InMemoryCentralStore {
     sequenciaAutorizacao.set(0);
     sequenciaOperacao.set(0);
     SeedData.fixtures().forEach((beneficiarioId, parcelas) -> agenda.put(beneficiarioId, parcelas));
+    beneficiarios.clear();
+    convenios.clear();
+    SeedData.beneficiarios().forEach((id, beneficiario) -> beneficiarios.put(id, beneficiario));
+    SeedData.convenios().forEach((id, convenio) -> convenios.put(id, convenio));
   }
 
   /** Returns the agenda of a beneficiary, or an empty list when it is unknown. */
@@ -175,6 +185,85 @@ public class InMemoryCentralStore {
                     .map(Installment::valor)
                     .orElse(BigDecimal.ZERO))
         .reduce(BigDecimal.ZERO, BigDecimal::add);
+  }
+
+  /** All beneficiaries, in insertion order. */
+  public List<Beneficiario> beneficiarios() {
+    return beneficiarios.values().stream()
+        .sorted(Comparator.comparing(Beneficiario::id))
+        .toList();
+  }
+
+  /** A beneficiary by identifier, when it exists. */
+  public Optional<Beneficiario> beneficiario(String id) {
+    return Optional.ofNullable(beneficiarios.get(id));
+  }
+
+  /**
+   * Registers a new beneficiary. Rejects (returns {@code false}) when the identifier already
+   * exists.
+   */
+  public synchronized boolean cadastrarBeneficiario(Beneficiario beneficiario) {
+    if (beneficiarios.containsKey(beneficiario.id())) {
+      return false;
+    }
+    beneficiarios.put(beneficiario.id(), beneficiario);
+    return true;
+  }
+
+  /**
+   * Updates the name, CPF and enrolled agreements of an existing beneficiary, keeping its
+   * creation instant. Rejects when the beneficiary does not exist.
+   */
+  public synchronized boolean atualizarBeneficiario(String id, Beneficiario beneficiario) {
+    if (!beneficiarios.containsKey(id)) {
+      return false;
+    }
+    beneficiarios.put(id, beneficiario);
+    return true;
+  }
+
+  /**
+   * Removes a beneficiary when nothing references it.
+   *
+   * <p>A beneficiary with installments on the agenda or registered authorizations cannot be
+   * removed; the outcome names the blocking records so the panel can show an explanatory
+   * message.
+   */
+  public synchronized Remocao removerBeneficiario(String id) {
+    if (!beneficiarios.containsKey(id)) {
+      return new Remocao(false, List.of(), List.of());
+    }
+    List<String> bloqueadoPorParcelas =
+        agenda.entrySet().stream()
+            .filter(entry -> entry.getKey().equals(id))
+            .flatMap(entry -> entry.getValue().stream().map(Installment::parcelaId))
+            .toList();
+    List<String> bloqueadoPorAutorizacoes =
+        autorizacoes.values().stream()
+            .filter(autorizacao -> autorizacao.beneficiarioId().equals(id))
+            .map(Authorization::autorizacaoId)
+            .toList();
+    if (!bloqueadoPorParcelas.isEmpty() || !bloqueadoPorAutorizacoes.isEmpty()) {
+      return new Remocao(false, bloqueadoPorParcelas, bloqueadoPorAutorizacoes);
+    }
+    beneficiarios.remove(id);
+    return new Remocao(true, List.of(), List.of());
+  }
+
+  /** Outcome of a removal attempt: whether it succeeded and, when not, what blocks it. */
+  public record Remocao(boolean removida, List<String> parcelas, List<String> autorizacoes) {}
+
+  /** All agreements (conv\u00eanios), in insertion order. */
+  public List<Convenio> convenios() {
+    return convenios.values().stream()
+        .sorted(Comparator.comparing(Convenio::id))
+        .toList();
+  }
+
+  /** An agreement by identifier, when it exists. */
+  public Optional<Convenio> convenio(String id) {
+    return Optional.ofNullable(convenios.get(id));
   }
 
   /**
