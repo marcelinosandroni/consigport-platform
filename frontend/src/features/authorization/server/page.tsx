@@ -8,7 +8,10 @@ import { AuthorizationForm } from '../ui/authorization-form.tsx'
  * A Server Component: it renders the shell of the journey and hands the form
  * to the client leaf. The page itself holds no state and fetches nothing.
  */
-export function AuthorizationPage({ t }: { t: Translator }) {
+export function AuthorizationPage({
+  t,
+  defaultBeneficiaryId,
+}: { t: Translator; defaultBeneficiaryId?: string }) {
   return (
     <section className='flex flex-col gap-space-lg'>
       <PageHeader
@@ -17,7 +20,7 @@ export function AuthorizationPage({ t }: { t: Translator }) {
         description={t('authorization.description')}
       />
 
-      <AuthorizationForm />
+      <AuthorizationForm defaultBeneficiaryId={defaultBeneficiaryId} />
     </section>
   )
 }

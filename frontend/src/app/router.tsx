@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { HomePage } from './pages/home.tsx'
 import { NotFoundPage } from './pages/not-found.tsx'
+import { SearchPage } from '../features/search/server/page.tsx'
 import { AgendaPage } from '../features/agenda/server/page.tsx'
 import { AgendaWithoutBeneficiary } from '../features/agenda/ui/agenda-without-beneficiary.tsx'
 import { AuditPage } from '../features/audit/server/page.tsx'
@@ -34,9 +35,13 @@ type Route = {
 
 const ROUTES: Route[] = [
   { path: '/', render: ({ t }) => <HomePage t={t} /> },
+  { path: '/busca', render: ({ t }) => <SearchPage t={t} /> },
   {
     path: '/autorizacao',
-    render: ({ t }) => <AuthorizationPage t={t} />,
+    render: ({ t, searchParams }) => {
+      const beneficiaryId = searchParams.get('beneficiaryId')?.trim() ?? ''
+      return <AuthorizationPage t={t} defaultBeneficiaryId={beneficiaryId} />
+    },
   },
   {
     path: '/portabilidade',

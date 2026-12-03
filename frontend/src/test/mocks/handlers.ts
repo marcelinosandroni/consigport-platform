@@ -235,6 +235,93 @@ export const handlers = [
     return HttpResponse.json({ beneficiaryId, installments: agenda.installments })
   }),
 
+  http.get(`${API_BASE_URL}/api/v1/beneficiaries`, ({ request }) => {
+    const url = new URL(request.url)
+    const query = (url.searchParams.get('query') ?? '').toLowerCase()
+    const code = url.searchParams.get('code')
+    const cpf = url.searchParams.get('cpf')
+    const name = (url.searchParams.get('name') ?? '').toLowerCase()
+    const activeOnly = url.searchParams.get('activeAuthorizationOnly') === 'true'
+    const page = Math.max(0, Number(url.searchParams.get('page')) || 0)
+    const size = Math.max(1, Math.min(Number(url.searchParams.get('size')) || 20, 20))
+
+    const rawCpf = (id: string): string | null => {
+      switch (id) {
+        case 'BEN-001':
+          return '12345678901'
+        case 'BEN-REJ':
+          return '98765432100'
+        case 'BEN-MARGIN':
+          return '11122233344'
+        case 'BEN-TIMEOUT':
+          return '22233344455'
+        default:
+          return null
+      }
+    }
+
+    const all = [
+      {
+        beneficiaryId: 'BEN-001',
+        name: 'Ana Souza',
+        cpfMasked: '***.456.789-**',
+        agreementId: 'AGR-001',
+        activeAuthorization: true,
+        openInstallments: 3,
+      },
+      {
+        beneficiaryId: 'BEN-REJ',
+        name: 'Carlos Reis',
+        cpfMasked: '***.321.654-**',
+        agreementId: 'AGR-003',
+        activeAuthorization: false,
+        openInstallments: 1,
+      },
+      {
+        beneficiaryId: 'BEN-MARGIN',
+        name: 'Marina Alves',
+        cpfMasked: '***.222.111-**',
+        agreementId: 'AGR-004',
+        activeAuthorization: false,
+        openInstallments: 0,
+      },
+      {
+        beneficiaryId: 'BEN-TIMEOUT',
+        name: 'Luiz Mendes',
+        cpfMasked: '***.444.333-**',
+        agreementId: 'AGR-005',
+        activeAuthorization: true,
+        openInstallments: 2,
+      },
+    ]
+
+    const filtered = all.filter((beneficiary) => {
+      if (code !== null && beneficiary.beneficiaryId !== code) return false
+      if (cpf !== null && rawCpf(beneficiary.beneficiaryId) !== cpf) return false
+      if (query.length > 0) {
+        const id = beneficiary.beneficiaryId.toLowerCase()
+        const label = beneficiary.name.toLowerCase()
+        if (id.indexOf(query) < 0 && label.indexOf(query) < 0) return false
+      }
+      if (name.length > 0 && beneficiary.name.toLowerCase().indexOf(name) < 0)
+        return false
+      if (activeOnly && !beneficiary.activeAuthorization) return false
+      return true
+    })
+
+    const total = filtered.length
+    const from = Math.min(page * size, total)
+    const items = filtered.slice(from, from + size)
+
+    return HttpResponse.json({
+      items,
+      page,
+      size,
+      totalElements: total,
+      totalPages: total === 0 ? 0 : Math.ceil(total / size),
+    })
+  }),
+
   http.post(`${API_BASE_URL}/api/v1/portability-operations`, async ({ request }) => {
     const key = request.headers.get('idempotency-key') ?? ''
     const body = (await request.json()) as {

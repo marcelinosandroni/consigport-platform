@@ -18,6 +18,7 @@ import { operations } from './operations.ts'
 import { audit } from './audit.ts'
 import { wake } from './wake.ts'
 import { errors } from './errors.ts'
+import { search } from './search.ts'
 
 export const en = {
   common,
@@ -33,4 +34,5 @@ export const en = {
   audit,
   errors,
   wake,
+  search,
 } as const

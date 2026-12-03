@@ -68,9 +68,9 @@ export function HomePage({ t, systemState }: HomePageProps) {
               button that changes the address lies to the keyboard and to the
               screen reader. One primary per screen: the other action is a
               quiet anchor to the steps, not a second door. */}
-          <a href="/autorizacao" className={buttonClasses({ variant: 'primary' })}>
-            {t('home.ctaStart')}
-            <span aria-hidden="true">→</span>
+          <a href='/busca' className={buttonClasses({ variant: 'primary' })}>
+            {t('search.landing.cta')}
+            <span aria-hidden='true'>→</span>
           </a>
           <a href="#etapas" className={buttonClasses({ variant: 'secondary' })}>
             {t('home.ctaHow')}
