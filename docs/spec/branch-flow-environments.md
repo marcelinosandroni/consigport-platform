@@ -183,3 +183,41 @@ The owner promotes `develop` → `main` only after every box is checked at the *
 | DEV Postgres on the VM — backups? | No. DEV data is disposable; the schema is recreated by Flyway on boot. If a demo needs persistence, that is a task, not an accident. |
 | Should `cd-develop` also run on `main`? | No. `main` is production; the VM never runs production code. |
 | Release-please tag still created? | Yes — on merges to `main`, for versioning and changelog. It no longer deploys anything; the deploy is the owner's dispatch. |
+
+## 9. Regras de negócio (BR-BF-xx)
+
+- **BR-BF-01** — Apenas dois branches longos vivem: `develop` (integração) e `main` (produção); `staging` está aposentado (congelado como histórico, sem novos commits).
+- **BR-BF-02** — Branches de task (`feat/*`, `fix/*`, `docs/*`, `chore/*`) abrem PR sempre para `develop`; nunca PR de task direto para `main`.
+- **BR-BF-03** — `develop` → `main` somente após validação do owner nos domínios DEV e PR aprovado pelo owner; o deploy de produção é um dispatch manual (`cd-production`), nunca consequência do merge.
+- **BR-BF-04** — Todo merge em `develop` dispara `cd-deploy` automático na VM; se a saúde ficar vermelha, os containers anteriores permanecem em execução (sem deploy parcial).
+- **BR-BF-05** — Rollback em DEV = redeploy do SHA anterior; rollback em produção = dispatch `cd-production` com a tag anterior (digests fixos).
+
+## 10. Critérios de aceitação (release gate — checklist do §6)
+
+- **AC-BF-01** — CI verde em `develop`: lint, typecheck, unit, e2e e gates de spec/docs.
+- **AC-BF-02** — `cd-deploy` verde para o SHA exato (quatro health probes: frontend, backend, mock, panel).
+- **AC-BF-03** — Smoke em `consigport.dev.marcelinosandroni.com` end-to-end (opt-in → agenda → portabilidade → confirmação → trilha) com o beneficiário do caminho feliz.
+- **AC-BF-04** — Drills de falha em `payrollhub.dev.marcelinosandroni.com` (500 forçado, timeout, rejeição por margem, modo dormindo) respondendo de forma visível e recuperável pela UI.
+- **AC-BF-05** — Console de caos limpo (todos os toggles desligados, ou explicitamente documentados se uma demo exigir um ligado).
+- **AC-BF-06** — Gates de contrato: Spectral, `oasdiff` vs `main`, Schemathesis — sem breaking change.
+- **AC-BF-07** — PR `develop` → `main` aprovado pelo owner; após o merge, `cd-production` disparado pelo owner e smoke contra os domínios de produção.
+
+## 11. Fluxo de dados (promoção)
+
+```text
+task branch ── PR ──► develop ── CI verde ──► cd-deploy automático (VM, ambiente DEV)
+                                   │
+                                   ▼ (owner valida nos domínios dev)
+                         PR develop → main ── aprovação do owner ──► merge
+                                   │
+                                   ▼ (owner dispara)
+                         cd-production (dispatch + aprovação de ambiente)
+                                   │
+                                   ▼
+                              Produção (Vercel + Render)
+```
+
+## 12. Rastreabilidade
+
+- Origem: aposentadoria do staging (quota de free tier) e substituição por DEV permanente na EC2 VM; depende de `naming-domains.md` (domínios, env vars, DNS) e `payroll-hub-panel.md` (panel em DEV).
+- Contrato de implementação consolidado em `docs/contratos/implementacao.md` (§3.7).

@@ -98,3 +98,47 @@ Error codes are the stable English catalog already in the contract (`BENEFICIARY
 - Creating or editing beneficiaries (the Central owns the roster; the mock seeds it).
 - Full CPF display and any LGPD-sensitive field beyond the masked form.
 - Beneficiary-facing (not operator-facing) self-service.
+
+## 9. Histórias de usuário
+
+| ID | História | Valor |
+|---|---|---|
+| US-BS-01 | Como operador, quero digitar código, CPF ou nome no campo "Buscar beneficiário" e ver sugestões atualizadas à medida que digito, para encontrar o beneficiário rapidamente sem usar o mouse. | Agilidade no atendimento |
+| US-BS-02 | Como operador, quero percorrer a lista de sugestões com as setas do teclado e confirmar com Enter, para operar o balcão 100% pelo teclado. | Acessibilidade e velocidade |
+| US-BS-03 | Como operador, quero abrir a "Pesquisa avançada", preencher código/CPF/nome e marcar "apenas com autorização ativa", para localizar beneficiários habilitados para portabilidade. | Precisão na busca |
+| US-BS-04 | Como operador, quero que ao selecionar um beneficiário a sessão lembre dele nas telas seguintes (agenda, status, minhas operações), para não ter que buscá-lo novamente. | Contexto de sessão |
+
+## 10. Regras de negócio (BR-BS-xx)
+
+- **BR-BS-01** — Debounce de 300 ms após a última tecla; consultas com menos de 2 caracteres não disparam requisição.
+- **BR-BS-02** — Máximo de 20 resultados por consulta; o aviso "Mostrando até 20 resultados — refine a busca" aparece quando a página está cheia.
+- **BR-BS-03** — CPF exibido apenas mascarado (ex: `***.456.789-**`); o CPF bruto nunca aparece no typeahead nem na URL.
+- **BR-BS-04** — Selecionar um beneficiário define o beneficiário da sessão e navega para `/autorizar?beneficiary=<code>`; a seleção persiste nas telas seguintes.
+- **BR-BS-05** — Re-selecionar o mesmo beneficiário é idempotente: reusa o valor da sessão e adiciona no máximo uma entrada ao histórico de navegação.
+- **BR-BS-06** — 502/503 durante o wake-up da plataforma são tratados como "plataforma despertando" (estado padrão), não como falha nomeada; retry está disponível.
+- **BR-BS-07** — `query`/nome = prefix/contains no backend; `code` e `cpf` = match exato.
+
+## 11. Fluxo de dados
+
+```text
+Landing (CTA "Encontrar beneficiário")
+  → input "Buscar beneficiário"
+       └─ (debounce 300 ms, ≥ 2 caracteres) ─→ GET /api/v1/beneficiaries?query=...&size=20
+       ← Page<BeneficiarySummary> (máx. 20, CPF mascarado)
+  → typeahead (nome + código + CPF mascarado + convênio)
+       └─ ArrowDown/ArrowUp/Enter/Esc/Tab ─ navegação por teclado, sem foco preso
+       └─ Enter na linha ─→ salva beneficiário na sessão ─→ navega /autorizar?beneficiary=<code>
+  └─ "Pesquisa avançada" (modal)
+       → GET /api/v1/beneficiaries?code=&cpf=&name=&activeAuthorizationOnly=
+       └─ mesma lista de resultados
+Erros de rede/500 → estado padrão com retry; 502/503 → "plataforma despertando"
+```
+
+## 12. Definition of Done (implementação)
+
+- AC-01 a AC-06 verificadas; input com label e placeholder pt-BR; máscara de CPF aplicada; navegação por teclado sem ciclo de foco (foco nunca preso); sessão beneficiária sobrevivendo à navegação search → agenda → status; nenhum dado sensível (CPF bruto, tokens) exposto no frontend.
+
+## 13. Rastreabilidade
+
+- Origem: `SDD/APP.md` §7 (login fora de escopo); sessão IA d002c60 (beneficiário como contexto de sessão por query params).
+- Contrato de implementação consolidado em `docs/contratos/implementacao.md` (§3.1).

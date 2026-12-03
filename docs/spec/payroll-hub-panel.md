@@ -343,3 +343,44 @@ there.**
 verify` green with contract tests for every new endpoint; Spectral green with the new `Panel` tag;
 `oasdiff` without breaking change; this spec's acceptance criteria traced in
 [`docs/architecture/ARCHITECTURE_AND_TRACEABILITY.md`](../architecture/ARCHITECTURE_AND_TRACEABILITY.md).
+
+## 13. Histórias de usuário
+
+| ID | História | Valor |
+|---|---|---|
+| US-PH-01 | Como administrador do hub, quero ver métricas ao vivo (requisições/min, p50/p95, polls ativos, cards de saúde e feed de eventos) para operar o mock em demos e drills de falha. | Observabilidade da simulação |
+| US-PH-02 | Como administrador, quero criar/editar/excluir beneficiários, convênios, parcelas e autorizações em telas de cadastro, para montar cenários de teste sob demanda. | Montagem de cenários |
+| US-PH-03 | Como administrador, quero ligar/desligar toggles de caos (força 500, timeout, rejeição por margem, atraso de confirmação, Central dormindo) para reproduzir falhas controladas. | Drills de falha |
+| US-PH-04 | Como administrador, quero consultar o log de requisições (últimas 100) com filtros e resetar para fixtures, para validar comportamentos e limpar o estado entre demos. | Auditoria e limpeza |
+
+## 14. Regras de negócio (BR-PH-xx)
+
+- **BR-PH-01** — Painel e API `/_panel/*` existem apenas em DEV/MOCK; em produção respondem `404` e nenhum container do panel roda (`MOCK_PANEL_ENABLED=false`).
+- **BR-PH-02** — Endpoints `/_panel/*` sem HMAC (mesma origem, apenas DEV); exceção: criação de autorizações usa o endpoint assinado `POST /autorizacoes`.
+- **BR-PH-03** — Exclusão de beneficiário ou convênio referenciado é recusada com `409` e mensagem nomeando os registros bloqueadores (`blockedBy`).
+- **BR-PH-04** — Atraso de confirmação aceita apenas inteiros em `[2, 10]` s; fora do intervalo → `400` com erro de campo e o valor anterior permanece aplicado.
+- **BR-PH-05** — Banner não dispensável "afeta apenas o ambiente DEV/MOCK — nenhum dado ou serviço de produção é alcançável daqui" em todas as telas.
+- **BR-PH-06** — Estado do hub somente em memória (métricas: 500 amostras; eventos: 100; log: 100); reinício zera o estado; reset apenas via `POST /_admin/reset` com confirmação explícita.
+- **BR-PH-07** — Atualizações ao vivo via SSE com fallback de polling de 5 s; sem WebSocket.
+
+## 15. Fluxo de dados
+
+```text
+Browser ──► payroll-hub-panel (SPA, nginx :5174)
+             └─ same-origin (reverse proxy) ─► /_panel/*, /_admin/*, /autorizacoes ─► central-convenios-mock (:8081)
+                                                              (store em memória, HMAC, política de caos)
+Live:  GET /_panel/stream (SSE: métricas, eventos, log) com fallback polling de 5 s
+CRUD:  GET /_panel/registry → tabelas; POST/PUT/DELETE /_panel/{beneficiaries|agreements|installments};
+       DELETE /_panel/authorizations/{id}; criação de autorização → POST /autorizacoes (assinado)
+Caos:  GET/PUT /_panel/chaos (delay em [2,10]); POST /_panel/chaos/reset
+Reset: POST /_admin/reset (com confirmação) restaura fixtures de SeedData.java
+```
+
+## 16. Definition of Done (implementação)
+
+- `npm run lint`, `typecheck` e `test:unit` verdes em `payroll-hub-panel/`; `./mvnw -pl central-convenios-mock -am verify` com testes de contrato para cada novo endpoint; Spectral verde com a tag `Panel`; `oasdiff` sem breaking change; AC-05.2 (produção responde `404` em `/_panel/*`) verificada contra o hostname de produção.
+
+## 17. Rastreabilidade
+
+- Origem: produto "Payroll Hub" painel operável do simulated Central; dependências: `naming-domains.md` (domínios e env vars), `branch-flow-environments.md` (DEV na VM), `contracts/central-api.yaml` (tag `Panel`).
+- Contrato de implementação consolidado em `docs/contratos/implementacao.md` (§3.5).

@@ -192,3 +192,31 @@ show the variable **names** with placeholder values only.
 | Named tunnel vs proxied A records for DEV? | Recommendation: named tunnel (no inbound ports). The proxied-A path is documented as the fallback so the VM can be reached while the tunnel is adopted. |
 | Does the production hub need its own health endpoint name? | The operator UI already treats a cold hub as a feature (wake handling); no new endpoint needed — the `503`/`Retry-After` contract covers it. |
 | IPv6 for DEV? | Optional Cloudflare proxy covers it at the edge; the VM is IPv4-only, which is acceptable for DEV. |
+
+## 5. Regras de negócio (BR-ND-xx) e critérios de aceitação
+
+- **BR-ND-01** — Nomes de produto em código: duas palavras minúsculas (`payroll-hub`); em prosa, title case ("Payroll Hub"); nunca misturado dentro de um mesmo artefato.
+- **BR-ND-02** — Domínios no formato `<superfície>.<env>.marcelinosandroni.com`; `dev` é o único ambiente não-produção; sufixos `-stg`, `-staging` ou `-hmg` não sobrevivem em nomes novos.
+- **BR-ND-03** — `VITE_*` apenas nos frontends (build-time, público); variáveis de servidor sem prefixo, nunca públicas; segredos existem somente no ambiente do servidor (arquivo do VM ou secret store do Render).
+- **BR-ND-04** — O painel não existe em produção (`MOCK_PANEL_ENABLED=false`); `payrollhub.marcelinosandroni.com` serve ao `CENTRAL_BASE_URL` do backend, não a publicar o console.
+
+**Critérios de aceitação (naming/domains):**
+
+- **AC-ND-01** — Nenhum nome novo de serviço, container, imagem ou domínio contém `stg`, `staging` ou `hmg`.
+- **AC-ND-02** — `consigport.dev.marcelinosandroni.com` e `payrollhub.dev.marcelinosandroni.com` resolvem na EC2 VM (77.112.178.71 / túnel cloudflared) e expõem :5173 e :5174, respectivamente.
+- **AC-ND-03** — `payrollhub.marcelinosandroni.com` aponta para o serviço Render do mock (domínio customizado) e o backend de produção o usa como `CENTRAL_BASE_URL`.
+- **AC-ND-04** — Nenhuma variável de segredo aparece em `.env.example` nem no bundle do frontend.
+
+## 6. Fluxo de dados (implantação)
+
+```text
+push develop ──► cd-deploy (SSH na VM 77.112.178.71)
+              ──► compose.dev.yaml (frontend :5173, backend :8080, mock :8081, panel :5174)
+              ──► cloudflared (túnel nomeado) ──► consigport.dev… → :5173 ; payrollhub.dev… → :5174
+Produção: tag/main ──► aprovação do owner ──► cd-production (dispatch) ──► Vercel (front) + Render (API + mock)
+```
+
+## 7. Rastreabilidade
+
+- Origem: decisões de nomeação e domínio do produto Payroll Hub; dependências: `payroll-hub-panel.md` (painel), `branch-flow-environments.md` (branches e ambientes), `docs/process/DEPLOY.md` (implantação atual).
+- Contrato de implementação consolidado em `docs/contratos/implementacao.md` (§3.6).
