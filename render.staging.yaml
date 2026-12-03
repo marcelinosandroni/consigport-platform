@@ -1,70 +1,76 @@
-# ConsigPort staging on Render — same shape as render.yaml (production), with
-# its own branch (`staging`) and its own suffixed resources. Homologation lives
-# and dies by command: `scripts/render-staging-up.sh` creates the stack,
-# `scripts/render-staging-down.sh` destroys it (Phase 5, task 5.16).
+# ConsigPort development environment on Render — blueprint paralelo ao
+# render.yaml (produção), apontando para a branch `develop` com recursos
+# sufixados `-dev`. Não há `staging` neste arquivo: o stack de homologação
+# (branch `staging`, nomes `-stg`, banco externo no Supabase) vive no mesmo
+# caminho por histórico de ciclo; este arquivo é o alvo do CI de develop.
 # Referência: https://render.com/docs/blueprint-spec
+#
+# Aplicar: Dashboard do Render → New Blueprint (repo consigport-platform,
+# branch develop), ou CLI: `render ea blueprints create` → `plan` → `approve`.
+# O blueprint tem `--auto-sync=false`: nada na infra muda sem aprovação explícita.
+#
+# ATENÇÃO (plano free, vigente): o Render admite APENAS UM Postgres `free`
+# ativo por workspace — a produção já ocupa a vaga (`consigport-db`). Uma
+# `databases:` com `consigport-db-dev` aqui só aplica se a vaga estiver livre
+# (produção derrubada) ou no workspace de desenvolvimento. Caso contrário, o
+# banco de develop é um Postgres externo (mesma rota do staging) e as três
+# envs de conexão são injetadas via API, nunca commitadas.
 
 services:
   # ── Backend core — Java 21 / Spring Boot (hexagonal + DDD + ACL) ───────────
   - type: web
-    name: consigport-api-stg
+    name: consigport-api-dev
     runtime: docker
     repo: https://github.com/marcelinosandroni/consigport-platform
-    branch: staging # homologação: cada push em staging reconstrói o serviço
-    region: ohio # mesma região do backend de produção
-    plan: free # provisório: a cota free (750 h/workspace/mês) só fecha porque
-    # o staging NASCE e MORRE por comando — `down` depois de homologar.
+    branch: develop # CI de develop: cada push em develop reconstrói o serviço
+    region: ohio # mesma região da produção
+    plan: free # provisório: sem método de pagamento na conta ainda
     dockerfilePath: ./backend/Dockerfile
     dockerContext: . # o reactor parent fica na raiz do repo
     healthCheckPath: /actuator/health
     envVars:
-      # O Render injeta PORT=10000 por padrão; o Spring lê SERVER_PORT — o mesmo
-      # valor, então o port scanner e a aplicação concordam.
+      # O Render injeta PORT=10000 por padrão; o Spring lê SERVER_PORT — o
+      # mesmo valor, então o port scanner e a aplicação concordam.
       - key: SERVER_PORT
         value: "10000"
-      # BANCO DE STAGING: Postgres externo (rota Supabase, escolhida em
-      # 01/12/2026). O Render free permite APENAS UM Postgres ativo por
-      # workspace e a produção ocupa a vaga — um `databases:` aqui faria o sync
-      # falhar (ver docs/process/DEPLOY.md, "Staging de homologação").
-      #
-      # As três envs abaixo NÃO entram no blueprint: o host o responsável
-      # escreve em um arquivo na máquina (~/.consigport-staging-supabase.env,
-      # nunca no chat nem no repo) e o `render-staging-up.sh` as injeta via API
-      # depois que o serviço existe — uma env-var nova redeploya o serviço
-      # sozinha. O Flyway cria o schema no primeiro boot.
-      #   DATABASE_URL=jdbc:postgresql://<POOLER-do-supabase>:5432/postgres
-      # O host do arquivo é o POOLER (`aws-0-<regiao>.pooler.supabase.com`), não
-      # o direto (`db.<ref>.supabase.co`): a conexão direta do Supabase é
-      # IPv6-only (verificado 01/12/2026 por getaddrinfo) e o Render não tem
-      # egresso IPv6 — o boot morria com Connection refused. O usuário do
-      # pooler é `postgres.<ref>` (não apenas `postgres`).
-      #   POSTGRES_USER=postgres.<ref>
-      #   POSTGRES_PASSWORD=<senha-do-projeto>
-      # Segredo aleatório de 256 bits; o mock de staging herda o mesmo.
+      # URL JDBC do banco de develop. Sem credenciais na autoridade da URL:
+      # o driver trata `user:senha@` como host e falha com
+      # UnknownHostException. POSTGRES_USER/PASSWORD entram via fromDatabase.
+      # Quando o banco é um Render Postgres interno, o host (dpg-…) só existe
+      # depois da primeira sync — valor abaixo é o placeholder registrado após
+      # o `up` descobrir o host, igual ao ciclo de staging.
+      - key: DATABASE_URL
+        value: jdbc:postgresql://<host-interno-do-db-dev>:5432/consigport
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: consigport-db-dev
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: consigport-db-dev
+          property: password
+      # Segredo aleatório de 256 bits gerado uma vez; o mock abaixo herda o
+      # mesmo valor — o mock recusa uma assinatura que não consegue reproduzir.
       - key: HMAC_SECRET
         generateValue: true
-      # O mock da Central. O plano free não recebe tráfego da rede privada
-      # (limitação do free: só serviços pagos recebem), então a chamada sai pela
-      # URL pública — o HMAC segue válido. Se o Render atribuir um sufixo ao
-      # nome do mock (`consigport-central-mock-stg-xxxxx`), o `up` reescreve
-      # este valor com a URL real antes da segunda passada.
+      # Chamada à Central sai pela URL pública do mock: no plano free o mock
+      # não recebe tráfego da rede privada (só serviços pagos recebem). O
+      # sufixo do serviço é atribuído pelo Render; o `up` reescreve este valor
+      # com a URL real antes da segunda passada.
       - key: CENTRAL_BASE_URL
-        value: https://consigport-central-mock-stg-ilad.onrender.com
+        value: https://consigport-central-mock-dev.onrender.com
       # Origens permitidas no CORS. Lista EXATA (CorsConfig usa
-      # `allowedOrigins`, sem padrões): o preview da Vercel do branch `staging`
-      # (o alias estável por branch é `<projeto>-git-<branch>-<slug-do-time>.vercel.app`) e a origem local. Se o preview mudar de endereço,
-      # ajuste aqui, comite em staging, `plan` + `approve` — e refaça o build
-      # do preview. Os previews da Vercel ficam atrás da proteção de deploy
-      # (SSO): só a conta do responsável abre.
+      # `allowedOrigins`, sem padrões): preview do Vercel do branch develop
+      # (domínio estável do projeto de desenvolvimento) e a origem local.
       - key: CORS_ALLOWED_ORIGINS
-        value: https://consigport-git-staging-marcelinosandronis-projects.vercel.app,http://localhost:5173
+        value: https://consigport-dev.vercel.app,http://localhost:5173
 
   # ── Central mock — a Central externa, simulada em memória ──────────────────
   - type: web
-    name: consigport-central-mock-stg
+    name: consigport-central-mock-dev
     runtime: docker
     repo: https://github.com/marcelinosandroni/consigport-platform
-    branch: staging
+    branch: develop
     region: ohio
     plan: free
     dockerfilePath: ./central-convenios-mock/Dockerfile
@@ -73,11 +79,10 @@ services:
     envVars:
       - key: SERVER_PORT
         value: "10000"
-      # O mesmo segredo do HMAC_SECRET do api-stg — o mock recusa uma assinatura
-      # que não consegue reproduzir (500 no backend se divergirem).
+      # O mesmo segredo do HMAC_SECRET do api-dev — herança via fromService.
       - key: MOCK_HMAC_SECRET
         fromService:
-          name: consigport-api-stg
+          name: consigport-api-dev
           type: web
           envVarKey: HMAC_SECRET
       - key: MOCK_HMAC_TOLERANCE_SECONDS
@@ -89,3 +94,10 @@ services:
       - key: MOCK_TIMEOUT_DELAY_MS
         value: "6000"
 
+databases:
+  # Render Postgres (PG 18): o Flyway cria o schema no primeiro boot do backend.
+  - name: consigport-db-dev
+    databaseName: consigport
+    region: ohio # mesma região dos serviços: alcançável pela rede privada
+    plan: free # provisório: expira ~30 dias após a criação; upgrade preserva dados
+    ipAllowList: [] # sem entradas = somente conexões pela rede privada

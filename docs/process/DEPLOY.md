@@ -206,3 +206,34 @@ service consigport-central-mock-2mdv https://consigport-central-mock-2mdv.onrend
 Pendente por decisão do responsável: a vaga do Postgres free (as três opções
 acima). Escolhida a opção 1 ou 2, um `up` completo sobe os três recursos e o
 roteiro de validação do responsável roda contra o preview.
+
+## Ambiente de desenvolvimento (develop) — CI local na VM EC2
+
+- **`develop` é a linha de integração contínua.** Todo PR de `feat/*`,
+  `fix/*`, `docs/*` e `chore/*` tem como destino obrigatório `develop` — nunca
+  `main` (veja `docs/process/GITFLOW.md`, regra de ouro: feature → develop →
+  staging → main).
+- **O CI de develop roda localmente na VM EC2:** build das imagens Docker do
+  backend e do mock (`central-convenios-mock`), execução da suíte de testes e
+  validação do blueprint de develop (`render blueprints validate ./render.staging.yaml`).
+  O `render.yaml` de produção não é tocado por este CI.
+- `render.staging.yaml` (variante develop) aponta para a branch `develop` e
+  declara no Render os serviços `consigport-api-dev` e
+  `consigport-central-mock-dev` mais o banco `consigport-db-dev`, com CORS
+  liberado para `https://consigport-dev.vercel.app` (preview do Vercel do
+  branch develop) e `http://localhost:5173` (desenvolvimento local).
+
+## Promoção para produção (main) — somente após aprovação
+
+- `main` recebe código **apenas vindo de `staging`** (merge de release
+  aprovado). Push direto é proibido e não se abre PR de feature para `main`.
+- O caminho de promoção é `develop → staging → main`: depois de integrado e
+  validado em develop, o release vai para `staging` (homologação da stack
+  completa no Render, recursos `-stg`) e, somente após aprovação explícita do
+  responsável, é mergado em `main`, o que dispara o deploy de produção.
+- **Infra no Render não se aplica sozinha:** ambos os blueprints
+  (`render.yaml` e `render.staging.yaml`) rodam com `--auto-sync=false`.
+  Qualquer mudança de infraestrutura requer `render ea blueprints plan <id>`
+  → `render ea blueprints approve <id>` (aprovação explícita). Um push em
+  `main` reconstrói as imagens dos serviços quando o código muda, sem alterar
+  a infraestrutura.
