@@ -40,7 +40,9 @@ describe('PortabilityContent', () => {
     // The amounts are the agenda's, and the total is their exact sum.
     expect(screen.getByText('R$ 450,00 · 5 de dez. de 2026')).toBeInTheDocument()
     expect(screen.getByText('R$ 300,00 · 5 de jan. de 2027')).toBeInTheDocument()
-    expect(screen.getByText('R$ 750,00')).toBeInTheDocument()
+    // The total is the sum of the selected installments, shown in the
+    // selection summary and echoed in the simulator's comparison table.
+    expect(screen.getAllByText('R$ 750,00')).toHaveLength(2)
     expect(screen.getByText('/mês')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Alterar parcelas' })).toHaveAttribute(
       'href',

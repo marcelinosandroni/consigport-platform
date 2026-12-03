@@ -12,6 +12,7 @@ import { Card } from '../../../shared/ui/card.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { ReceivingAccountForm } from '../ui/receiving-account-form.tsx'
+import { SavingsSimulator } from '../ui/savings-simulator.tsx'
 
 /**
  * The portability request.
@@ -263,7 +264,13 @@ export async function PortabilityContent({
         beneficiaryId={beneficiaryId}
         agreementId={agreementId}
         installmentIds={installmentIds}
-      />
+      >
+        <SavingsSimulator
+          installments={selected}
+          locale={locale}
+          t={t}
+        />
+      </ReceivingAccountForm>
     </>
   )
 }

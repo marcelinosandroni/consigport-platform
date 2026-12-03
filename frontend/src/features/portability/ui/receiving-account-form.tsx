@@ -3,13 +3,14 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { ReactNode } from 'react'
+
 import { submitPortabilityOperation, type PortabilityState } from '../actions.ts'
 import { createIdempotencyKey } from '../idempotency.ts'
 import { useLocale } from '../../../shared/i18n/provider.tsx'
 import { queueSubmission, unqueueSubmission, useQueue } from '../../../shared/api/queue-store.ts'
 import type { QueuedSubmission } from '../../../shared/api/queue.ts'
 import { useWakeProbe } from '../../../shared/api/use-wake-probe.ts'
-import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
 import { TextField } from '../../../shared/ui/field.tsx'
 import { SubmitOperation } from './submit-operation.tsx'
@@ -33,6 +34,12 @@ export type ReceivingAccountFormProps = {
   beneficiaryId: string
   agreementId: string
   installmentIds: readonly string[]
+  /**
+   * The step rendered between the review and the submission feedback — the
+   * savings simulator, which owns the "Continuar para portabilidade" CTA and
+   * submits this very form with the proposal values attached.
+   */
+  children?: ReactNode
 }
 
 const INITIAL_STATE: PortabilityState = { status: 'idle' }
@@ -69,6 +76,7 @@ export function ReceivingAccountForm({
   beneficiaryId,
   agreementId,
   installmentIds,
+  children,
 }: ReceivingAccountFormProps) {
   const { t } = useTranslation()
   const { locale } = useLocale()
@@ -260,26 +268,19 @@ export function ReceivingAccountForm({
         <p className='text-body-md text-text-secondary'>{t('portability.idempotencyNote')}</p>
       </Card>
 
-      <div className='flex flex-wrap items-center gap-space-md'>
-        <button
-          type='button'
-          className={buttonClasses({ variant: 'primary' })}
-          disabled={pending}
-          onClick={handleSubmit}
-        >
-          {pending ? t('portability.submitting') : t('portability.submit')}
-        </button>
-      </div>
+      {children}
 
       <p className='text-body-sm text-text-secondary'>{t('portability.reviewSafe')}</p>
 
-      <SubmitOperation
+      <div className='flex flex-wrap justify-end gap-space-md pt-space-sm'>
+        <SubmitOperation
         state={state}
         installmentIds={installmentIds}
         agendaHref={`/agenda?beneficiaryId=${encodeURIComponent(beneficiaryId)}`}
         pending={pending}
         queue={inQueue && servicesAsleep ? (pending ? 'replaying' : 'queued') : null}
       />
+      </div>
     </form>
   )
 }

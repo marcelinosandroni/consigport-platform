@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -44,7 +44,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByText('PRT-20261128-0001')).toBeInTheDocument()
@@ -65,10 +65,10 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
     await waitFor(() => expect(screen.getByText('PRT-20261128-0001')).toBeInTheDocument())
 
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
     await waitFor(() => expect(keys.length).toBe(2))
 
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/i)
@@ -88,11 +88,11 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
     await waitFor(() => expect(keys.length).toBe(1))
 
     await user.type(screen.getByLabelText('Conta'), '9')
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
     await waitFor(() => expect(keys.length).toBe(2))
 
     expect(keys[1]).not.toBe(keys[0])
@@ -119,7 +119,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
@@ -152,7 +152,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Uma das parcelas não é elegível.')
@@ -181,7 +181,7 @@ describe('ReceivingAccountForm', () => {
     renderForm(['PAR-001', 'PAR-003'])
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Uma das parcelas não é elegível.')
@@ -219,7 +219,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
@@ -271,7 +271,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('A Central de Convênios está indisponível.')
@@ -342,7 +342,7 @@ describe('the queue of the sleeping API', () => {
 
   const submit = async (user: ReturnType<typeof userEvent.setup>) => {
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
   }
 
   it('queues the submission the API could not answer', async () => {

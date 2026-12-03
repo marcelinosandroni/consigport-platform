@@ -14,6 +14,7 @@ import { notFound } from './notFound.ts'
 import { authorization } from './authorization.ts'
 import { agenda } from './agenda.ts'
 import { portability } from './portability.ts'
+import { simulator } from './simulator.ts'
 import { operations } from './operations.ts'
 import { audit } from './audit.ts'
 import { wake } from './wake.ts'
@@ -29,6 +30,7 @@ export const es = {
   authorization,
   agenda,
   portability,
+  simulator,
   operations,
   audit,
   errors,

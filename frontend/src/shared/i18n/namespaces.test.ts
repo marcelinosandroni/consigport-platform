@@ -20,6 +20,7 @@ const NAMESPACES = [
   'authorization',
   'agenda',
   'portability',
+  'simulator',
   'operations',
   'audit',
   'errors',
