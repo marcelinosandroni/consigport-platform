@@ -4,6 +4,7 @@ import br.com.consigport.central.api.dto.PortabilityAcceptedResponse;
 import br.com.consigport.central.api.dto.PortabilityRequest;
 import br.com.consigport.central.api.dto.StatusResponse;
 import br.com.consigport.central.chaos.ChaosPolicy;
+import br.com.consigport.central.chaos.ChaosState;
 import br.com.consigport.central.domain.Installment;
 import br.com.consigport.central.domain.Installment.InstallmentStatus;
 import br.com.consigport.central.domain.Operation;
@@ -35,6 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
  * protocol and starts as {@code PENDENTE}; the confirmation is asynchronous (task 1.5).
  * Installments that do not belong to the beneficiary, or that are not {@code ABERTA},
  * produce {@code 422 PARCELA_INVALIDA} (BR-04).
+ *
+ * <p>Honors the panel-driven chaos toggles: {@code Central sleeping} answers
+ * {@code 503} with {@code Retry-After: 30}, {@code Force timeout on status} sleeps
+ * before answering, and {@code Reject by margin} rejects every new operation with
+ * {@code MARGEM_CONSIGNADA_INSUFICIENTE}.
  */
 @RestController
 @RequestMapping("/operacoes-portabilidade")
@@ -44,16 +50,19 @@ public class PortabilityController {
   private final InMemoryCentralStore store;
   private final TransitionScheduler scheduler;
   private final IdempotencyRegistry idempotencia;
-  private final ChaosPolicy chaos;
+  private final ChaosPolicy chaosPolicy;
+  private final ChaosState chaos;
 
   public PortabilityController(
       InMemoryCentralStore store,
       TransitionScheduler scheduler,
       IdempotencyRegistry idempotencia,
-      ChaosPolicy chaos) {
+      ChaosPolicy chaosPolicy,
+      ChaosState chaos) {
     this.store = store;
     this.scheduler = scheduler;
     this.idempotencia = idempotencia;
+    this.chaosPolicy = chaosPolicy;
     this.chaos = chaos;
   }
 
@@ -63,6 +72,17 @@ public class PortabilityController {
       @Valid @RequestBody PortabilityRequest request,
       @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
       HttpServletRequest servletRequest) {
+    if (chaos.sleeping()) {
+      return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+          .header(HttpHeaders.RETRY_AFTER, "30")
+          .build();
+    }
+    if (chaos.rejectByMargin()) {
+      throw new CentralException(
+          HttpStatus.UNPROCESSABLE_ENTITY,
+          "MARGEM_CONSIGNADA_INSUFICIENTE",
+          "Rejeição forçada pelo cenário de margem insuficiente do painel.");
+    }
     if (idempotencyKey == null || idempotencyKey.isBlank()) {
       throw new CentralException(
           HttpStatus.BAD_REQUEST,
@@ -103,8 +123,12 @@ public class PortabilityController {
       @PathVariable String protocolo,
       @RequestHeader(value = "X-Mock-Force-Error", required = false) String forceError,
       @RequestHeader(value = "X-Mock-Delay-Ms", required = false) String delayMs) {
-    chaos.aplicarErroForcado(forceError);
-    chaos.aplicarAtraso(delayMs);
+    if (chaos.sleeping()) {
+      return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+          .header(HttpHeaders.RETRY_AFTER, "30")
+          .build();
+    }
+    chaosPolicy.aplicarErroForcado(forceError);
 
     Operation operacao =
         store
@@ -116,7 +140,13 @@ public class PortabilityController {
                         "OPERACAO_NAO_ENCONTRADA",
                         "Operação não encontrada para o protocolo informado."));
 
-    chaos.aplicarTimeoutDeterministico(operacao.protocolo(), operacao.beneficiarioId());
+    store.registrarLeituraDeStatus(protocolo);
+
+    if (chaos.statusForceTimeout()) {
+      dormir(chaos.confirmationDelaySeconds() * 1000L);
+    }
+    chaosPolicy.aplicarAtraso(delayMs);
+    chaosPolicy.aplicarTimeoutDeterministico(operacao.protocolo(), operacao.beneficiarioId());
 
     if (operacao.status() == OperationStatus.PENDENTE) {
       return ResponseEntity.status(HttpStatus.NO_CONTENT)
@@ -145,6 +175,14 @@ public class PortabilityController {
             "PARCELA_INVALIDA",
             "A parcela %s não está aberta.".formatted(parcelaId));
       }
+    }
+  }
+
+  private static void dormir(long millis) {
+    try {
+      Thread.sleep(millis);
+    } catch (InterruptedException exception) {
+      Thread.currentThread().interrupt();
     }
   }
 }

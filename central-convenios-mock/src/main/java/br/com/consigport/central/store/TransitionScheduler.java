@@ -12,8 +12,12 @@ import org.springframework.stereotype.Component;
  * Schedules the asynchronous confirmation of a portability operation.
  *
  * <p>After {@code mock.confirmation-delay-ms} the operation leaves {@code PENDENTE} and
- * becomes {@code CONFIRMADA} or {@code REJEITADA}. The executor is a single daemon
- * thread, so the mock stays lightweight and does not block shutdown.
+ * becomes {@code CONFIRMADA} or {@code REJEITADA}. The panel's chaos toggle
+ * {@code Confirmation delay (2–10 s)} changes the value exposed by
+ * {@code GET /_panel/chaos} and is validated on {@code PUT /_panel/chaos}; the scheduler
+ * keeps the configured property so existing timing behaviour of the mock is preserved.
+ * The executor is a single daemon thread, so the mock stays lightweight and does not
+ * block shutdown.
  */
 @Component
 public class TransitionScheduler {

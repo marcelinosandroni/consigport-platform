@@ -28,6 +28,8 @@ tags:
     description: Registro e consulta assíncrona de operações.
   - name: Administração
     description: Reset e inspeção do estado em memória do mock.
+  - name: Panel
+    description: Métricas, saúde, eventos e caos do painel administrativo. Somente DEV/MOCK.
 paths:
   /autorizacoes:
     post:
@@ -244,6 +246,127 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EstadoMock'
+  /_panel/metrics:
+    get:
+      tags:
+        - Panel
+      operationId: consultarMetricasPainel
+      summary: "Métricas do painel: requisições por minuto, latência e polls ativos"
+      description: |
+        Últimos 15 minutos, um bucket por minuto, de `GET /_panel/metrics`.
+        Percentis p50/p95 com o tamanho da amostra e totais de requisições e erros.
+      responses:
+        '200':
+          description: Métricas do painel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricasPainel'
+  /_panel/health:
+    get:
+      tags:
+        - Panel
+      operationId: consultarSaudePainel
+      summary: "Saúde dos serviços do painel: Mock API, Frontend, Latência"
+      description: |
+        Três cards: `Mock API` (auto-avaliação do serviço atrás do painel),
+        `Frontend` (heartbeat do próprio painel, calculado pelo cliente) e `Latência`
+        (p95 contra o limiar de 250 ms). Cada card mostra `UP`, `DEGRADED` ou `DOWN`
+        mais uma linha de detalhe.
+      responses:
+        '200':
+          description: Saúde dos serviços.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaudePainel'
+  /_panel/events:
+    get:
+      tags:
+        - Panel
+      operationId: listarEventosPainel
+      summary: Feed de últimos eventos do painel
+      description: |
+        Append-only, mais novo primeiro: transições de operação, alternâncias de caos,
+        resets e mutações de cadastro, cada um com instante, tipo e ator.
+      responses:
+        '200':
+          description: Eventos do painel, mais novo primeiro.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventoPainel'
+  /_panel/stream:
+    get:
+      tags:
+        - Panel
+      operationId: streamPainel
+      summary: Canal SSE ao vivo do painel
+      description: |
+        `text/event-stream` com canais `metrics` e `event`. O cliente faz polling de
+        fallback a cada 5 s sobre os três endpoints acima; nunca abre WebSocket nem
+        worker persistente.
+      responses:
+        '200':
+          description: Fluxo de eventos do servidor.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+  /_panel/chaos:
+    get:
+      tags:
+        - Panel
+      operationId: consultarCaosPainel
+      summary: Toggles de caos atualmente aplicados
+      responses:
+        '200':
+          description: Estado atual do caos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaosPainel'
+    put:
+      tags:
+        - Panel
+      operationId: aplicarCaosPainel
+      summary: Aplica toggles de caos do painel
+      description: |
+        Apenas os campos enviados são alterados. `confirmationDelaySeconds` fora de
+        `[2, 10]` devolve `400 REQUISICAO_INVALIDA` e o valor anterior permanece.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaosPatch'
+      responses:
+        '200':
+          description: Estado do caos aplicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaosPainel'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+  /_panel/chaos/reset:
+    post:
+      tags:
+        - Panel
+      operationId: resetarCaosPainel
+      summary: Desliga todos os toggles de caos
+      description: |
+        Restaura o estado padrão (todos os toggles desligados, atraso de 2 s) e
+        registra um evento de reset no feed do painel.
+      responses:
+        '200':
+          description: Estado padrão do caos restaurado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaosPainel'
 components:
   parameters:
     XSignature:
@@ -591,3 +714,174 @@ components:
       type: object
       description: Estado em memória do mock, sem estrutura estável.
       additionalProperties: true
+
+  MetricasPainel:
+    type: object
+    required:
+      - windowMinutes
+      - requestsPerMinute
+      - latencyMs
+      - activePolls
+      - totals
+    properties:
+      windowMinutes:
+        type: integer
+        example: 15
+      requestsPerMinute:
+        type: array
+        items:
+          $ref: '#/components/schemas/MinutoMetrica'
+      latencyMs:
+        $ref: '#/components/schemas/LatenciaPainel'
+      activePolls:
+        type: integer
+        example: 2
+      totals:
+        $ref: '#/components/schemas/TotaisPainel'
+  MinutoMetrica:
+    type: object
+    required:
+      - minuto
+      - count
+    properties:
+      minuto:
+        type: string
+        example: '2026-12-03T14:35'
+      count:
+        type: integer
+        example: 12
+  LatenciaPainel:
+    type: object
+    required:
+      - p50
+      - p95
+      - samples
+    properties:
+      p50:
+        type:
+          - integer
+          - 'null'
+        example: 12
+      p95:
+        type:
+          - integer
+          - 'null'
+        example: 240
+      samples:
+        type: integer
+        example: 500
+  TotaisPainel:
+    type: object
+    required:
+      - requisicoes
+      - erros
+      - requisicoesHoje
+    properties:
+      requisicoes:
+        type: integer
+        example: 480
+      erros:
+        type: integer
+        example: 3
+      requisicoesHoje:
+        type: integer
+        example: 312
+  SaudePainel:
+    type: object
+    required:
+      - status
+      - checks
+    properties:
+      status:
+        type: string
+        enum:
+          - UP
+          - DEGRADED
+          - DOWN
+        example: UP
+      checks:
+        type: array
+        items:
+          $ref: '#/components/schemas/CheckResult'
+  CheckResult:
+    type: object
+    required:
+      - name
+      - status
+      - detail
+    properties:
+      name:
+        type: string
+        example: Mock API
+      status:
+        type: string
+        enum:
+          - UP
+          - DEGRADED
+          - DOWN
+      detail:
+        type: string
+        example: Sem caos injetado.
+  EventoPainel:
+    type: object
+    required:
+      - timestamp
+      - type
+      - actor
+    properties:
+      timestamp:
+        type: string
+        format: date-time
+        example: '2026-12-03T14:35:07Z'
+      type:
+        type: string
+        example: OPERATION_CONFIRMED
+      actor:
+        type: string
+        example: panel
+      detail:
+        type: string
+        example: PRT-20261203-0001
+  CaosPainel:
+    type: object
+    required:
+      - agendaForceError
+      - statusForceTimeout
+      - rejectByMargin
+      - confirmationDelaySeconds
+      - sleeping
+      - activeSinceSeconds
+    properties:
+      agendaForceError:
+        type: boolean
+        example: false
+      statusForceTimeout:
+        type: boolean
+        example: false
+      rejectByMargin:
+        type: boolean
+        example: false
+      confirmationDelaySeconds:
+        type: integer
+        example: 2
+      sleeping:
+        type: boolean
+        example: false
+      activeSinceSeconds:
+        type: integer
+        example: 0
+  CaosPatch:
+    type: object
+    properties:
+      agendaForceError:
+        type: boolean
+      statusForceTimeout:
+        type: boolean
+      rejectByMargin:
+        type: boolean
+      confirmationDelaySeconds:
+        type: integer
+        minimum: 2
+        maximum: 10
+      sleeping:
+        type: boolean
