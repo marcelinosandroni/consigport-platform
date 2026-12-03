@@ -2857,6 +2857,52 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 4. **Prova real:** a suíte rodou AQUI contra a produção —
    **6 passed (6)** em 4,8 s (serviços quentes).
 
+## Sessão #81 — Specs da parte app: busca de beneficiário, operações, chat e simulador
+
+- **Data:** 2026-12-03
+- **Agente / Modelo:** Hermes Agent — Step 5 Preview (`stepfun-ai/step-5-preview`, provider NVIDIA via gateway)
+- **Branch:** `docs/app-beneficiary-ops`
+- **Papel:** operação delegada a um subagente pelo orquestrador; escopo restrito a documentação.
+- **Objetivo:** escrever as specs de produto (formato SDD) da parte app da
+  plataforma, sem tocar em código.
+
+### Atividades Realizadas:
+1. **Busca de beneficiário (substitui o login):**
+   - [`../spec/beneficiary-search.md`](../spec/beneficiary-search.md) — campo de
+     busca com autocomplete (código, CPF ou nome), navegação por teclado, modal
+     de pesquisa avançada com o filtro "apenas com autorização ativa",
+     requisitos FR-xx, critérios de aceite, contrato `GET /api/v1/beneficiaries`
+     e textos pt-BR.
+2. **Minhas operações:**
+   - [`../spec/my-operations.md`](../spec/my-operations.md) — lista das operações
+     do beneficiário com filtros (status, período), busca por protocolo, ações
+     `Ver trilha` e `Baixar comprovante` (PDF), estado vazio; depende de
+     beneficiary-search e das rotas de leitura já existentes.
+3. **Chat de atendimento por IA:**
+   - [`../spec/ai-support-chat.md`](../spec/ai-support-chat.md) — painel acoplado,
+     contexto do beneficiário da sessão, quick replies (`Falar com atendente`,
+     `Baixar comprovante`, `Nova portabilidade`), guardrails (sem aconselhamento
+     financeiro, sem dado fabricado, fallback humano, sem mutação) e leitura pela
+     mesma API, sem novo endpoint.
+4. **Simulador de economia:**
+   - [`../spec/savings-simulator.md`](../spec/savings-simulator.md) — credor
+     atual vs. novo, economia mensal e total, barras de comparação de CET,
+     CTA `Continuar para portabilidade`; cálculo 100% cliente-side sobre a
+     agenda, sem chamada à Central.
+5. **Inventário de telas (parte app):**
+   - [`../design/stitch/app-screen-inventory.md`](../design/stitch/app-screen-inventory.md) —
+     projeto Stitch `17292363377025621223`; 9 telas (Landing, Busca de
+     Beneficiário, Autorizar Convênio, Agenda de Descontos, Solicitar
+     Portabilidade + Simulador, Status da Operação, Trilha de Eventos, Minhas
+     Operações, Chat de Atendimento IA) com propósito, elementos-chave, CTA
+     principal e o encadeamento até a próxima tela.
+6. **Restrições do prompt honradas:** tudo no repo em inglês (prosa,
+   identificadores, commits); textos de UI em pt-BR dentro das specs; escopo
+   docs-only — nenhum arquivo fora `docs/` foi tocado, nenhum teste, build ou
+   alteração em `SDD/`, `backend/` ou `frontend/`.
+7. **Validação:** `git status` limpo antes e depois; apenas os 5 arquivos novos
+   e este log alterados; commits convencionais em inglês.
+
 ## Sessão #80 — O nightly achou 13 vulnerabilidades; 11 fechadas, 2 nomeadas
 
 - **Data:** 2026-12-01
