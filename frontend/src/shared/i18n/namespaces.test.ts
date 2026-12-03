@@ -22,6 +22,7 @@ const NAMESPACES = [
   'portability',
   'operations',
   'audit',
+  'chat',
   'errors',
   'wake',
 ] as const

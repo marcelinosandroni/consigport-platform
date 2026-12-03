@@ -16,8 +16,9 @@ import { agenda } from './agenda.ts'
 import { portability } from './portability.ts'
 import { operations } from './operations.ts'
 import { audit } from './audit.ts'
-import { wake } from './wake.ts'
+import { chat } from './chat.ts'
 import { errors } from './errors.ts'
+import { wake } from './wake.ts'
 
 export const es = {
   common,
@@ -31,6 +32,7 @@ export const es = {
   portability,
   operations,
   audit,
+  chat,
   errors,
   wake,
 } as const

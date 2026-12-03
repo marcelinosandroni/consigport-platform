@@ -83,3 +83,26 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Docked chat chrome: fixed chrome of the shell, scrolling inside its own
+   box like the agenda table and the audit payload. */
+.ai-chat-panel {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  width: 380px;
+  height: 600px;
+}
+
+/* Announced to screen readers but invisible on screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
