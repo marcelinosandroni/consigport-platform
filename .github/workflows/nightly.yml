@@ -19,7 +19,6 @@ env:
   E2E_PRODUCTION_FRONT_URL: https://consigport.vercel.app
   E2E_PRODUCTION_API_URL: https://consigport-api-2mdv.onrender.com
   E2E_PRODUCTION_MOCK_URL: https://consigport-central-mock-2mdv.onrender.com
-  NPM_VERSION: '12.0.2'
   JAVA_VERSION: '21'
   OASDIFF_VERSION: 'v1.39.0'
   SCHEMATHESIS_VERSION: '4.34.4'
@@ -41,18 +40,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Pin the package manager
-        run: npm install --global npm@${{ env.NPM_VERSION }}
+      - name: Install pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
 
       - name: Install dependencies
-        run: npm ci --prefix frontend
+        run: pnpm install --frozen-lockfile --prefix frontend
 
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium firefox
+        run: pnpm exec --prefix frontend -- playwright install --with-deps chromium firefox
 
       - name: Wake the stack and run the smoke
-        run: npm run --prefix frontend test:e2e:production
+        run: pnpm run --prefix frontend test:e2e:production
 
       - name: Upload the watch report
         if: always()
@@ -145,17 +146,17 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Pin the package manager
-        run: npm install --global npm@${{ env.NPM_VERSION }}
+      - name: Install pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
 
       - name: Install dependencies
-        run: npm ci --prefix frontend
+        run: pnpm install --frozen-lockfile --prefix frontend
 
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium firefox
+        run: pnpm exec --prefix frontend -- playwright install --with-deps chromium firefox
 
       # The suite drives the interface against the running stack: the API, the
       # Central and the PostgreSQL are the ones the nightly builds.
@@ -207,7 +208,7 @@ jobs:
           exit 1
 
       - name: Run the end-to-end suite
-        run: npm run --prefix frontend test:e2e
+        run: pnpm run --prefix frontend test:e2e
 
       - name: Upload the Playwright report
         if: always()
