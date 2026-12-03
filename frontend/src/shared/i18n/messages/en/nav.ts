@@ -6,5 +6,6 @@ export const nav = {
   "agenda": "Agenda",
   "audit": "Audit",
   "operations": "Operations",
+  "myOperations": "My operations",
   "skipToContent": "Skip to content"
 } as const

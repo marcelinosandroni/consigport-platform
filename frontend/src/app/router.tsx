@@ -9,6 +9,8 @@ import { AuditWithoutOperation } from '../features/audit/ui/audit-without-operat
 import { AuthorizationPage } from '../features/authorization/server/page.tsx'
 import { OperationPage } from '../features/operations/server/page.tsx'
 import { OperationWithoutId } from '../features/operations/ui/operation-without-id.tsx'
+import { OperationsListPage } from '../features/operations-list/server/page.tsx'
+import { OperationsWithoutBeneficiary } from '../features/operations-list/ui/operations-without-beneficiary.tsx'
 import { PortabilityPage, PortabilityWithoutSelection } from '../features/portability/server/page.tsx'
 import { DEFAULT_LOCALE, type SupportedLocale } from '../shared/i18n/locales.ts'
 import { createTranslator, type Translator } from '../shared/i18n/server.ts'
@@ -96,6 +98,23 @@ const ROUTES: Route[] = [
         <AuditPage operationId={operationId} locale={locale} t={t} />
       ) : (
         <AuditWithoutOperation />
+      )
+    },
+  },
+  {
+    path: '/minhas-operacoes',
+    render: ({ t, locale, searchParams }) => {
+      const beneficiaryId = searchParams.get('beneficiaryId')?.trim() ?? ''
+
+      return beneficiaryId.length > 0 ? (
+        <OperationsListPage
+          beneficiaryId={beneficiaryId}
+          locale={locale}
+          searchParams={searchParams}
+          t={t}
+        />
+      ) : (
+        <OperationsWithoutBeneficiary t={t} />
       )
     },
   },

@@ -19,6 +19,7 @@ import { operations } from './operations.ts'
 import { audit } from './audit.ts'
 import { wake } from './wake.ts'
 import { errors } from './errors.ts'
+import { myOperations } from './myOperations.ts'
 
 export const ptBR = {
   common,
@@ -34,4 +35,5 @@ export const ptBR = {
   audit,
   errors,
   wake,
+  myOperations,
 } as const

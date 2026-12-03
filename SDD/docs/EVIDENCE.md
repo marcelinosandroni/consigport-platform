@@ -7469,3 +7469,63 @@
 - `SDD/specs/PLAN.md`
 - `SDD/docs/EVIDENCE.md`
 - `docs/ai-harness/AI_USAGE_LOG.md`
+
+
+### Task 3.1 — Minhas Operações (frontend)
+
+- **Data de Conclusão:** 2026-12-03
+- **Branch:** `feat/app-minhas-operacoes` (worktree `consigport-worktrees/feat-app-minhas-operacoes`)
+- **Agente / Modelo:** Hermes — nvidia/nemotron-3.5-super-vl-120b-a12b
+- **Objetivo:** Implementar a tela "Minhas Operações" no frontend (React 19 + Vite RSC, dark Matrix, pt-BR), listando as operações do beneficiário da sessão com filtros de status e período, busca por protocolo, linha com protocolo/beneficiário/parcelas/total/status/atualizado em e as ações "Ver trilha" e "Baixar comprovante PDF", sem novos endpoints de backend, conforme `docs/spec/my-operations.md`.
+
+#### Comandos de Verificação e Saídas:
+
+1. **Build dos três ambientes RSC:**
+   ```bash
+   npm run --prefix frontend build
+   ```
+   *Saída obtida:* `✓ built in 4.71s` (client + ssr, exit 0).
+
+2. **Qualidade do frontend:**
+   ```bash
+   npm run --prefix frontend lint
+   npm run --prefix frontend typecheck
+   npm run --prefix frontend test:unit -- src/features/operations-list src/shared/i18n/namespaces.test.ts
+   ```
+   *Saída obtida:*
+   ```text
+   lint_exit=0
+   typecheck_exit=0
+   Test Files  3 passed (3)
+        Tests  12 passed (12)
+   test_exit=0
+   ```
+
+#### Conteúdo Entregue:
+
+- **Rota:** `/minhas-operacoes` em `src/app/router.tsx`, renderizada a partir do `beneficiaryId` da query string (sem beneficiário → tela de solicitação de seleção).
+- **Navegação:** item `Minhas operações` (`nav.myOperations`) adicionado à barra em `src/app/navigation.tsx`.
+- **Feature:** `src/features/operations-list/` com página server (`server/page.tsx`), ilha do cliente (`ui/operations-list.tsx`), estado sem beneficiário (`ui/operations-without-beneficiary.tsx`) e gerador de PDF do comprovante (`lib/receipt-pdf.ts`, PDF 1.4 sem dependências).
+- **Internacionalização:** namespace `myOperations` em `pt-BR`/`en`/`es` (criado para não colidir com o namespace `operations`, já ocupado pela tela de status), registrado nos índices de locale e em `namespaces.test.ts`; item `nav.myOperations` nos três catálogos de navegação.
+- **Regras da spec (docs/spec/my-operations.md):** FR-01..FR-12 — listagem por beneficiário da sessão; filtro status (Todos/Em andamento/Concluídas/Rejeitadas, default Todos); filtro período (7/30 dias/todo o período sobre `updatedAt`, default 30 dias); busca prefixada por protocolo sem nova requisição; badges EM ANDAMENTO/CONCLUÍDA/REJEITADA com paleta canônica e motivo da rejeição no título; "Ver trilha" → `/auditoria?operationId=...`; "Baixar comprovante" desabilitado com tooltip até estado terminal; estado vazio com CTA; prompt sem beneficiário; filtros refletidos na query string (compartilhável/recarregável); refresh no foco e polling de 30 s.
+- **Estados:** CONCLUÍDA (sucesso), EM ANDAMENTO (progresso) e REJEITADA (erro), seguindo a paleta canônica de `src/shared/format/status.ts`.
+
+#### Arquivos Tocados:
+- `frontend/src/app/router.tsx`
+- `frontend/src/app/navigation.tsx`
+- `frontend/src/features/operations-list/server/page.tsx` (novo)
+- `frontend/src/features/operations-list/ui/operations-list.tsx` (novo)
+- `frontend/src/features/operations-list/ui/operations-list.test.tsx` (novo)
+- `frontend/src/features/operations-list/ui/operations-without-beneficiary.tsx` (novo)
+- `frontend/src/features/operations-list/lib/receipt-pdf.ts` (novo)
+- `frontend/src/features/operations-list/lib/receipt-pdf.test.ts` (novo)
+- `frontend/src/shared/i18n/messages/pt-BR/myOperations.ts` (novo)
+- `frontend/src/shared/i18n/messages/en/myOperations.ts` (novo)
+- `frontend/src/shared/i18n/messages/es/myOperations.ts` (novo)
+- `frontend/src/shared/i18n/messages/pt-BR/index.ts`
+- `frontend/src/shared/i18n/messages/en/index.ts`
+- `frontend/src/shared/i18n/messages/es/index.ts`
+- `frontend/src/shared/i18n/messages/pt-BR/nav.ts`
+- `frontend/src/shared/i18n/messages/en/nav.ts`
+- `frontend/src/shared/i18n/messages/es/nav.ts`
+- `frontend/src/shared/i18n/namespaces.test.ts`
