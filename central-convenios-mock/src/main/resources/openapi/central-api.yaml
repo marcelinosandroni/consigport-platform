@@ -28,6 +28,8 @@ tags:
     description: Registro e consulta assíncrona de operações.
   - name: Administração
     description: Reset e inspeção do estado em memória do mock.
+  - name: Panel
+    description: API do Payroll Hub Admin Panel (apenas DEV/MOCK).
 paths:
   /autorizacoes:
     post:
@@ -244,6 +246,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EstadoMock'
+  /_panel/logs:
+    get:
+      tags:
+        - Panel
+      operationId: consultarLogDeRequisicoes
+      summary: Log de requisições recebidas pelo mock
+      description: |
+        Devolve as últimas requisições recebidas pelo mock, mais recentes primeiro.
+        Limitado a 100 entradas (buffer anelado). Aceita filtros por método, classe de
+        status, trecho do caminho e origem.
+      parameters:
+        - name: method
+          in: query
+          required: false
+          description: "Método HTTP."
+          schema:
+            type: string
+            enum:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+            example: GET
+        - name: statusClass
+          in: query
+          required: false
+          description: "Classe de status (2xx, 3xx, 4xx, 5xx)."
+          schema:
+            type: string
+            enum:
+              - 2xx
+              - 3xx
+              - 4xx
+              - 5xx
+            example: 5xx
+        - name: path
+          in: query
+          required: false
+          description: "Trecho do caminho (busca livre)."
+          schema:
+            type: string
+            example: /beneficiarios
+        - name: origem
+          in: query
+          required: false
+          description: "Origem da requisição (ex.: backend, test)."
+          schema:
+            type: string
+            example: backend
+      responses:
+        '200':
+          description: Entradas do log de requisições.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RequestLogEntry'
+  /_panel/stream:
+    get:
+      tags:
+        - Panel
+      operationId: streamPainel
+      summary: Canal SSE de atualizações ao vivo do panel
+      description: |
+        Canal de eventos enviados pelo servidor (text/event-stream). Emite um evento
+        log com o snapshot atual ao abrir e um evento log para cada nova requisição
+        capturada. O cliente deve reconectar ao ser desconectado.
+      responses:
+        '200':
+          description: Fluxo de eventos SSE do panel.
+          content:
+            text/event-stream:
+              schema:
+                type: string
 components:
   parameters:
     XSignature:
@@ -591,3 +669,39 @@ components:
       type: object
       description: Estado em memória do mock, sem estrutura estável.
       additionalProperties: true
+    RequestLogEntry:
+      type: object
+      description: Uma requisição recebida pelo mock, capturada para o log do panel.
+      required:
+        - timestamp
+        - method
+        - path
+        - status
+        - latencyMs
+        - origem
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          description: Instante em que a requisição chegou ao mock.
+          example: '2026-12-03T22:00:00Z'
+        method:
+          type: string
+          description: Método HTTP da requisição.
+          example: GET
+        path:
+          type: string
+          description: Caminho requisitado.
+          example: /beneficiarios/BEN-001/agenda
+        status:
+          type: integer
+          description: Status HTTP respondido.
+          example: 200
+        latencyMs:
+          type: integer
+          description: Latência da requisição em milissegundos.
+          example: 9
+        origem:
+          type: string
+          description: "Quem originou a requisição (ex.: backend, test)."
+          example: backend
