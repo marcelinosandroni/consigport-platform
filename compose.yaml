@@ -53,6 +53,27 @@ services:
       - "${MOCK_PORT:-8081}:8081"
     networks:
       - consigport-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  payroll-hub-panel:
+    image: consigport-payroll-hub-panel:local
+    build:
+      context: ./payroll-hub-panel
+      dockerfile: Dockerfile
+    container_name: consigport-payroll-hub-panel
+    restart: unless-stopped
+    ports:
+      - "${PANEL_PORT:-5174}:80"
+    networks:
+      - consigport-net
+    depends_on:
+      central-convenios-mock:
+        condition: service_healthy
 
   backend:
     image: consigport-backend:local

@@ -28,6 +28,8 @@ tags:
     description: Registro e consulta assíncrona de operações.
   - name: Administração
     description: Reset e inspeção do estado em memória do mock.
+  - name: Panel
+    description: Console de simulação de falhas e cadastros do Payroll Hub. Apenas DEV/MOCK.
 paths:
   /autorizacoes:
     post:
@@ -244,6 +246,387 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EstadoMock'
+  /_panel/metrics:
+    get:
+      tags:
+        - Panel
+      operationId: listarMetricas
+      summary: Métricas do dashboard
+      description: |
+        Gráfico de requisições por minuto dos últimos 15 minutos, percentis p50/p95
+        de latência com a contagem de amostras, contadores totais e polls ativos.
+      responses:
+        '200':
+          description: Métricas do mock.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsResponse'
+  /_panel/health:
+    get:
+      tags:
+        - Panel
+      operationId: consultarSaude
+      summary: Saúde do mock para os cartões do dashboard
+      description: |
+        Status geral (UP / DEGRADED / DOWN) e checks individuais: store e chaos.
+      responses:
+        '200':
+          description: Sinais de saúde.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+  /_panel/events:
+    get:
+      tags:
+        - Panel
+      operationId: listarEventos
+      summary: Feed de últimas ocorrências
+      description: |
+        Transições de operação, toggles do caos, resets e mutações de cadastro,
+        mais recentes primeiro.
+      responses:
+        '200':
+          description: Últimos eventos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Evento'
+  /_panel/stream:
+    get:
+      tags:
+        - Panel
+      operationId: streamAoVivo
+      summary: Canal SSE ao vivo
+      description: |
+        text/event-stream com os canais metrics, events e log. O painel consome
+        este endpoint como fonte primária e faz polling de 5 s nos três endpoints
+        acima como fallback.
+      responses:
+        '200':
+          description: Fluxo de eventos do servidor.
+          content:
+            text/event-stream: {}
+  /_panel/logs:
+    get:
+      tags:
+        - Panel
+      operationId: listarLog
+      summary: Log de requisições recebidas pelo mock
+      description: |
+        Últimas 100 requisições, mais recentes primeiro. Filtros: method,
+        statusClass, path e origin. A captura continua rodando sob o filtro.
+      parameters:
+        - $ref: '#/components/parameters/LogMethod'
+        - $ref: '#/components/parameters/LogStatusClass'
+        - $ref: '#/components/parameters/LogPath'
+        - $ref: '#/components/parameters/LogOrigin'
+      responses:
+        '200':
+          description: Linhas do log de requisições.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EntradaDeLog'
+  /_panel/registry:
+    get:
+      tags:
+        - Panel
+      operationId: consultarRegistro
+      summary: Agregado dos quatro registros de cadastro
+      description: |
+        Beneficiários, convênios, parcelas e autorizações para as telas de CRUD.
+      responses:
+        '200':
+          description: Registros do painel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistryResponse'
+  /_panel/beneficiarios:
+    post:
+      tags:
+        - Panel
+      operationId: criarBeneficiario
+      summary: Cria um beneficiário
+      description: id e nome são obrigatórios; id deve ser único.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovoBeneficiario'
+      responses:
+        '201':
+          description: Beneficiário criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Beneficiario'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '409':
+          description: Identificador de beneficiário duplicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCentral'
+  /_panel/beneficiarios/{id}:
+    put:
+      tags:
+        - Panel
+      operationId: editarBeneficiario
+      summary: Edita o nome de um beneficiário
+      parameters:
+        - $ref: '#/components/parameters/PanelIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditarNome'
+      responses:
+        '200':
+          description: Beneficiário editado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Beneficiario'
+        '404':
+          $ref: '#/components/responses/RecursoNaoEncontrado'
+    delete:
+      tags:
+        - Panel
+      operationId: excluirBeneficiario
+      summary: Exclui um beneficiário, bloqueado quando referenciado
+      parameters:
+        - $ref: '#/components/parameters/PanelIdPath'
+      responses:
+        '204':
+          description: Beneficiário excluído.
+        '404':
+          $ref: '#/components/responses/RecursoNaoEncontrado'
+        '409':
+          description: Bloqueado por autorizações ou parcelas abertas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCentral'
+  /_panel/agreements:
+    post:
+      tags:
+        - Panel
+      operationId: criarConvenio
+      summary: Cria um convênio
+      description: id e nome são obrigatórios; id deve ser único.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovoConvenio'
+      responses:
+        '201':
+          description: Convênio criado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Convenio'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '409':
+          description: Identificador de convênio duplicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCentral'
+  /_panel/agreements/{id}:
+    put:
+      tags:
+        - Panel
+      operationId: editarConvenio
+      summary: Edita o nome de um convênio
+      parameters:
+        - $ref: '#/components/parameters/PanelIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditarNome'
+      responses:
+        '200':
+          description: Convênio editado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Convenio'
+        '404':
+          $ref: '#/components/responses/RecursoNaoEncontrado'
+    delete:
+      tags:
+        - Panel
+      operationId: excluirConvenio
+      summary: Exclui um convênio, bloqueado quando referenciado por parcelas
+      parameters:
+        - $ref: '#/components/parameters/PanelIdPath'
+      responses:
+        '204':
+          description: Convênio excluído.
+        '404':
+          $ref: '#/components/responses/RecursoNaoEncontrado'
+        '409':
+          description: Bloqueado por parcelas que o referenciam.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCentral'
+  /_panel/installments:
+    post:
+      tags:
+        - Panel
+      operationId: criarParcela
+      summary: Cria uma parcela
+      description: |
+        beneficiarioId e convenioId devem existir. Valor mínimo zero.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovaParcela'
+      responses:
+        '201':
+          description: Parcela criada.
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+        '422':
+          description: Beneficiário ou convênio desconhecido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErroCentral'
+  /_panel/installments/{id}:
+    put:
+      tags:
+        - Panel
+      operationId: editarParcela
+      summary: Edita valor, data e status (ABERTA/FECHADA) de uma parcela
+      parameters:
+        - $ref: '#/components/parameters/PanelIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditarParcela'
+      responses:
+        '200':
+          description: Parcela editada.
+        '404':
+          $ref: '#/components/responses/RecursoNaoEncontrado'
+    delete:
+      tags:
+        - Panel
+      operationId: excluirParcela
+      summary: Exclui uma parcela
+      parameters:
+        - $ref: '#/components/parameters/PanelIdPath'
+      responses:
+        '204':
+          description: Parcela excluída.
+        '404':
+          $ref: '#/components/responses/RecursoNaoEncontrado'
+  /_panel/authorizations:
+    post:
+      tags:
+        - Panel
+      operationId: criarAutorizacaoPanel
+      summary: Registra um opt-in (assinado internamente pelo mock, DEV-only)
+      description: |
+        Exceção ao modelo sem HMAC: o mock assina internamente, de modo que um
+        opt-in criado do painel é indistinguível de um criado pelo contrato de
+        negócio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NovaAutorizacao'
+      responses:
+        '201':
+          description: Autorização criada.
+        '200':
+          description: Autorização já existente para o par beneficiário/convênio.
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+  /_panel/authorizations/{id}:
+    delete:
+      tags:
+        - Panel
+      operationId: revogarAutorizacao
+      summary: Revoga uma autorização
+      parameters:
+        - $ref: '#/components/parameters/PanelIdPath'
+      responses:
+        '204':
+          description: Autorização revogada.
+        '404':
+          $ref: '#/components/responses/RecursoNaoEncontrado'
+  /_panel/chaos:
+    get:
+      tags:
+        - Panel
+      operationId: consultarCaos
+      summary: Estado atual dos toggles do console de caos
+      responses:
+        '200':
+          description: Toggles e delay de confirmação em segundos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChaosSnapshot'
+    put:
+      tags:
+        - Panel
+      operationId: aplicarCaos
+      summary: Aplica os toggles do console de caos
+      description: |
+        confirmationDelaySeconds deve estar em [2, 10]; outro valor é 400 e o
+        valor anterior permanece aplicado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChaosRequest'
+      responses:
+        '200':
+          description: Estado dos toggles aplicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChaosSnapshot'
+        '400':
+          $ref: '#/components/responses/RequisicaoInvalida'
+  /_panel/chaos/reset:
+    post:
+      tags:
+        - Panel
+      operationId: limparCaos
+      summary: Desliga todos os toggles e restaura o delay padrão
+      responses:
+        '200':
+          description: Estado padrão dos toggles.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChaosSnapshot'
 components:
   parameters:
     XSignature:
@@ -311,6 +694,51 @@ components:
           - 500
           - 502
           - 503
+    PanelIdPath:
+      name: id
+      in: path
+      required: true
+      description: Identificador do registro do painel (beneficiário, convênio ou parcela).
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+        example: BEN-900
+    LogMethod:
+      name: method
+      in: query
+      required: false
+      description: Filtra pelo método HTTP (GET, POST, PUT, DELETE).
+      schema:
+        type: string
+    LogStatusClass:
+      name: statusClass
+      in: query
+      required: false
+      description: Filtra pela classe de status (2xx, 4xx, 5xx).
+      schema:
+        type: string
+        enum:
+          - 2xx
+          - 4xx
+          - 5xx
+    LogPath:
+      name: path
+      in: query
+      required: false
+      description: Filtro de texto livre sobre o caminho da requisição.
+      schema:
+        type: string
+    LogOrigin:
+      name: origin
+      in: query
+      required: false
+      description: Filtra pela origem da requisição (backend ou panel).
+      schema:
+        type: string
+        enum:
+          - backend
+          - panel
   headers:
     RetryAfter:
       description: Segundos até a próxima consulta de status.
@@ -410,6 +838,19 @@ components:
                 codigo: OPERACAO_NAO_ENCONTRADA
                 mensagem: Operação não encontrada para o protocolo informado.
                 timestamp: '2026-11-23T12:00:06Z'
+    RecursoNaoEncontrado:
+      description: Registro do painel não encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErroCentral'
+          examples:
+            naoEncontrado:
+              summary: Registro inexistente
+              value:
+                codigo: RECURSO_NAO_ENCONTRADO
+                mensagem: Registro não encontrado.
+                timestamp: '2026-12-03T12:00:06Z'
   schemas:
     AutorizacaoRequest:
       type: object
@@ -578,7 +1019,10 @@ components:
             Código estável em português. Valores possíveis:
             `REQUISICAO_INVALIDA`, `ASSINATURA_INVALIDA`, `SEM_AUTORIZACAO`,
             `BENEFICIARIO_NAO_ENCONTRADO`, `IDEMPOTENCIA_CONFLITO`,
-            `PARCELA_INVALIDA`, `OPERACAO_NAO_ENCONTRADA`.
+            `PARCELA_INVALIDA`, `OPERACAO_NAO_ENCONTRADA`, `CENTRAL_DORMINTE`,
+            `RECURSO_NAO_ENCONTRADO`, `BENEFICIARIO_DUPLICADO`,
+            `CONVENIO_DUPLICADO`, `BENEFICIARIO_BLOQUEADO`,
+            `CONVENIO_BLOQUEADO`, `PARCELA_ORIGEM_INVALIDA`.
           example: ASSINATURA_INVALIDA
         mensagem:
           type: string
@@ -591,3 +1035,403 @@ components:
       type: object
       description: Estado em memória do mock, sem estrutura estável.
       additionalProperties: true
+    MetricsResponse:
+      type: object
+      required:
+        - windowMinutes
+        - requestsPerMinute
+        - latencyMs
+        - totals
+      properties:
+        windowMinutes:
+          type: integer
+          example: 15
+        requestsPerMinute:
+          type: array
+          items:
+            $ref: '#/components/schemas/MinutoContagem'
+        latencyMs:
+          $ref: '#/components/schemas/LatenciaMs'
+        totals:
+          $ref: '#/components/schemas/Totals'
+    MinutoContagem:
+      type: object
+      required:
+        - minuto
+        - count
+      properties:
+        minuto:
+          type: string
+          format: date-time
+          example: '2026-12-03T14:35:00Z'
+        count:
+          type: integer
+          example: 12
+    LatenciaMs:
+      type: object
+      required:
+        - p50
+        - p95
+        - samples
+      properties:
+        p50:
+          type: integer
+          description: Percentil p50 da latência em milissegundos.
+          example: 12
+        p95:
+          type: integer
+          description: Percentil p95 da latência em milissegundos.
+          example: 240
+        samples:
+          type: integer
+          description: Número de amostras usadas nos percentis.
+          example: 500
+    Totals:
+      type: object
+      required:
+        - requests
+        - errors
+      properties:
+        requests:
+          type: integer
+          example: 480
+        errors:
+          type: integer
+          example: 3
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - checks
+      properties:
+        status:
+          type: string
+          enum:
+            - UP
+            - DEGRADED
+            - DOWN
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthCheck'
+    HealthCheck:
+      type: object
+      required:
+        - name
+        - status
+        - detail
+      properties:
+        name:
+          type: string
+          example: store
+        status:
+          type: string
+          enum:
+            - UP
+            - DEGRADED
+            - DOWN
+        detail:
+          type: string
+    RegistryResponse:
+      type: object
+      required:
+        - beneficiaries
+        - agreements
+        - installments
+        - authorizations
+      properties:
+        beneficiaries:
+          type: array
+          items:
+            $ref: '#/components/schemas/Beneficiario'
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Convenio'
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstallmentSummary'
+        authorizations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutorizacaoPanel'
+    InstallmentSummary:
+      type: object
+      required:
+        - parcelaId
+        - beneficiarioId
+        - beneficiarioName
+        - convenioId
+        - convenioName
+        - valor
+        - dataDesconto
+        - status
+      properties:
+        parcelaId:
+          type: string
+          example: PAR-001
+        beneficiarioId:
+          type: string
+          example: BEN-001
+        beneficiarioName:
+          type: string
+          example: Maria Oliveira
+        convenioId:
+          type: string
+          example: AGR-001
+        convenioName:
+          type: string
+          example: Convênio Folha A
+        valor:
+          type: number
+          format: double
+          minimum: 0
+          example: 450.00
+        dataDesconto:
+          type: string
+          format: date
+          example: '2026-12-05'
+        status:
+          type: string
+          enum:
+            - ABERTA
+            - FECHADA
+    Beneficiario:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+      properties:
+        id:
+          type: string
+          example: BEN-001
+        name:
+          type: string
+          example: Maria Oliveira
+        createdAt:
+          type: string
+          format: date-time
+    Convenio:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+      properties:
+        id:
+          type: string
+          example: AGR-001
+        name:
+          type: string
+          example: Convênio Folha A
+        createdAt:
+          type: string
+          format: date-time
+    AutorizacaoPanel:
+      type: object
+      required:
+        - autorizacaoId
+        - beneficiarioId
+        - convenioId
+        - criadaEm
+      properties:
+        autorizacaoId:
+          type: string
+          example: AUT-20261203-0001
+        beneficiarioId:
+          type: string
+          example: BEN-001
+        convenioId:
+          type: string
+          example: AGR-001
+        criadaEm:
+          type: string
+          format: date-time
+    Evento:
+      type: object
+      required:
+        - timestamp
+        - tipo
+        - ator
+        - detalhe
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        tipo:
+          type: string
+          example: OPERACAO_CONFIRMADA
+        ator:
+          type: string
+          example: panel
+        detalhe:
+          type: string
+    EntradaDeLog:
+      type: object
+      required:
+        - timestamp
+        - method
+        - path
+        - status
+        - latencyMs
+        - origin
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        method:
+          type: string
+          example: GET
+        path:
+          type: string
+          example: /beneficiarios/BEN-001/agenda
+        status:
+          type: integer
+          example: 200
+        latencyMs:
+          type: integer
+          example: 9
+        origin:
+          type: string
+          enum:
+            - backend
+            - panel
+    ChaosSnapshot:
+      type: object
+      required:
+        - agendaForceError
+        - statusForceTimeout
+        - rejectByMargin
+        - confirmationDelaySeconds
+        - sleeping
+      properties:
+        agendaForceError:
+          type: boolean
+          example: false
+        statusForceTimeout:
+          type: boolean
+          example: false
+        rejectByMargin:
+          type: boolean
+          example: false
+        confirmationDelaySeconds:
+          type: integer
+          minimum: 2
+          maximum: 10
+          example: 2
+        sleeping:
+          type: boolean
+          example: false
+    ChaosRequest:
+      type: object
+      required:
+        - agendaForceError
+        - statusForceTimeout
+        - rejectByMargin
+        - confirmationDelaySeconds
+        - sleeping
+      properties:
+        agendaForceError:
+          type: boolean
+        statusForceTimeout:
+          type: boolean
+        rejectByMargin:
+          type: boolean
+        confirmationDelaySeconds:
+          type: integer
+          minimum: 2
+          maximum: 10
+        sleeping:
+          type: boolean
+    NovoBeneficiario:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: BEN-900
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Maria Oliveira
+    NovoConvenio:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: AGR-900
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Convênio Folha X
+    EditarNome:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Nome editado
+    NovaParcela:
+      type: object
+      required:
+        - parcelaId
+        - beneficiarioId
+        - convenioId
+        - valor
+        - dataDesconto
+        - status
+      properties:
+        parcelaId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: PAR-901
+        beneficiarioId:
+          type: string
+          example: BEN-001
+        convenioId:
+          type: string
+          example: AGR-001
+        valor:
+          type: number
+          format: double
+          minimum: 0
+          example: 100.00
+        dataDesconto:
+          type: string
+          format: date
+          example: '2027-01-01'
+        status:
+          type: string
+          enum:
+            - ABERTA
+            - FECHADA
+    NovaAutorizacao:
+      type: object
+      required:
+        - beneficiarioId
+        - convenioId
+      properties:
+        beneficiarioId:
+          type: string
+          example: BEN-001
+        convenioId:
+          type: string
+          example: AGR-001
+

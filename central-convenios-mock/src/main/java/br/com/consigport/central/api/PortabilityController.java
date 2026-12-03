@@ -103,6 +103,9 @@ public class PortabilityController {
       @PathVariable String protocolo,
       @RequestHeader(value = "X-Mock-Force-Error", required = false) String forceError,
       @RequestHeader(value = "X-Mock-Delay-Ms", required = false) String delayMs) {
+    if (chaos.statusForceTimeout()) {
+      chaos.dormir(chaos.confirmationDelayMillis());
+    }
     chaos.aplicarErroForcado(forceError);
     chaos.aplicarAtraso(delayMs);
 
@@ -117,6 +120,7 @@ public class PortabilityController {
                         "Operação não encontrada para o protocolo informado."));
 
     chaos.aplicarTimeoutDeterministico(operacao.protocolo(), operacao.beneficiarioId());
+    store.tocarLeituraDeStatus(protocolo);
 
     if (operacao.status() == OperationStatus.PENDENTE) {
       return ResponseEntity.status(HttpStatus.NO_CONTENT)
