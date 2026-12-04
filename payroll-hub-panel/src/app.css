@@ -1,0 +1,52 @@
+@import './theme.css';
+@import '@fontsource/manrope';
+@import '@fontsource/jetbrains-mono';
+
+/* Base da superfície do Payroll Hub Panel: dark only, Matrix. */
+html {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-surface-base);
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+#root {
+  min-height: 100vh;
+}
+a {
+  color: inherit;
+  text-decoration: underline;
+}
+button, input, select, textarea {
+  font-family: inherit;
+}
+img, svg {
+  display: block;
+}
+::selection {
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Apenas um sinal de acento por tela: o botão primário (lime). */
+/* Todos os elementos interativos recebem foco visível (outline do token outline). */
+:focus-visible {
+  outline: 2px solid var(--color-outline);
+  outline-offset: 2px;
+}
+
+/* Utilitários de domínio (sem valores de cor literais: só tokens). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
