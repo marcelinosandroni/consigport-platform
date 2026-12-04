@@ -56,9 +56,10 @@ export function Shell({ pathname, locale, children }: ShellProps) {
             </div>
           </header>
 
-          {/* The wake of the services: the banner speaks once, estimates the
-              wait and disappears when the services answer. */}
-          <WakeBanner />
+          {/* The wake of the services: only in production (Render free tier
+              puts services to sleep). In dev, services run locally and never
+              sleep, so the wake banner is skipped. */}
+          {import.meta.env.DEV ? null : <WakeBanner />}
 
           {/* The target of the skip link. The `tabIndex` lets the focus land
               here when the reader jumps: the browser moves the focus to the
