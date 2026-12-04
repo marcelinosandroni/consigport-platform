@@ -236,7 +236,7 @@ public class InMemoryCentralStore {
 
   /** Creates a beneficiary when the id is still free. */
   public RegistroBeneficiario registrarBeneficiario(String id, String name) {
-    Beneficiario nova = new Beneficiario(id, name, Instant.now());
+    Beneficiario nova = new Beneficiario(id, name, null, List.of(), Instant.now());
     Beneficiario existente = beneficiarios.putIfAbsent(id, nova);
     if (existente != null) {
       return new RegistroBeneficiario(existente, false);
@@ -245,14 +245,30 @@ public class InMemoryCentralStore {
     return new RegistroBeneficiario(nova, true);
   }
 
-  /** Edits the name of a beneficiary, when it exists. */
-  public Optional<Beneficiario> atualizarBeneficiario(String id, String name) {
+  /** Returns a beneficiary by id, when it exists. */
+  public Optional<Beneficiario> beneficiario(String id) {
+    return Optional.ofNullable(beneficiarios.get(id));
+  }
+
+  /** Registers a beneficiary when the id is still free. */
+  public boolean cadastrarBeneficiario(Beneficiario beneficiario) {
+    if (beneficiarios.containsKey(beneficiario.id())) {
+      return false;
+    }
+    beneficiarios.put(beneficiario.id(), beneficiario);
+    adicionarEvento("BENEFICIARIO_CRIADO", "panel", beneficiario.id());
+    return true;
+  }
+
+  /** Edits a beneficiary, when it exists. */
+  public Optional<Beneficiario> atualizarBeneficiario(String id, Beneficiario beneficiario) {
     for (;;) {
       Beneficiario atual = beneficiarios.get(id);
       if (atual == null) {
         return Optional.empty();
       }
-      Beneficiario atualizada = new Beneficiario(id, name, atual.createdAt());
+      Beneficiario atualizada = new Beneficiario(
+          id, beneficiario.name(), beneficiario.cpf(), beneficiario.convenioIds(), atual.createdAt());
       if (beneficiarios.replace(id, atual, atualizada)) {
         adicionarEvento("BENEFICIARIO_ATUALIZADO", "panel", id);
         return Optional.of(atualizada);
@@ -524,7 +540,7 @@ public class InMemoryCentralStore {
   /* ── Registros ── */
 
   /** Beneficiário do cadastro do painel (campos em inglês, copy em pt-BR no front). */
-  public record Beneficiario(String id, String name, Instant createdAt) {}
+  public record Beneficiario(String id, String name, String cpf, List<String> convenioIds, Instant createdAt) {}
 
   /** Convênio do cadastro do painel. */
   public record Convenio(String id, String name, Instant createdAt) {}

@@ -52,10 +52,10 @@ final class SeedData {
   /** Beneficiaries of the panel registry: one per existing agenda key. */
   static Map<String, InMemoryCentralStore.Beneficiario> beneficiarios() {
     Map<String, InMemoryCentralStore.Beneficiario> map = new LinkedHashMap<>();
-    map.put("BEN-001", new InMemoryCentralStore.Beneficiario("BEN-001", "Maria Oliveira", Instant.parse("2026-11-01T00:00:00Z")));
-    map.put("BEN-REJ", new InMemoryCentralStore.Beneficiario("BEN-REJ", "João Silva", Instant.parse("2026-11-02T00:00:00Z")));
-    map.put("BEN-MARGIN", new InMemoryCentralStore.Beneficiario("BEN-MARGIN", "Carlos Mendes", Instant.parse("2026-11-03T00:00:00Z")));
-    map.put("BEN-TIMEOUT", new InMemoryCentralStore.Beneficiario("BEN-TIMEOUT", "Fernanda Lima", Instant.parse("2026-11-04T00:00:00Z")));
+    map.put("BEN-001", new InMemoryCentralStore.Beneficiario("BEN-001", "Maria Oliveira", "111.111.111-11", List.of("AGR-001"), Instant.parse("2026-11-01T00:00:00Z")));
+    map.put("BEN-REJ", new InMemoryCentralStore.Beneficiario("BEN-REJ", "João Silva", "222.222.222-22", List.of("AGR-002"), Instant.parse("2026-11-02T00:00:00Z")));
+    map.put("BEN-MARGIN", new InMemoryCentralStore.Beneficiario("BEN-MARGIN", "Carlos Mendes", "333.333.333-33", List.of("AGR-003"), Instant.parse("2026-11-03T00:00:00Z")));
+    map.put("BEN-TIMEOUT", new InMemoryCentralStore.Beneficiario("BEN-TIMEOUT", "Fernanda Lima", "444.444.444-44", List.of("AGR-004"), Instant.parse("2026-11-04T00:00:00Z")));
     return map;
   }
 

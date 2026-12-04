@@ -47,7 +47,7 @@ public class PanelMetricsInterceptor implements HandlerInterceptor {
     }
     Long inicio = (Long) request.getAttribute(INICIO);
     long latencyMs = inicio == null ? -1 : System.currentTimeMillis() - inicio;
-    store.registrarRequisicao(
+    store.registrarMetrica(
         request.getMethod(), caminho, response.getStatus(), latencyMs, request.getHeader("X-Origin"));
   }
 }

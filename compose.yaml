@@ -51,35 +51,14 @@ services:
       MOCK_HMAC_TOLERANCE_SECONDS: ${MOCK_HMAC_TOLERANCE_SECONDS:-300}
     ports:
       - "${MOCK_PORT:-8081}:8081"
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-      start_period: 10s
     networks:
       - consigport-net
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
       interval: 5s
       timeout: 5s
-      retries: 5
-      start_period: 10s
-
-  payroll-hub-panel:
-    image: consigport-payroll-hub-panel:local
-    build:
-      context: ./payroll-hub-panel
-      dockerfile: Dockerfile
-    container_name: consigport-payroll-hub-panel
-    restart: unless-stopped
-    ports:
-      - "${PANEL_PORT:-5174}:80"
-    networks:
-      - consigport-net
-    depends_on:
-      central-convenios-mock:
-        condition: service_healthy
+      retries: 10
+      start_period: 60s
 
   backend:
     image: consigport-backend:local
@@ -104,7 +83,7 @@ services:
       postgres:
         condition: service_healthy
       central-convenios-mock:
-        condition: service_healthy
+        condition: service_started
 
   frontend:
     image: consigport-frontend:local
@@ -119,13 +98,13 @@ services:
       - consigport-net
     depends_on:
       backend:
-        condition: service_healthy
+        condition: service_started
 
   payroll-hub-panel:
     image: consigport-payroll-hub-panel:local
     build:
-      context: .
-      dockerfile: payroll-hub-panel/Dockerfile
+      context: ./payroll-hub-panel
+      dockerfile: Dockerfile
     container_name: consigport-payroll-hub-panel
     restart: unless-stopped
     ports:
@@ -136,7 +115,7 @@ services:
       - consigport-net
     depends_on:
       central-convenios-mock:
-        condition: service_healthy
+        condition: service_started
 
 volumes:
   postgres-data:

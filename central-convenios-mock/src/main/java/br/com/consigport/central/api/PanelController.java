@@ -194,9 +194,15 @@ public class PanelController {
   @Operation(summary = "Edita o nome de um beneficiário")
   public InMemoryCentralStore.Beneficiario editarBeneficiario(
       @PathVariable String id, @Valid @RequestBody EditarNome request) {
-    return store.atualizarBeneficiario(id, request.name())
-        .orElseThrow(() -> new CentralException(HttpStatus.NOT_FOUND, "RECURSO_NAO_ENCONTRADO",
-            "Beneficiário não encontrado: %s".formatted(id)));
+    InMemoryCentralStore.Beneficiario existente =
+        store.beneficiario(id)
+            .orElseThrow(() -> new CentralException(HttpStatus.NOT_FOUND, "RECURSO_NAO_ENCONTRADO",
+                "Beneficiário não encontrado: %s".formatted(id)));
+    InMemoryCentralStore.Beneficiario atualizado =
+        new InMemoryCentralStore.Beneficiario(
+            id, request.name(), existente.cpf(), existente.convenioIds(), existente.createdAt());
+    store.atualizarBeneficiario(id, atualizado);
+    return atualizado;
   }
 
   @DeleteMapping("/beneficiarios/{id}")

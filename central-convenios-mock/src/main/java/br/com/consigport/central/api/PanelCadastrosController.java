@@ -2,8 +2,6 @@ package br.com.consigport.central.api;
 
 import br.com.consigport.central.api.dto.BeneficiarioListItem;
 import br.com.consigport.central.api.dto.BeneficiarioRequest;
-import br.com.consigport.central.domain.Beneficiario;
-import br.com.consigport.central.domain.Convenio;
 import br.com.consigport.central.store.InMemoryCentralStore;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -12,6 +10,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -77,11 +76,11 @@ public class PanelCadastrosController {
 
   /** Registers a new beneficiary. Duplicate identifier answers {@code 409}. */
   @PostMapping("/beneficiarios")
-  @Operation(summary = "Cadastra um benefici\u00e1rio")
+  @Operation(summary = "Cadastra um beneficiário")
   @ResponseStatus(HttpStatus.CREATED)
-  public ResponseEntity<Beneficiario> cadastrar(@Valid @RequestBody BeneficiarioRequest request) {
-    Beneficiario novo =
-        new Beneficiario(
+  public ResponseEntity<InMemoryCentralStore.Beneficiario> cadastrar(@Valid @RequestBody BeneficiarioRequest request) {
+    InMemoryCentralStore.Beneficiario novo =
+        new InMemoryCentralStore.Beneficiario(
             request.id(),
             request.name(),
             request.cpf(),
@@ -91,7 +90,7 @@ public class PanelCadastrosController {
       throw new CentralException(
           HttpStatus.CONFLICT,
           "BENEFICIARIO_DUPLICADO",
-          "O identificador %s j\u00e1 est\u00e1 cadastrado.".formatted(request.id()));
+          "O identificador %s já está cadastrado.".formatted(request.id()));
     }
     URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(novo.id()).toUri();
     return ResponseEntity.created(location).body(novo);
@@ -99,24 +98,24 @@ public class PanelCadastrosController {
 
   /** Edits name, CPF and enrolled agreements of an existing beneficiary. */
   @PutMapping("/beneficiarios/{id}")
-  @Operation(summary = "Edita nome, CPF e conv\u00e9nios de um benefici\u00e1rio")
-  public Beneficiario atualizar(@PathVariable String id, @Valid @RequestBody BeneficiarioRequest request) {
+  @Operation(summary = "Edita nome, CPF e convênios de um beneficiário")
+  public InMemoryCentralStore.Beneficiario atualizar(@PathVariable String id, @Valid @RequestBody BeneficiarioRequest request) {
     if (!request.id().equals(id)) {
       throw new CentralException(
           HttpStatus.BAD_REQUEST, "REQUISICAO_INVALIDA", "O identificador do corpo confere com o da URL.");
     }
-    Beneficiario existente =
-        store.beneficiario(id).orElseThrow(() -> new CentralException(HttpStatus.NOT_FOUND, "BENEFICIARIO_NAO_ENCONTRADO", "Benefici\u00e1rio n\u00e3o encontrado."));
-    Beneficiario atualizado =
-        new Beneficiario(id, request.name(), request.cpf(), convenios(request), existente.createdAt());
-    if (!store.atualizarBeneficiario(id, atualizado)) {
-      throw new CentralException(HttpStatus.NOT_FOUND, "BENEFICIARIO_NAO_ENCONTRADO", "Benefici\u00e1rio n\u00e3o encontrado.");
+    if (store.beneficiario(id).isEmpty()) {
+      throw new CentralException(HttpStatus.NOT_FOUND, "BENEFICIARIO_NAO_ENCONTRADO", "Beneficiário não encontrado.");
+    }
+    InMemoryCentralStore.Beneficiario atualizado =
+        new InMemoryCentralStore.Beneficiario(
+            id, request.name(), request.cpf(),
+            request.convenioIds() == null ? List.of() : request.convenioIds(),
+            Instant.now());
+    if (store.atualizarBeneficiario(id, atualizado).isEmpty()) {
+      throw new CentralException(HttpStatus.NOT_FOUND, "BENEFICIARIO_NAO_ENCONTRADO", "Beneficiário não encontrado.");
     }
     return atualizado;
-  }
-
-  private List<String> convenios(BeneficiarioRequest request) {
-    return request.convenioIds() == null ? List.of() : request.convenioIds();
   }
 
   /**
@@ -127,27 +126,24 @@ public class PanelCadastrosController {
   @Operation(summary = "Remove um benefici\u00e1rio, bloqueado quando referenciado")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void remover(@PathVariable String id) {
-    InMemoryCentralStore.Remocao remocao = store.removerBeneficiario(id);
+    Optional<InMemoryCentralStore.Remocao> remocaoOpt = store.removerBeneficiario(id);
+    if (remocaoOpt.isEmpty()) {
+      throw new CentralException(HttpStatus.NOT_FOUND, "BENEFICIARIO_NAO_ENCONTRADO", "Beneficiário não encontrado.");
+    }
+    InMemoryCentralStore.Remocao remocao = remocaoOpt.get();
     if (remocao.removida()) {
       return;
     }
-    if (remocao.parcelas().isEmpty() && remocao.autorizacoes().isEmpty()) {
+    if (remocao.bloqueadoPor().isEmpty()) {
       throw new CentralException(HttpStatus.NOT_FOUND, "BENEFICIARIO_NAO_ENCONTRADO", "Benefici\u00e1rio n\u00e3o encontrado.");
     }
     StringBuilder mensagem = new StringBuilder("N\u00e3o \u00e9 poss\u00edvel remover o benefici\u00e1rio ").append(id).append(": ");
     boolean primeiro = true;
-    for (String parcela : remocao.parcelas()) {
+    for (String referencia : remocao.bloqueadoPor()) {
       if (!primeiro) {
         mensagem.append(", ");
       }
-      mensagem.append("parcela ").append(parcela);
-      primeiro = false;
-    }
-    for (String autorizacao : remocao.autorizacoes()) {
-      if (!primeiro) {
-        mensagem.append(", ");
-      }
-      mensagem.append("autoriza\u00e7\u00e3o ").append(autorizacao);
+      mensagem.append(referencia);
       primeiro = false;
     }
     mensagem.append(". Quite ou remova esses registros primeiro.");
@@ -157,7 +153,7 @@ public class PanelCadastrosController {
   /** Lists all agreements (conv\u00e9nios). */
   @GetMapping("/convenios")
   @Operation(summary = "Lista conv\u00eanios cadastrados")
-  public List<Convenio> convenios() {
+  public List<InMemoryCentralStore.Convenio> convenios() {
     return store.convenios();
   }
 }
