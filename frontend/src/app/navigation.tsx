@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { href: '/autorizacao', key: 'nav.authorization' },
   { href: '/portabilidade', key: 'nav.portability' },
   { href: '/operacoes', key: 'nav.operations' },
+  { href: '/minhas-operacoes', key: 'nav.myOperations' },
   { href: '/agenda', key: 'nav.agenda' },
   { href: '/auditoria', key: 'nav.audit' },
 ] as const

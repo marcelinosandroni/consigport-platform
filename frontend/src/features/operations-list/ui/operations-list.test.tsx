@@ -1,0 +1,269 @@
+import { act, render, screen, fireEvent } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { OperationsList } from './operations-list.tsx'
+vi.mock('../lib/receipt-pdf.ts', () => ({
+  generateReceiptPdf: vi.fn(() => new Uint8Array()),
+}))
+import { generateReceiptPdf } from '../lib/receipt-pdf.ts'
+import type { components } from '../../../shared/api/schema.ts'
+import { I18nProvider } from '../../../shared/i18n/provider.tsx'
+import { QueryProvider } from '../../../shared/api/query-provider.tsx'
+
+type OperationSummary = components['schemas']['OperationSummary']
+
+const listPage = (items: OperationSummary[]) => ({
+  items,
+  page: 0,
+  size: 100,
+  totalElements: items.length,
+  totalPages: 1,
+})
+
+const operation = (id: string, partial: Partial<OperationSummary>): OperationSummary => ({
+  operationId: id,
+  protocol: `PRT-20261${id.padStart(3, '0')}-000${id}`,
+  beneficiaryId: 'BEN-001',
+  status: 'PENDING',
+  totalAmount: 0,
+  createdAt: '2026-11-20T10:00:00Z',
+  updatedAt: '2026-11-20T10:00:00Z',
+  ...partial,
+})
+
+const OP_COMPLETED = operation('1', {
+  protocol: 'PRT-20261123-0001',
+  status: 'COMPLETED',
+  totalAmount: 750,
+  updatedAt: '2026-11-23T10:00:00Z',
+})
+const OP_REJECTED = operation('2', {
+  protocol: 'PRT-20261124-0002',
+  status: 'REJECTED',
+  totalAmount: 300,
+  updatedAt: '2026-11-24T10:00:00Z',
+})
+const OP_PENDING = operation('3', {
+  protocol: 'PRT-20261125-0003',
+  status: 'PENDING',
+  totalAmount: 500,
+  updatedAt: '2026-11-25T10:00:00Z',
+})
+
+const details: Record<string, unknown> = {
+  1: {
+    operationId: '1', protocol: 'PRT-20261123-0001', beneficiaryId: 'BEN-001',
+    agreementId: 'AGR-001', status: 'COMPLETED', totalAmount: 750,
+    installments: [
+      { installmentId: 'PAR-1', agreementId: 'AGR-001', amount: 250, discountDate: '2026-12-05' },
+      { installmentId: 'PAR-2', agreementId: 'AGR-001', amount: 250, discountDate: '2026-12-05' },
+      { installmentId: 'PAR-3', agreementId: 'AGR-001', amount: 250, discountDate: '2026-12-05' },
+    ],
+    assigneeCreditor: 'ConsigPort', receivingAccount: { bank: '001', branch: '1234', account: '56789-0' },
+    rejectionReason: null, retryCount: 0, accountUpdatedAt: null,
+    createdAt: '2026-11-23T10:00:00Z', updatedAt: '2026-11-23T10:00:00Z',
+  },
+  2: {
+    operationId: '2', protocol: 'PRT-20261124-0002', beneficiaryId: 'BEN-001',
+    agreementId: 'AGR-001', status: 'REJECTED', totalAmount: 300,
+    installments: [
+      { installmentId: 'PAR-4', agreementId: 'AGR-001', amount: 150, discountDate: '2026-12-05' },
+      { installmentId: 'PAR-5', agreementId: 'AGR-001', amount: 150, discountDate: '2026-12-05' },
+    ],
+    assigneeCreditor: 'ConsigPort', receivingAccount: { bank: '001', branch: '1234', account: '56789-0' },
+    rejectionReason: 'MARGIN_INSUFFICIENT', retryCount: 1, accountUpdatedAt: null,
+    createdAt: '2026-11-24T10:00:00Z', updatedAt: '2026-11-24T10:00:00Z',
+  },
+  3: {
+    operationId: '3', protocol: 'PRT-20261125-0003', beneficiaryId: 'BEN-001',
+    agreementId: 'AGR-001', status: 'PENDING', totalAmount: 500,
+    installments: [
+      { installmentId: 'PAR-6', agreementId: 'AGR-001', amount: 500, discountDate: '2026-12-05' },
+    ],
+    assigneeCreditor: 'ConsigPort', receivingAccount: { bank: '001', branch: '1234', account: '56789-0' },
+    rejectionReason: null, retryCount: 0, accountUpdatedAt: null,
+    createdAt: '2026-11-25T10:00:00Z', updatedAt: '2026-11-25T10:00:00Z',
+  },
+}
+
+const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const url = typeof input === 'string' ? input : (input as Request).url
+  if (url.includes('?page=')) {
+    return new Response(JSON.stringify(listPage([OP_COMPLETED, OP_REJECTED, OP_PENDING])), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+  const match = url.match(/\/portability-operations\/([^/]+)$/)
+  if (match) {
+    const detail = details[match[1]!]
+    if (detail) {
+      return new Response(JSON.stringify(detail), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    return new Response(
+      JSON.stringify({ code: 'OPERATION_NOT_FOUND', message: 'não existe', locale: 'pt-BR', timestamp: '', path: '', details: [] }),
+      { status: 404, headers: { 'Content-Type': 'application/json' } },
+    )
+  }
+  return new Response(null, { status: 404 })
+})
+
+const renderScreen = ({
+  initialOperations = [OP_COMPLETED, OP_REJECTED, OP_PENDING],
+  beneficiaryId = 'BEN-001',
+} = {}) =>
+  render(
+    <I18nProvider>
+      <QueryProvider>
+        <OperationsList
+          initialOperations={initialOperations}
+          beneficiaryId={beneficiaryId}
+          filters={{ status: 'all', period: '30d', search: '' }}
+          locale='pt-BR'
+        />
+      </QueryProvider>
+    </I18nProvider>,
+  )
+
+const settle = async () => {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.stubGlobal('fetch', fetchMock)
+  fetchMock.mockClear()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.resetAllMocks()
+})
+
+describe('OperationsList', () => {
+  it('lista as operações do beneficiário da sessão com protocolo, beneficiário, parcelas, total, status e atualização', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+
+    expect(screen.getByText('PRT-20261125-0003')).toBeInTheDocument()
+    expect(screen.getAllByText('BEN-001')).toHaveLength(3)
+    expect(screen.getByText(/R\$\s*750,00/)).toBeInTheDocument()
+    expect(screen.getByText('CONCLUÍDA')).toBeInTheDocument()
+    expect(screen.getByText('REJEITADA')).toBeInTheDocument()
+    expect(screen.getByText('EM ANDAMENTO')).toBeInTheDocument()
+    // parcelas vêm do detalhe de cada operação
+    expect(screen.getByText('3')).toBeInTheDocument()
+    expect(screen.getByText('2')).toBeInTheDocument()
+    expect(screen.getByText('1')).toBeInTheDocument()
+  })
+
+  it('apenas requisição inicial, a busca por protocolo filtra sem nova requisição (AC-03)', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+    const callsAfterLoad = fetchMock.mock.calls.length
+
+    const search = screen.getByPlaceholderText('Buscar por protocolo')
+    fireEvent.change(search, { target: { value: 'PRT-20261123' } })
+
+    await settle()
+    expect(fetchMock.mock.calls.length).toBe(callsAfterLoad)
+
+    expect(screen.getByText('PRT-20261123-0001')).toBeInTheDocument()
+    expect(screen.queryByText('PRT-20261124-0002')).not.toBeInTheDocument()
+    expect(screen.queryByText('PRT-20261125-0003')).not.toBeInTheDocument()
+  })
+
+  it('o filtro de status mostra apenas rejeitadas e o motivo aparece no título do badge (AC-02)', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+
+    const statusSelect = screen.getByLabelText('Status')
+    fireEvent.change(statusSelect, { target: { value: 'rejected' } })
+    await settle()
+
+    expect(screen.getByText('REJEITADA')).toBeInTheDocument()
+    expect(screen.queryByText('CONCLUÍDA')).not.toBeInTheDocument()
+    expect(screen.queryByText('EM ANDAMENTO')).not.toBeInTheDocument()
+
+    const badge = screen.getByText('REJEITADA')
+    expect(badge).toHaveAttribute('title', expect.stringContaining('MARGIN_INSUFFICIENT'))
+  })
+
+  it('o filtro de período mostra apenas os últimos 7 dias', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+
+    const periodSelect = screen.getByLabelText('Período')
+    fireEvent.change(periodSelect, { target: { value: '7d' } })
+    await settle()
+
+    // Nenhuma das operações mockadas cai nos últimos 7 dias (datas de novembro)
+    expect(screen.getByText('Nenhuma operação encontrada')).toBeInTheDocument()
+  })
+
+  it('sem operações para o beneficiário mostra o estado vazio', async () => {
+    renderScreen({ initialOperations: [] })
+
+    expect(screen.getByText('Nenhuma operação encontrada')).toBeInTheDocument()
+    expect(screen.queryByText('PRT-20261123-0001')).not.toBeInTheDocument()
+  })
+
+  it('ver trilha navega para a trilha da operação', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+
+    const trails = screen.getAllByRole('link', { name: 'Ver trilha' })
+    expect(
+      trails.some((trail) => trail.getAttribute('href') === '/auditoria?operationId=1'),
+    ).toBe(true)
+  })
+
+  it('baixa o comprovante apenas em operações terminais e constrói o PDF com os dados da operação', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+    await settle()
+
+    const generatePdfMock = vi.mocked(generateReceiptPdf)
+    generatePdfMock.mockReturnValue(new Uint8Array([1, 2, 3]))
+
+    const buttons = screen.getAllByRole('button', { name: 'Baixar comprovante' })
+    // OP-3 (pendente, primeira linha por data): desabilitado
+    expect(buttons[0]!).toBeDisabled()
+    // OP-2 (rejeitada) e OP-1 (concluída): habilitados
+    expect(buttons[1]!).not.toBeDisabled()
+    expect(buttons[2]!).not.toBeDisabled()
+
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fake' as unknown as string)
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+
+    fireEvent.click(buttons[2]!)
+    await settle()
+
+    expect(generatePdfMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        protocol: 'PRT-20261123-0001',
+        beneficiaryId: 'BEN-001',
+        installments: 3,
+        status: 'COMPLETED',
+      }),
+    )
+    expect(clickSpy).toHaveBeenCalled()
+
+    clickSpy.mockRestore()
+    vi.spyOn(URL, 'createObjectURL').mockRestore()
+  })
+})

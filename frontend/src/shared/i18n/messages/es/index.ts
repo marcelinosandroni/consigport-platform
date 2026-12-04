@@ -18,6 +18,7 @@ import { operations } from './operations.ts'
 import { audit } from './audit.ts'
 import { wake } from './wake.ts'
 import { errors } from './errors.ts'
+import { myOperations } from './myOperations.ts'
 
 export const es = {
   common,
@@ -33,4 +34,5 @@ export const es = {
   audit,
   errors,
   wake,
+  myOperations,
 } as const
