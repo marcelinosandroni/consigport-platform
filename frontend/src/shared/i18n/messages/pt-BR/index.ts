@@ -18,9 +18,10 @@ import { portability } from './portability.ts'
 import { simulator } from './simulator.ts'
 import { operations } from './operations.ts'
 import { audit } from './audit.ts'
-import { wake } from './wake.ts'
+import { chat } from './chat.ts'
 import { errors } from './errors.ts'
 import { myOperations } from './myOperations.ts'
+import { wake } from './wake.ts'
 
 export const ptBR = {
   common,
@@ -35,6 +36,7 @@ export const ptBR = {
   simulator,
   operations,
   audit,
+  chat,
   errors,
   wake,
   myOperations,

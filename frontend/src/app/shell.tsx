@@ -7,6 +7,7 @@ import { QueryProvider } from '../shared/api/query-provider.tsx'
 import { createTranslator } from '../shared/i18n/server.ts'
 import type { SupportedLocale } from '../shared/i18n/locales.ts'
 import { WakeBanner } from '../features/wake/ui/wake-banner.tsx'
+import { AiChatPanel } from '../features/ai-chat/ui/ai-chat-panel.tsx'
 
 /**
  * The application shell: a glass navigation rail over the Tier 0 canvas, a
@@ -80,6 +81,9 @@ export function Shell({ pathname, locale, children }: ShellProps) {
               </p>
             </div>
           </footer>
+
+          {/* Docked on every screen: bottom-right, fixed above the shell. */}
+          <AiChatPanel />
         </div>
       </QueryProvider>
     </I18nProvider>

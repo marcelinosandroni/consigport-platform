@@ -23,6 +23,7 @@ const NAMESPACES = [
   'simulator',
   'operations',
   'audit',
+  'chat',
   'errors',
   'wake',
   'myOperations',
