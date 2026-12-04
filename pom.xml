@@ -31,7 +31,7 @@
        ═══════════════════════════════════════════════════════════ -->
   <modules>
     <module>backend</module>
-    <module>central-convenios-mock</module>
+    <module>central-convenios-mock-api</module>
   </modules>
 
   <!-- ═══════════════════════════════════════════════════════════
