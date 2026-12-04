@@ -27,6 +27,7 @@ const NAMESPACES = [
   'errors',
   'wake',
   'myOperations',
+  'search',
 ] as const
 
 describe('message namespaces', () => {

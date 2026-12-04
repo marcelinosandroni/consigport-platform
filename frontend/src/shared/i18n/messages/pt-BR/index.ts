@@ -21,6 +21,7 @@ import { audit } from './audit.ts'
 import { chat } from './chat.ts'
 import { errors } from './errors.ts'
 import { myOperations } from './myOperations.ts'
+import { search } from './search.ts'
 import { wake } from './wake.ts'
 
 export const ptBR = {
@@ -40,4 +41,5 @@ export const ptBR = {
   errors,
   wake,
   myOperations,
+  search,
 } as const

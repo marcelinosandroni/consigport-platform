@@ -20,7 +20,9 @@ import { TextField } from '../../../shared/ui/field.tsx'
 
 const INITIAL_STATE: AuthorizationState = { status: 'idle' }
 
-export function AuthorizationForm() {
+export function AuthorizationForm({
+  defaultBeneficiaryId,
+}: { readonly defaultBeneficiaryId?: string } = {}) {
   const { t } = useTranslation()
   const { locale } = useLocale()
   const [state, formAction, pending] = useActionState(registerAuthorization, INITIAL_STATE)
@@ -56,6 +58,7 @@ export function AuthorizationForm() {
         label={t('authorization.beneficiaryId')}
         placeholder={t('authorization.beneficiaryIdPlaceholder')}
         required
+        defaultValue={defaultBeneficiaryId}
         error={fieldError('beneficiaryId')}
       />
 

@@ -10,17 +10,16 @@ import { DEFAULT_LOCALE, type SupportedLocale } from './locales.ts'
  * instance, no surprise.
  */
 
-const lookup = (catalog: unknown, key: string): string | undefined => {
-  let current: unknown = catalog
+const lookup = (catalog: Record<string, unknown>, key: string): string | undefined => {
+  const segments = key.split('.')
+  const namespace = segments[0]!
+  const nestedKey = segments.slice(1).join('.')
 
-  for (const segment of key.split('.')) {
-    if (typeof current !== 'object' || current === null || Array.isArray(current)) {
-      return undefined
-    }
-    current = (current as Record<string, unknown>)[segment]
+  const level1 = catalog[namespace]
+  if (typeof level1 !== 'object' || level1 === null || Array.isArray(level1)) {
+    return undefined
   }
-
-  return typeof current === 'string' ? current : undefined
+  return (level1 as Record<string, unknown>)[nestedKey] as string | undefined
 }
 
 /**

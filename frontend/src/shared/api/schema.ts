@@ -41,6 +41,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/beneficiaries": {
+        parameters: {
+            query?: {
+                /** @description Fragmento de código, CPF ou nome do beneficiário. */
+                query?: string;
+                /** @description Código exato do beneficiário. */
+                code?: string;
+                /** @description CPF exato do beneficiário, apenas dígitos. */
+                cpf?: string;
+                /** @description Fragmento do nome do beneficiário. */
+                name?: string;
+                /** @description Apenas beneficiários com autorização ativa. */
+                activeAuthorizationOnly?: boolean;
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: {
+                /** @description Idioma das mensagens humanas. Códigos de erro nunca são traduzidos. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBeneficiaries"];
+        requestBody?: never;
+        responses: {
+            /** @description Página de beneficiários. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeneficiaryPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     "/api/v1/beneficiaries/{beneficiaryId}/agenda": {
         parameters: {
             query?: never;
@@ -346,6 +385,32 @@ export interface components {
             /** @description Total de páginas. */
             totalPages: number;
         };
+        BeneficiarySummary: {
+            /** @description Identificador do beneficiário. */
+            beneficiaryId: string;
+            /** @description Nome do beneficiário. */
+            name: string;
+            /** @description CPF em forma mascarada; o CPF bruto nunca é devolvido. */
+            cpfMasked: string;
+            /** @description Convênio vigente do beneficiário. */
+            agreementId: string;
+            /** @description Indica se o beneficiário tem autorização ativa. */
+            activeAuthorization: boolean;
+            /** @description Quantidade de parcelas abertas na agenda. */
+            openInstallments: number;
+        };
+        BeneficiaryPage: {
+            /** @description Beneficiários da página. */
+            items: components["schemas"]["BeneficiarySummary"][];
+            /** @description Página atual. */
+            page: number;
+            /** @description Itens por página. */
+            size: number;
+            /** @description Total de beneficiários. */
+            totalElements: number;
+            /** @description Total de páginas. */
+            totalPages: number;
+        };
         OperationEvent: {
             /**
              * Format: int64
@@ -569,6 +634,44 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listBeneficiaries: {
+        parameters: {
+            query?: {
+                /** @description Fragmento de código, CPF ou nome do beneficiário. */
+                query?: string;
+                /** @description Código exato do beneficiário. */
+                code?: string;
+                /** @description CPF exato do beneficiário, apenas dígitos. */
+                cpf?: string;
+                /** @description Fragmento do nome do beneficiário. */
+                name?: string;
+                /** @description Apenas beneficiários com autorização ativa. */
+                activeAuthorizationOnly?: boolean;
+                page?: components["parameters"]["Page"];
+                size?: components["parameters"]["Size"];
+            };
+            header?: {
+                /** @description Idioma das mensagens humanas. Códigos de erro nunca são traduzidos. */
+                "Accept-Language"?: components["parameters"]["AcceptLanguage"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de beneficiários. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeneficiaryPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             500: components["responses"]["InternalError"];
         };
     };
