@@ -99,3 +99,4 @@ schemathesis-report/
 docker-compose.override.yml
 *.sock
 postgres-data/
+.vercel

@@ -12,7 +12,7 @@ import { OperationPage } from '../features/operations/server/page.tsx'
 import { OperationWithoutId } from '../features/operations/ui/operation-without-id.tsx'
 import { OperationsListPage } from '../features/operations-list/server/page.tsx'
 import { OperationsWithoutBeneficiary } from '../features/operations-list/ui/operations-without-beneficiary.tsx'
-import { PortabilityPage, PortabilityWithoutSelection } from '../features/portability/server/page.tsx'
+import { PortabilityPage, PortabilityWithoutSelection } from '../features/portability/ui/page.tsx'
 import { DEFAULT_LOCALE, type SupportedLocale } from '../shared/i18n/locales.ts'
 import { createTranslator, type Translator } from '../shared/i18n/server.ts'
 
@@ -56,7 +56,7 @@ const ROUTES: Route[] = [
         .filter((installmentId) => installmentId.length > 0)
 
       if (beneficiaryId.length === 0 || agreementId.length === 0 || installmentIds.length === 0) {
-        return <PortabilityWithoutSelection t={t} />
+        return <PortabilityWithoutSelection />
       }
 
       return (
@@ -65,7 +65,6 @@ const ROUTES: Route[] = [
           agreementId={agreementId}
           installmentIds={installmentIds}
           locale={locale}
-          t={t}
         />
       )
     },
