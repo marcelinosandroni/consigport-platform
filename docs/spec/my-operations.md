@@ -100,3 +100,42 @@ The receipt PDF is composed client-side from the operation detail plus the agend
 
 - [`beneficiary-search.md`](./beneficiary-search.md) — provides the session beneficiary.
 - Operations API by beneficiary — the existing read routes (+ beneficiary selector on the list, already shipped).
+
+## 10. Histórias de usuário
+
+| ID | História | Valor |
+|---|---|---|
+| US-MO-01 | Como operador, quero listar as operações do beneficiário da sessão com protocolo, parcelas, total, status e data de atualização, para acompanhar o histórico do beneficiário em um só painel. | Visão consolidada |
+| US-MO-02 | Como operador, quero filtrar por status e período e buscar por prefixo de protocolo (`PRT-…`), para localizar rapidamente uma operação específica sem recarregar a tela. | Localização rápida |
+| US-MO-03 | Como operador, quero abrir a trilha de eventos de uma operação e baixar o comprovante em PDF quando ela estiver concluída, para evidenciar o andamento e entregá-lo ao beneficiário. | Evidência e entrega |
+
+## 11. Regras de negócio (BR-MO-xx)
+
+- **BR-MO-01** — Sem beneficiário da sessão: a tela exibe o prompt "Selecione um beneficiário para ver as operações" e nunca uma lista vazia enganosa.
+- **BR-MO-02** — Filtros de status/período e busca por protocolo são espelhados na query string da URL (tela compartilhável e sobrevive a recarga).
+- **BR-MO-03** — Busca por protocolo é prefix-match (`PRT-…`) sobre a lista já carregada; não gera nova requisição enquanto o conjunto carregado for suficiente.
+- **BR-MO-04** — "Baixar comprovante" fica desabilitado com tooltip enquanto o status não for terminal; o PDF é composto client-side a partir do detail da operação + snapshot da agenda.
+- **BR-MO-05** — Refresh no foco da tela; polling opcional de 30 s, nunca mais rápido que o polling da tela de status.
+- **BR-MO-06** — Nenhuma mutação nesta tela (edição, cancelamento e retry ficam no fluxo de portabilidade).
+
+## 12. Fluxo de dados
+
+```text
+Beneficiário da sessão (beneficiary-search)
+  → GET /api/v1/portability-operations?beneficiaryId=<id>&status=&page=&size=
+  ← lista de operações (protocolo, beneficiário, parcelas, total, status, updatedAt)
+  → filtros (status, período) + busca por protocolo (prefix, client-side)  [espelhado na URL]
+  → linha: "Ver trilha" ────────→ GET /api/v1/portability-operations/{id}/events ───→ tela de trilha de eventos
+  → linha: "Baixar comprovante" ─→ GET /api/v1/portability-operations/{id}
+                                   └─→ GET /api/v1/beneficiaries/{id}/agenda
+                                   └─→ PDF composto client-side (protocolo, beneficiário, total no cabeçalho)
+```
+
+## 13. Definition of Done (implementação)
+
+- Linha da tabela mostra protocolo `PRT-yyyyMMdd-NNNN`, N parcelas, total em BRL e badge de status; filtro `Rejeitadas` mostra o motivo da rejeição no hover/título; `Ver trilha` leva à trilha da operação exata; PDF de comprovante com cabeçalho repetindo protocolo, beneficiário e total; estado vazio com CTA "Buscar outro beneficiário"; sem beneficiário da sessão → prompt de seleção.
+
+## 14. Rastreabilidade
+
+- Origem: requerimento do desafio técnico "painel com o histórico/trilha de auditoria de cada operação realizada"; session d002c60 (seletor de beneficiário por query params).
+- Contrato de implementação consolidado em `docs/contratos/implementacao.md` (§3.2).

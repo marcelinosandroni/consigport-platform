@@ -98,3 +98,46 @@ Screen-level journey: [`../design/stitch/app-screen-inventory.md`](../design/sti
 - A server-side LLM endpoint, prompts engineering or model choice (future work, contract unchanged).
 - Writing to any resource: no operation creation, cancellation or retry from the chat.
 - Multi-beneficiary chats, history export, attachments.
+
+## 10. Histórias de usuário
+
+| ID | História | Valor |
+|---|---|---|
+| US-CH-01 | Como operador, quero perguntar "qual o status da PRT-…?" no chat e receber a resposta com o horário da última atualização, sem sair da tela em que estou. | Orientação no contexto |
+| US-CH-02 | Como operador, quero acionar "Falar com atendente" quando a resposta não estiver nos dados da operação, para ser atendido por um humano em vez de receber uma resposta inventada. | Escalonamento seguro |
+| US-CH-03 | Como operador, quero baixar o comprovante e iniciar uma nova portabilidade pelos quick replies do chat, para concluir tarefas comuns sem navegar por menus. | Atalhos frequentes |
+
+## 11. Regras de negócio (BR-CH-xx)
+
+- **BR-CH-01** — O chat é somente leitura: lê o beneficiário da sessão, o detalhe da operação, a lista de operações e os eventos; não cria, cancela nem faz retry de nada.
+- **BR-CH-02** — Toda afirmação sobre uma operação cita a fonte dos dados: "Segundo a operação {protocolo}, atualizada em {quando}".
+- **BR-CH-03** — Pergunta fora dos dados (taxas, elegibilidade, interpretação jurídica) → recusa + oferta do canal humano (GR-04).
+- **BR-CH-04** — Histórico da conversa é apenas em memória por aba da sessão; não sobrevive a recarga.
+- **BR-CH-05** — "Falar com atendente" coloca o assistente em pausa (handoff humano): sem resposta automática até um humano assumir.
+- **BR-CH-06** — Nunca exibe material sensível: HMAC, chaves de idempotência ou payloads brutos da trilha de auditoria.
+
+## 12. Fluxo de dados
+
+```text
+Pergunta do operador (painel dockado, canto inferior direito)
+  → reconhecimento de intenção (status / significado do status / próximo passo / trilha / comprovante / humano)
+  → leitura dos dados da sessão: beneficiário (beneficiary-search),
+      operação em contexto (GET /api/v1/portability-operations/{id}),
+      lista de operações (GET /api/v1/portability-operations?beneficiaryId=<id>),
+      eventos (GET /api/v1/portability-operations/{id}/events)
+  → resposta fundamentada com citação da fonte ("Segundo a operação …")
+      OU recusa ("não tenho essa informação") + canal humano
+  → quick replies disparam ações existentes: download do mesmo PDF da tela de operações;
+      navegação ao fluxo de portabilidade com o beneficiário preselecionado;
+      handoff humano (assistente silencia)
+Histórico da conversa: apenas na memória da aba da sessão.
+```
+
+## 13. Definition of Done (implementação)
+
+- Guardrails GR-01 a GR-06 aplicados; painel acessível por teclado (foco no input ao abrir; mensagens anunciadas via live region); histórico sobrevive à navegação entre status, trilha e operações; toda resposta cita a fonte ou recusa com base nos dados.
+
+## 14. Rastreabilidade
+
+- Origem: requerimento do desafio técnico (orientação ao operador durante o fluxo de portabilidade); guarda GR-01 evita sobreposição com o [`savings-simulator`](./savings-simulator.md).
+- Contrato de implementação consolidado em `docs/contratos/implementacao.md` (§3.3).

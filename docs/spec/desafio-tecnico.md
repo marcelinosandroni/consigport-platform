@@ -131,4 +131,25 @@ Você tem liberdade para desenhar os endpoints como preferir; o contrato abaixo 
   * Bibliotecas externas utilizadas e justificativas
   * Como foi feita a simulação/integração com a Central de Convênios
   * Trade-offs considerados
-  * O que faria com mais tempo
+* O que faria com mais tempo
+
+---
+
+### Adendo da PO — Rastreabilidade dos requisitos do desafio
+
+Mapa dos requisitos do Desafio Técnico para as specs refinadas em `docs/spec/` e para o contrato de implementação em `docs/contratos/implementacao.md`:
+
+| Requisito do desafio | Onde está especificado | Onde é implementado (contrato) |
+|---|---|---|
+| RF1 — Captura da autorização (opt-in) do beneficiário | `docs/spec/beneficiary-search.md` (início do fluxo) + contrato pt-BR `POST /autorizacoes` do mock | `docs/contratos/implementacao.md` §3.1 |
+| RF2 — Consulta da agenda de descontos futuros | `docs/spec/savings-simulator.md` §3 (inputs) + `docs/spec/payroll-hub-panel.md` (cadastro de parcelas) | `docs/contratos/implementacao.md` §3.4, §3.5 |
+| RF3 — Seleção de parcelas e registro da operação de portabilidade | Fluxo de portabilidade com `POST /operacoes-portabilidade` + `Idempotency-Key` (idempotência — ADR-0002) | `docs/contratos/implementacao.md` §3.4 |
+| RF4 — Acompanhamento de status assíncrono (PENDENTE / CONFIRMADA / REJEITADA) | Polling com retry/backoff; `204` + `Retry-After` enquanto `PENDENTE` (ADR-0003) | `docs/contratos/implementacao.md` §3.2, §3.3 |
+| RF5 — Trilha de eventos por operação (não sobrescrita) | `GET /operacoes-portabilidade/{id}/events` (ADR-0003); consumido por my-operations e ai-support-chat | `docs/contratos/implementacao.md` §3.2, §3.3 |
+| RF6 — Tratamento de rejeição/falha de integração | Cenários 500 / timeout / margem / sleeping — console de caos do payroll-hub-panel (apenas DEV) | `docs/contratos/implementacao.md` §3.5 |
+| NFR — Integridade HMAC das mensagens | ADR-0002 | — |
+| NFR — Idempotência do registro de operação | ADR-0002 (`Idempotency-Key`) | — |
+| NFR — Padrão assíncrono com retry e backoff | ADR-0003 | — |
+| NFR — Testes automatizados para cenários críticos | Idempotência, falha de integração, transições de estado | `docs/quality/GATES.md` |
+
+O texto original do desafio acima permanece inalterado; este adendo apenas vincula cada requisito às specs refinadas e aos critérios de aceitação do contrato de implementação.

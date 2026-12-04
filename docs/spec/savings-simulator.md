@@ -81,7 +81,7 @@ Screen inventory with the full journey: [`../design/stitch/app-screen-inventory.
 | `simulator.cet` | CET (custo efetivo total) |
 | `simulator.monthlySavings` | Economia mensal |
 | `simulator.totalSavings` | Economia total |
-| `simulator.noSaving` | Na proposta atual não há economia. Ajuste a taxa, o prazo ou as taxas. |
+| `simulator.noSaving` | Na proposta atual não há economia. Ajuste a taxa, o prazo ou as tarifas. |
 | `simulator.cetBars.title` | Comparação de CET |
 | `simulator.disclaimer` | Simulação estimada sobre a agenda atual; não constitui compromisso contratual. |
 | `simulator.rate` | Taxa mensal (%) |
@@ -97,3 +97,43 @@ Screen inventory with the full journey: [`../design/stitch/app-screen-inventory.
 - Server-side calculation, CET certification, or any regulatory disclosure document.
 - Consignable margin calculation (explicitly out of scope per `SDD/APP.md` §7) — the simulator uses only the parcels on the agenda.
 - Any endpoint, persistence or Central call for simulation.
+
+## 10. Histórias de usuário
+
+| ID | História | Valor |
+|---|---|---|
+| US-SS-01 | Como operador, quero ver lado a lado credor atual vs novo credor (parcela mensal, total de parcelas e CET) antes de submeter a portabilidade, para mostrar ao beneficiário se a operação compensa. | Base para decisão |
+| US-SS-02 | Como operador, quero editar taxa, prazo e tarifas da proposta do novo credor e ver a recomputação instantânea, para ajustar a proposta até que faça sentido. | Ajuste em tempo real |
+| US-SS-03 | Como operador, quero que o fluxo prossiga mesmo com economia ≤ 0, com um aviso claro, para não bloquear casos em que o beneficiário decide mesmo assim. | Fluxo não bloqueante |
+
+## 11. Regras de negócio (BR-SS-xx)
+
+- **BR-SS-01** — Cálculo 100% client-side a partir do snapshot da agenda (`GET /api/v1/beneficiaries/{id}/agenda`) e da proposta digitada; nenhuma requisição de rede durante a simulação; nenhuma chamada à Central.
+- **BR-SS-02** — Parcela mensal nova por amortização Price: `P × r × (1+r)^n / ((1+r)^n − 1)`; SAC disponível como alternativa.
+- **BR-SS-03** — CET = `(1+r)^12 − 1`, acrescido das tarifas declaradas de cada proposta; barras de comparação normalizadas pelo CET mais alto.
+- **BR-SS-04** — Dinheiro com 2 casas decimais, arredondamento half-up (mesma regra do Value Object `Money` do domínio).
+- **BR-SS-05** — Economia mensal = atual − nova (positivo = economia); economia total = total atual − total novo.
+- **BR-SS-06** — Economia ≤ 0 → CTA permanece habilitado com o aviso "Na proposta atual não há economia"; o fluxo pode continuar.
+- **BR-SS-07** — CTA "Continuar para portabilidade" submete com os valores da proposta corrente anexados ao payload de submissão.
+
+## 12. Fluxo de dados
+
+```text
+Agenda (seleção de parcelas OPEN)
+  → Solicitar Portabilidade (dados do novo credor: taxa, prazo, tarifas, amortização)
+  → Simulador de Economia
+       → leitura client-side da agenda + inputs do operador
+       → tabela lado a lado: parcela mensal, total de parcelas, CET (credor atual × novo credor)
+       → economia mensal / economia total destacadas; barras de CET normalizadas
+       → aviso quando economia ≤ 0
+  → CTA "Continuar para portabilidade" ─→ submete com proposta anexada ─→ Status da Operação (assíncrono inalterado)
+```
+
+## 13. Definition of Done (implementação)
+
+- AC-01 verificada com referência de cálculo à mão (3 parcelas × R$ 150,00 = R$ 450,00; proposta 1,2% a.m. / 3 meses sem tarifas); edição de taxa recomputa sem qualquer requisição de rede; Central mock desligado ainda produz os números; disclaimer visível; CTA não bloqueante quando economia ≤ 0.
+
+## 14. Rastreabilidade
+
+- Origem: auxílio de decisão pré-submissão da portabilidade; cálculo de margem consignável fica fora de escopo (`SDD/APP.md` §7).
+- Contrato de implementação consolidado em `docs/contratos/implementacao.md` (§3.4).
