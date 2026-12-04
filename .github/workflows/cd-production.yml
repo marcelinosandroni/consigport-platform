@@ -138,13 +138,18 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Pin the package manager
-        run: npm install --global npm@${{ env.NPM_VERSION }}
+      - name: Install pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefix frontend
 
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium
+        run: pnpm exec --prefix frontend -- playwright install --with-deps chromium
 
       - name: Wait for the public stack to answer
         run: |

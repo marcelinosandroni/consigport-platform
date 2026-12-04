@@ -6,12 +6,12 @@ React 19.2 + Vite 7 RSC + TypeScript + Tailwind CSS 4. Sem Next.js.
 
 | Script | O que faz |
 | --- | --- |
-| `npm run dev` | Servidor de desenvolvimento (porta 5173). |
-| `npm run build` | Build dos três ambientes RSC (`rsc`, `ssr`, `client`). |
-| `npm run preview` | Serve o build de produção. |
-| `npm run lint` | ESLint (flat config) em todo o projeto. |
-| `npm run typecheck` | `tsc --noEmit` em modo estrito. |
-| `npm run test:unit` | Vitest + Testing Library. |
+| `pnpm run dev` | Servidor de desenvolvimento (porta 5173). |
+| `pnpm run build` | Build dos três ambientes RSC (`rsc`, `ssr`, `client`). |
+| `pnpm run preview` | Serve o build de produção. |
+| `pnpm run lint` | ESLint (flat config) em todo o projeto. |
+| `pnpm run typecheck` | `tsc --noEmit` em modo estrito. |
+| `pnpm run test:unit` | Vitest + Testing Library. |
 
 ## Estrutura
 
@@ -24,5 +24,5 @@ React 19.2 + Vite 7 RSC + TypeScript + Tailwind CSS 4. Sem Next.js.
 ## Instalação
 
 ```bash
-npm ci --prefix frontend
+pnpm install --prefix frontend
 ```
