@@ -1,25 +1,26 @@
 import { expect, type Page } from '@playwright/test'
 
-/**
- * The steps of the journey, shared by the specs.
- *
- * The suite drives the interface the way a person does: it reads the labels
- * the reader sees, it clicks the buttons the screen offers, and it waits for
- * the state the screen announces. Nothing here reaches for a class name — a
- * test that knows the markup breaks the day the design changes.
- */
-
 /** The beneficiary of the happy path: three eligible installments. */
 export const HAPPY_BENEFICIARY = 'BEN-001'
 
 /** The agreement of the happy path. */
 export const HAPPY_AGREEMENT = 'AGR-001'
 
-/** The beneficiary the Central rejects: the identifier ends in `-REJ`. */
+/** The beneficiary a quem a Central rejeita a operação. */
 export const REJECTED_BENEFICIARY = 'BEN-REJ'
 
 /** The agreement of the rejected path. */
 export const REJECTED_AGREEMENT = 'AGR-003'
+
+/** The beneficiary a quem a Central recusa por margem insuficiente. */
+export const MARGIN_BENEFICIARY = 'BEN-MARGIN'
+/** The agreement of the margin path. */
+export const MARGIN_AGREEMENT = 'AGR-004'
+
+/** The beneficiary a quem a Central não responde a tempo. */
+export const TIMEOUT_BENEFICIARY = 'BEN-TIMEOUT'
+/** The agreement of the timeout path. */
+export const TIMEOUT_AGREEMENT = 'AGR-005'
 
 /** The beneficiary nobody granted a consent to. */
 export const UNAUTHORIZED_BENEFICIARY = 'BEN-MARGIN'
@@ -67,6 +68,30 @@ export async function selectInstallments(
   await page.getByRole('button', { name: 'Continuar para a portabilidade' }).click()
   await expect(page).toHaveURL(/\/portabilidade\?/)
   await expect(page.getByLabel('Banco')).toBeVisible()
+}
+
+/**
+ * Selects the first eligible installment exposed by the agenda and advances
+ * to the portability screen. Returns the id of the selected installment.
+ *
+ * In the live environment the set of installments varies per beneficiary, so
+ * we cannot rely on a hard-coded id (e.g. PAR-001). The checkbox's own
+ * accessible name is the source of truth.
+ *
+ * @param page the page of the test
+ * @returns the id of the selected installment
+ */
+export async function selectFirstInstallment(page: Page): Promise<string> {
+  const checkbox = page.getByRole('checkbox', { name: /Selecionar a parcela / }).first()
+  await expect(checkbox).toBeVisible()
+  const name = (await checkbox.getAttribute('aria-label')) ?? ''
+  const match = name.match(/Selecionar a parcela (.+)/)
+  const installmentId = match ? match[1] : ''
+  await checkbox.check()
+  await page.getByRole('button', { name: 'Continuar para a portabilidade' }).click()
+  await expect(page).toHaveURL(/\/portabilidade\?/)
+  await expect(page.getByLabel('Banco')).toBeVisible()
+  return installmentId
 }
 
 /**

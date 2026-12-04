@@ -70,10 +70,16 @@ export default defineConfig({
   ],
   // The interface is the production build: the suite starts the preview server
   // and waits for it to answer.
-  webServer: {
-    command: 'npm run preview -- --port 5173 --host 127.0.0.1 --strictPort',
-    url: 'http://127.0.0.1:5173/',
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-  },
+  // Quando `E2E_BASE_URL` aponta para um ambiente externo (ex.: o DEV em
+  // https://consigport.dev.marcelinosandroni.com) não há servidor local para
+  // subir: o navegador navega direto na URL informada. Sem a variável, sobe o
+  // preview da build local como hoje.
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: 'npm run preview -- --port 5173 --host 127.0.0.1 --strictPort',
+        url: 'http://127.0.0.1:5173/',
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+      },
 })
