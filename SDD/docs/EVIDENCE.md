@@ -7469,3 +7469,50 @@
 - `SDD/specs/PLAN.md`
 - `SDD/docs/EVIDENCE.md`
 - `docs/ai-harness/AI_USAGE_LOG.md`
+
+## Fase 5 — Infra e Deploy
+
+### Task — Infra de staging/dev no Render (render.staging.yaml aponta para develop)
+
+- **Data de Conclusão:** 2026-12-03
+- **Branch:** `feat/infra-render-staging` (worktree `consigport-worktrees/feat-infra-render-dev`)
+- **Agente / Modelo:** Hermes — nvidia/nemotron-3.5-super-vl-120b-a12b
+- **Objetivo:** blueprint de develop no Render com `consigport-api-dev`, `consigport-central-mock-dev` e `consigport-db-dev`; CORS para `https://consigport-dev.vercel.app` e `http://localhost:5173`; documentação do fluxo `develop = CI local na VM EC2` e `main = produção somente após aprovação`; PR aberto para `develop` (sem merge em `main`).
+
+#### Comandos de Verificação e Saídas:
+
+1. **Validação de sintaxe e conteúdo do blueprint:**
+
+   ```bash
+   python3 - <<'PY'
+   import yaml
+   d = yaml.safe_load(open("render.staging.yaml"))
+   print("services:", [s["name"] for s in d["services"]])
+   print("databases:", [db["name"] for db in d["databases"]])
+   print("branch:", d["services"][0]["branch"])
+   print("CORS:", [e["value"] for e in d["services"][0]["envVars"] if e["key"] == "CORS_ALLOWED_ORIGINS"])
+   PY
+   ```
+
+   *Saída obtida:*
+
+   ```text
+   services: ['consigport-api-dev', 'consigport-central-mock-dev']
+   databases: ['consigport-db-dev']
+   branch: develop
+   CORS: ['https://consigport-dev.vercel.app,http://localhost:5173']
+   ```
+
+2. **Estrutura do blueprint:** segue o schema de `render.yaml` (produção) — `services` com `fromDatabase` para credenciais e `generateValue: true` para `HMAC_SECRET`; `databases:` declarando `consigport-db-dev`. Nenhum segredo commiteado.
+
+#### Descobertas e Decisões:
+
+- O `render.staging.yaml` pré-existente era a variante de homologação (branch `staging`, nomes `-stg`, banco externo no Supabase). Foi reescrito como a variante **develop** solicitada: branch `develop`, serviços `-dev`, banco `consigport-db-dev` inline na seção `databases:`.
+- **Limite do plano free:** o Render permite um único Postgres `free` por workspace, ocupado pela produção (`consigport-db`). Se a vaga não estiver livre, a `databases:` de develop não aplica — o banco de develop deve ser um Postgres externo com as três envs de conexão injetadas via API (mesma rota do staging), nunca commiteadas. A nota está registrada no cabeçalho do arquivo.
+- Nenhum recurso foi aplicado no Render (não há `render login`/credenciais neste contexto): a entrega é o blueprint, a documentação em `docs/process/DEPLOY.md`, o commit e o PR para `develop`.
+
+#### Arquivos Tocados:
+
+- `render.staging.yaml` (reescrito: variante develop, branch `develop`)
+- `docs/process/DEPLOY.md` (novas seções: ambiente de desenvolvimento e promoção para produção)
+- `SDD/docs/EVIDENCE.md` (esta entrada)
