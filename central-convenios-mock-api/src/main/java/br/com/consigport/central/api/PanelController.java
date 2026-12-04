@@ -177,19 +177,6 @@ public class PanelController {
         store.autorizacoes());
   }
 
-  @PostMapping("/beneficiarios")
-  @Operation(summary = "Cria um beneficiário")
-  @ResponseStatus(HttpStatus.CREATED)
-  public InMemoryCentralStore.Beneficiario criarBeneficiario(@Valid @RequestBody NovoBeneficiario request) {
-    InMemoryCentralStore.RegistroBeneficiario resultado =
-        store.registrarBeneficiario(request.id(), request.name());
-    if (!resultado.criada()) {
-      throw new CentralException(HttpStatus.CONFLICT, "BENEFICIARIO_DUPLICADO",
-          "O beneficiário %s já existe.".formatted(request.id()));
-    }
-    return resultado.beneficiario();
-  }
-
   @PutMapping("/beneficiarios/{id}")
   @Operation(summary = "Edita o nome de um beneficiário")
   public InMemoryCentralStore.Beneficiario editarBeneficiario(
