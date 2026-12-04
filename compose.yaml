@@ -51,6 +51,12 @@ services:
       MOCK_HMAC_TOLERANCE_SECONDS: ${MOCK_HMAC_TOLERANCE_SECONDS:-300}
     ports:
       - "${MOCK_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - consigport-net
     healthcheck:
@@ -113,6 +119,23 @@ services:
       - consigport-net
     depends_on:
       backend:
+        condition: service_healthy
+
+  payroll-hub-panel:
+    image: consigport-payroll-hub-panel:local
+    build:
+      context: .
+      dockerfile: payroll-hub-panel/Dockerfile
+    container_name: consigport-payroll-hub-panel
+    restart: unless-stopped
+    ports:
+      - "${PANEL_PORT:-5174}:80"
+    environment:
+      MOCK_UPSTREAM: http://central-convenios-mock:8081
+    networks:
+      - consigport-net
+    depends_on:
+      central-convenios-mock:
         condition: service_healthy
 
 volumes:
