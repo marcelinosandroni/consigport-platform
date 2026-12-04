@@ -16,15 +16,93 @@ import org.springframework.stereotype.Component;
  * <p>There is no randomness: the {@code -TIMEOUT} suffix sleeps on the first two status
  * reads of each operation and the headers {@code X-Mock-Delay-Ms} and
  * {@code X-Mock-Force-Error} affect only the request that carries them.
+ *
+ * <p>The chaos console of the Payroll Hub panel lives on top of this same policy: its five
+ * toggles are persistent state of the mock (they die with the process) and are applied to
+ * every business request, replacing the hand-written {@code X-Mock-*} hacks of the demos.
  */
 @Component
 public class ChaosPolicy {
 
+  public static final int DELAY_MIN_SECONDS = 2;
+  public static final int DELAY_MAX_SECONDS = 10;
+
   private final long timeoutDelayMs;
+  private final int defaultConfirmationDelaySeconds;
   private final ConcurrentMap<String, AtomicInteger> leituras = new ConcurrentHashMap<>();
 
-  public ChaosPolicy(@Value("${mock.timeout-delay-ms:6000}") long timeoutDelayMs) {
+  /* Estado persistente do console de caos. Todos desligados por padrão. */
+  private volatile boolean agendaForceError;
+  private volatile boolean statusForceTimeout;
+  private volatile boolean rejectByMargin;
+  private volatile int confirmationDelaySeconds;
+  private volatile boolean sleeping;
+
+  public ChaosPolicy(
+      @Value("${mock.timeout-delay-ms:6000}") long timeoutDelayMs,
+      @Value("${mock.confirmation-delay-ms:2000}") long confirmationDelayMs) {
     this.timeoutDelayMs = timeoutDelayMs;
+    // O delay padrão do console espelha o delay de confirmação do mock (2 s em
+    // produção/development). Testes que baixam essa propriedade para 50 ms transitam
+    // imediatamente: o piso interno é zero, o piso do operador é 2 s.
+    this.defaultConfirmationDelaySeconds = (int) Math.max(0L, confirmationDelayMs / 1000L);
+    this.confirmationDelaySeconds = this.defaultConfirmationDelaySeconds;
+  }
+
+  /** Snapshot do estado atual dos toggles, para o front do painel. */
+  public ChaosSnapshot estado() {
+    return new ChaosSnapshot(
+        agendaForceError, statusForceTimeout, rejectByMargin, confirmationDelaySeconds, sleeping);
+  }
+
+  /**
+   * Aplica os toggles do console. {@code confirmationDelaySeconds} deve estar em
+   * {@code [2, 10]}; qualquer outro valor é recusado com {@code 400} e o valor anterior
+   * permanece aplicado — o console nunca aperta silenciosamente.
+   */
+  public synchronized void aplicar(ChaosRequest request) {
+    if (request.confirmationDelaySeconds() < DELAY_MIN_SECONDS
+        || request.confirmationDelaySeconds() > DELAY_MAX_SECONDS) {
+      throw new CentralException(
+          HttpStatus.BAD_REQUEST,
+          "REQUISICAO_INVALIDA",
+          "O campo confirmationDelaySeconds deve estar entre 2 e 10 segundos.");
+    }
+    this.agendaForceError = request.agendaForceError();
+    this.statusForceTimeout = request.statusForceTimeout();
+    this.rejectByMargin = request.rejectByMargin();
+    this.confirmationDelaySeconds = request.confirmationDelaySeconds();
+    this.sleeping = request.sleeping();
+  }
+
+  /** Desliga todos os toggles e restaura o delay padrão; usado pelo "limpar tudo" do console. */
+  public synchronized void limpar() {
+    this.agendaForceError = false;
+    this.statusForceTimeout = false;
+    this.rejectByMargin = false;
+    this.sleeping = false;
+    this.confirmationDelaySeconds = this.defaultConfirmationDelaySeconds;
+  }
+
+  /** Delay de confirmação (ms) que o escalonador usa no lugar do fixo da aplicação. */
+  public long confirmationDelayMillis() {
+    return confirmationDelaySeconds * 1000L;
+  }
+
+  public boolean agendaForceError() {
+    return agendaForceError;
+  }
+
+  public boolean statusForceTimeout() {
+    return statusForceTimeout;
+  }
+
+  public boolean rejectByMargin() {
+    return rejectByMargin;
+  }
+
+  public boolean sleeping() {
+    return sleeping;
   }
 
   /**
@@ -72,6 +150,7 @@ public class ChaosPolicy {
   /** Clears the per-operation read counters; called by the administrative reset. */
   public void reset() {
     leituras.clear();
+    limpar();
   }
 
   /** Returns the per-operation read counters, sorted for the deterministic snapshot. */
@@ -92,11 +171,27 @@ public class ChaosPolicy {
     }
   }
 
-  private static void dormir(long millis) {
+  public static void dormir(long millis) {
     try {
       Thread.sleep(millis);
     } catch (InterruptedException exception) {
       Thread.currentThread().interrupt();
     }
   }
+
+  /** Requisição de aplicação dos toggles do console de caos. */
+  public record ChaosRequest(
+      boolean agendaForceError,
+      boolean statusForceTimeout,
+      boolean rejectByMargin,
+      int confirmationDelaySeconds,
+      boolean sleeping) {}
+
+  /** Snapshot aplicável dos toggles, devolvido pelo front e persistido no mock. */
+  public record ChaosSnapshot(
+      boolean agendaForceError,
+      boolean statusForceTimeout,
+      boolean rejectByMargin,
+      int confirmationDelaySeconds,
+      boolean sleeping) {}
 }

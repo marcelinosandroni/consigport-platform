@@ -37,6 +37,12 @@ public class AgendaController {
   @Operation(summary = "Consulta a agenda de descontos futuros")
   public List<InstallmentResponse> consultar(
       @PathVariable String beneficiarioId, HttpServletRequest request) {
+    if (chaos.agendaForceError()) {
+      throw new CentralException(
+          HttpStatus.INTERNAL_SERVER_ERROR,
+          "ERRO_FORCADO",
+          "Erro forçado pelo console de caos.");
+    }
     chaos.aplicarErroForcado(request.getHeader("X-Mock-Force-Error"));
     chaos.aplicarAtraso(request.getHeader("X-Mock-Delay-Ms"));
 

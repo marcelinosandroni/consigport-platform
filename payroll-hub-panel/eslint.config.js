@@ -1,25 +1,33 @@
-import js from '@eslint/js'
-import reactHooks from 'eslint-plugin-react-hooks'
-import globals from 'globals'
-import tseslint from 'typescript-eslint'
+import globals from "globals";
+import pluginJs from "@eslint/js";
+import pluginTs from "@typescript-eslint/eslint-plugin";
+import parserTs from "@typescript-eslint/parser";
+import pluginReactHooks from "eslint-plugin-react-hooks";
+import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  {
-    ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'test-results/**'],
-  },
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
-  {
-    files: ['**/*.{ts,tsx}'],
-    languageOptions: {
-      ecmaVersion: 2024,
-      globals: { ...globals.browser, ...globals.node },
+  pluginJs.configs.recommended,
+  ...tseslint.config(
+    {
+      files: ["**/*.{ts,tsx}"],
+      languageOptions: {
+        parser: parserTs,
+        parserOptions: { ecmaVersion: 2022, sourceType: "module" },
+        globals: { ...globals.browser, ...globals.node },
+      },
     },
-    plugins: {
-      'react-hooks': reactHooks,
-    },
-    rules: {
-      ...reactHooks.configs.recommended.rules,
-    },
-  },
-)
+    {
+      files: ["**/*.{ts,tsx}"],
+      plugins: {
+        "@typescript-eslint": pluginTs,
+        "react-hooks": pluginReactHooks,
+      },
+      rules: {
+        ...pluginTs.configs.recommended.rules,
+        "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+        ...pluginReactHooks.configs.recommended.rules,
+        "react-hooks/exhaustive-deps": "warn",
+      },
+    }
+  ),
+);

@@ -3,6 +3,7 @@ package br.com.consigport.central.store;
 import br.com.consigport.central.domain.Installment;
 import br.com.consigport.central.domain.Installment.InstallmentStatus;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,6 +47,28 @@ final class SeedData {
         "BEN-TIMEOUT", List.of(parcela("PAR-201", "AGR-005", "500.00", "2026-12-25")));
 
     return fixtures;
+  }
+
+  /** Beneficiaries of the panel registry: one per existing agenda key. */
+  static Map<String, InMemoryCentralStore.Beneficiario> beneficiarios() {
+    Map<String, InMemoryCentralStore.Beneficiario> map = new LinkedHashMap<>();
+    map.put("BEN-001", new InMemoryCentralStore.Beneficiario("BEN-001", "Maria Oliveira", Instant.parse("2026-11-01T00:00:00Z")));
+    map.put("BEN-REJ", new InMemoryCentralStore.Beneficiario("BEN-REJ", "João Silva", Instant.parse("2026-11-02T00:00:00Z")));
+    map.put("BEN-MARGIN", new InMemoryCentralStore.Beneficiario("BEN-MARGIN", "Carlos Mendes", Instant.parse("2026-11-03T00:00:00Z")));
+    map.put("BEN-TIMEOUT", new InMemoryCentralStore.Beneficiario("BEN-TIMEOUT", "Fernanda Lima", Instant.parse("2026-11-04T00:00:00Z")));
+    return map;
+  }
+
+  /** Agreements of the panel registry: AGR-001..AGR-005. */
+  static Map<String, InMemoryCentralStore.Convenio> convenios() {
+    Map<String, InMemoryCentralStore.Convenio> map = new LinkedHashMap<>();
+    String[] nomes = {"Convênio Folha A", "Convênio Folha B", "Convênio Folha C",
+        "Convênio Folha D", "Convênio Folha E"};
+    for (int i = 0; i < 5; i++) {
+      String id = "AGR-%03d".formatted(i + 1);
+      map.put(id, new InMemoryCentralStore.Convenio(id, nomes[i], Instant.parse("2026-11-05T00:00:00Z")));
+    }
+    return map;
   }
 
   private static Installment parcela(
