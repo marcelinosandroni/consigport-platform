@@ -330,6 +330,51 @@ export const handlers = [
     })
   }),
 
+  http.get(`${API_BASE_URL}/api/v1/portability-operations`, ({ request }) => {
+    // Newest first; mirrors the paged shape of POST. The mock seeds BEN-001/AGR-001
+    // so the list and "operações recentes" screens render even without a POST.
+    const url = new URL(request.url)
+    const beneficiaryId = url.searchParams.get('beneficiaryId')
+    const seed = {
+      operationId: 'c1a2b3c4-d5e6-4f70-8a91-b2c3d4e5f601',
+      protocol: 'PRT-20261128-0001',
+      beneficiaryId: 'BEN-001',
+      agreementId: 'AGR-001',
+      status: 'CONFIRMED',
+      totalAmount: 750,
+      createdAt: '2026-11-28T10:00:05Z',
+      updatedAt: '2026-11-28T10:00:10Z',
+    }
+    const fromMap = Array.from(operations.values())
+      .map((entry) => entry.response)
+      .map((operation, index) => ({
+        operationId: String(operation.operationId),
+        protocol: 'PRT-20261128-0001',
+        beneficiaryId: String(operation.beneficiaryId ?? 'BEN-001'),
+        agreementId: String(operation.agreementId ?? 'AGR-001'),
+        status: String(operation.status),
+        totalAmount: Number(operation.totalAmount ?? 0),
+        createdAt: String(operation.createdAt ?? '2026-11-28T10:00:05Z'),
+        updatedAt: String(operation.updatedAt ?? '2026-11-28T10:00:05Z'),
+        idempotencyKey: `HIST-20260328-T0000${index}`,
+      }))
+      .reverse()
+    const items = [seed, ...fromMap].filter(
+      (operation) =>
+        beneficiaryId === null ||
+        beneficiaryId.length === 0 ||
+        operation.beneficiaryId === beneficiaryId,
+    )
+
+    return HttpResponse.json({
+      items,
+      page: 0,
+      size: items.length,
+      totalElements: items.length,
+      totalPages: items.length === 0 ? 0 : 1,
+    })
+  }),
+
   http.post(`${API_BASE_URL}/api/v1/portability-operations`, async ({ request }) => {
     const key = request.headers.get('idempotency-key') ?? ''
     const body = (await request.json()) as {
