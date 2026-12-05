@@ -1,7 +1,15 @@
 import { http, HttpResponse } from 'msw'
 
-/** The root of the fake API: the tests never reach a real server. */
-export const API_BASE_URL = 'http://localhost:8080'
+import { resolveApiBaseUrl } from '../../shared/api/client.ts'
+
+/**
+ * The root of the fake API: the tests never reach a real server.
+ *
+ * Must resolve to the SAME base the client uses (resolveApiBaseUrl reads
+ * VITE_API_BASE_URL). Hardcoding localhost:8080 made every request miss the
+ * handlers when the baked URL was the dev domain (consigport-api.dev...).
+ */
+export const API_BASE_URL = resolveApiBaseUrl()
 
 const errorResponse = (
   status: number,
