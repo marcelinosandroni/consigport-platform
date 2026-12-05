@@ -27,7 +27,7 @@ class PanelCadastrosControllerTests {
 
   @BeforeEach
   void resetState() {
-    store = new InMemoryCentralStore(new IdempotencyRegistry(), new ChaosPolicy(6000));
+    store = new InMemoryCentralStore(new IdempotencyRegistry(), new ChaosPolicy(6000L, 50L));
     mvc =
         MockMvcBuilders.standaloneSetup(
                 new PanelCadastrosController(store), new AdminController(store))
