@@ -80,12 +80,13 @@ services:
         condition: service_started
 
   central-convenios-mock-web:
-    image: consigport-central-convenios-mock-web:local
-    build:
-      context: .
-      dockerfile: central-convenios-mock-web/Dockerfile
+    image: node:24-bookworm-slim
     container_name: consigport-central-convenios-mock-web
     restart: unless-stopped
+    working_dir: /app
+    volumes:
+      - ./central-convenios-mock-web:/app
+    command: ["node", "node_modules/vite/bin/vite.js", "preview", "--port", "80", "--host", "0.0.0.0"]
     ports:
       - "${WEB_PORT:-5173}:80"
     networks:
