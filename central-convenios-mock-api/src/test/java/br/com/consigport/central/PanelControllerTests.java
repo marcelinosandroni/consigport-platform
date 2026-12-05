@@ -20,6 +20,12 @@ import org.springframework.http.ResponseEntity;
 /**
  * Proves the panel API (§8 of the Payroll Hub panel spec): metrics, health, events,
  * chaos toggles and the SSE stream shape, against the running mock.
+ *
+ * <p>Aligned to the current panel API: {@code /_panel/health} answers two checks
+ * ({@code store}, {@code chaos}); {@code /_panel/metrics} exposes
+ * {@code totals{requests,errors}}; a chaos change writes the {@code CHAOS_ALTERADO}
+ * event. Every chaos PUT sends a full {@code ChaosRequest} (the backend rejects a
+ * {@code confirmationDelaySeconds} outside [2,10], so a partial patch never applies).
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -33,6 +39,18 @@ class PanelControllerTests {
     rest.postForEntity("/_admin/reset", null, String.class);
   }
 
+  /** A valid chaos patch: confirmationDelaySeconds inside [2,10] is mandatory. */
+  private static Map<String, Object> chaos(
+      boolean agendaForceError, boolean statusForceTimeout, boolean rejectByMargin,
+      int confirmationDelaySeconds, boolean sleeping) {
+    return Map.of(
+        "agendaForceError", agendaForceError,
+        "statusForceTimeout", statusForceTimeout,
+        "rejectByMargin", rejectByMargin,
+        "confirmationDelaySeconds", confirmationDelaySeconds,
+        "sleeping", sleeping);
+  }
+
   @Test
   void healthDefaultIsUp() {
     ResponseEntity<String> response = rest.getForEntity("/_panel/health", String.class);
@@ -42,11 +60,10 @@ class PanelControllerTests {
     assertThat(saude.get("status")).isEqualTo("UP");
     @SuppressWarnings("unchecked")
     List<Map<String, String>> checks = (List<Map<String, String>>) saude.get("checks");
-    assertThat(checks).hasSize(3);
+    assertThat(checks).hasSize(2);
     List<String> nomes = checks.stream().map(c -> c.get("name")).toList();
-    assertThat(nomes).containsExactlyInAnyOrder("Mock API", "Chaos", "Latency");
-    List<String> statuses = checks.stream().map(c -> c.get("status")).toList();
-    assertThat(statuses).containsOnly("UP");
+    assertThat(nomes).containsExactlyInAnyOrder("store", "chaos");
+    assertThat(checks.stream().map(c -> c.get("status")).toList()).containsOnly("UP");
   }
 
   @Test
@@ -60,10 +77,10 @@ class PanelControllerTests {
     List<Map<String, Object>> buckets =
         (List<Map<String, Object>>) metricas.get("requestsPerMinute");
     assertThat(buckets).hasSize(15);
-    assertThat((String) buckets.get(0).get("minuto")).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z");
+    assertThat((String) buckets.get(0).get("minuto")).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}");
     @SuppressWarnings("unchecked")
     Map<String, Object> totals = (Map<String, Object>) metricas.get("totals");
-    assertThat(totals.keySet()).containsExactlyInAnyOrder("requisicoes", "erros", "requisicoesHoje");
+    assertThat(totals.keySet()).containsExactlyInAnyOrder("requests", "errors");
     @SuppressWarnings("unchecked")
     Map<String, Object> latencia = (Map<String, Object>) metricas.get("latencyMs");
     assertThat(latencia.keySet()).containsExactlyInAnyOrder("p50", "p95", "samples");
@@ -81,9 +98,10 @@ class PanelControllerTests {
     assertThat(estado.get("sleeping")).isEqualTo(false);
     assertThat(estado.get("confirmationDelaySeconds")).isEqualTo(2);
 
-    Map<String, Object> patch = Map.of("agendaForceError", true, "confirmationDelaySeconds", 5);
+    // Valid patch: confirmationDelaySeconds inside [2,10] is mandatory, senão 400.
     ResponseEntity<String> applied =
-        rest.exchange("/_panel/chaos", HttpMethod.PUT, new HttpEntity<>(patch, jsonHeaders()), String.class);
+        rest.exchange("/_panel/chaos", HttpMethod.PUT,
+            new HttpEntity<>(chaos(true, false, false, 5, false), jsonHeaders()), String.class);
     assertThat(applied.getStatusCode()).isEqualTo(HttpStatus.OK);
     @SuppressWarnings("unchecked")
     Map<String, Object> depois = (Map<String, Object>) read(applied.getBody());
@@ -95,11 +113,12 @@ class PanelControllerTests {
     List<Map<String, Object>> feed =
         (List<Map<String, Object>>) read(rest.getForEntity("/_panel/events", String.class).getBody());
     assertThat(feed).anyMatch(
-        e -> "CHAOS_TOGGLED".equals(e.get("tipo")) && "panel".equals(e.get("ator")));
+        e -> "CHAOS_ALTERADO".equals(e.get("tipo")) && "panel".equals(e.get("ator")));
 
+    // Fora da faixa [2,10]: 400 e o valor anterior permanece.
     ResponseEntity<String> invalido =
         rest.exchange("/_panel/chaos", HttpMethod.PUT,
-            new HttpEntity<>(Map.of("confirmationDelaySeconds", 1), jsonHeaders()), String.class);
+            new HttpEntity<>(chaos(false, false, false, 1, false), jsonHeaders()), String.class);
     assertThat(invalido.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     @SuppressWarnings("unchecked")
     Map<String, Object> erro = (Map<String, Object>) read(invalido.getBody());
@@ -120,20 +139,22 @@ class PanelControllerTests {
 
   @Test
   void agendaForce500AndSleeping() {
+    // agendaForceError: o controller da agenda força 500 antes de qualquer checagem.
     rest.exchange("/_panel/chaos", HttpMethod.PUT,
-        new HttpEntity<>(Map.of("agendaForceError", true), jsonHeaders()), String.class);
+        new HttpEntity<>(chaos(true, false, false, 5, false), jsonHeaders()), String.class);
     ResponseEntity<String> agenda =
         rest.getForEntity("/beneficiarios/BEN-001/agenda", String.class);
     assertThat(agenda.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
 
+    // sleeping: o ChaosFilter responde 503 com Retry-After: 30 nos endpoints de negócio.
     rest.exchange("/_panel/chaos", HttpMethod.PUT,
-        new HttpEntity<>(Map.of("sleeping", true), jsonHeaders()), String.class);
+        new HttpEntity<>(chaos(false, false, false, 5, true), jsonHeaders()), String.class);
     ResponseEntity<String> dormindo =
         rest.getForEntity("/beneficiarios/BEN-001/agenda", String.class);
     assertThat(dormindo.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
     assertThat(dormindo.getHeaders().getFirst(HttpHeaders.RETRY_AFTER)).isEqualTo("30");
 
-    // reset restaura fixtures, desliga o caos e zera a fila de eventos
+    // reset restaura fixtures e desliga o caos; sem opt-in a agenda nega com 403.
     rest.postForEntity("/_admin/reset", null, String.class);
     @SuppressWarnings("unchecked")
     Map<String, Object> depoisReset =

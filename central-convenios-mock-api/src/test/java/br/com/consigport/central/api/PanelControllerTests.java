@@ -6,41 +6,37 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import br.com.consigport.central.domain.RequestLogEntry;
-import br.com.consigport.central.store.RequestLogStore;
-import java.time.Instant;
+import br.com.consigport.central.chaos.ChaosPolicy;
+import br.com.consigport.central.store.IdempotencyRegistry;
+import br.com.consigport.central.store.InMemoryCentralStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 /**
  * Covers {@link PanelController}: {@code GET /_panel/logs} with filters, the cap of 100
  * entries, newest-first ordering, and the SSE channel {@code GET /_panel/stream}.
+ *
+ * <p>The log read by {@code /_panel/logs} is the {@code EntradaDeLog} ring fed by
+ * {@link InMemoryCentralStore#registrarMetrica} (the same path than {@code MetricsFilter}
+ * uses) — so the test records through that method and asserts the field {@code origin}.
  */
-@SpringBootTest(properties = "mock.hmac.enabled=false")
-@AutoConfigureMockMvc
 class PanelControllerTests {
 
-  @Autowired private MockMvc mvc;
-  @Autowired private RequestLogStore store;
+  private InMemoryCentralStore store;
+  private ChaosPolicy chaos;
+  private MockMvc mvc;
 
   @BeforeEach
-  void limpar() {
-    store.clear();
+  void resetState() {
+    store = new InMemoryCentralStore(new IdempotencyRegistry(), new ChaosPolicy(6000L, 50L));
+    chaos = new ChaosPolicy(6000L, 50L);
+    mvc = MockMvcBuilders.standaloneSetup(new PanelController(store, chaos)).build();
   }
 
-  private void grava(String method, String path, int status, long latency, String origem) {
-    store.record(
-        new RequestLogEntry(
-            Instant.parse("2026-12-03T22:00:00Z").plusSeconds(latency).toString(),
-            method,
-            path,
-            status,
-            latency,
-            origem));
+  private void grava(String method, String path, int status, long latency, String origin) {
+    store.registrarMetrica(method, path, status, latency, origin);
   }
 
   @Test
@@ -49,6 +45,8 @@ class PanelControllerTests {
     grava("POST", "/autorizacoes", 201, 12, "backend");
     grava("GET", "/beneficiarios/BEN-REJ/agenda", 500, 80, "test");
 
+    // registrarMetrica usa Instant.now(): as três gravações ficam em ordem
+    // cronológica crescente, e /_panel/logs devolve newest-first.
     mvc.perform(get("/_panel/logs"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(3)))
@@ -58,7 +56,7 @@ class PanelControllerTests {
         .andExpect(jsonPath("$[1].method").value("POST"))
         .andExpect(jsonPath("$[2].method").value("GET"))
         .andExpect(jsonPath("$[2].path").value("/beneficiarios/BEN-001/agenda"))
-        .andExpect(jsonPath("$[*].origem", hasSize(3)));
+        .andExpect(jsonPath("$[*].origin", hasSize(3)));
   }
 
   @Test
@@ -112,10 +110,10 @@ class PanelControllerTests {
     grava("GET", "/beneficiarios/BEN-001/agenda", 200, 5, "backend");
     grava("GET", "/beneficiarios/BEN-REJ/agenda", 500, 80, "test");
 
-    mvc.perform(get("/_panel/logs").param("origem", "test"))
+    mvc.perform(get("/_panel/logs").param("origin", "test"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(1)))
-        .andExpect(jsonPath("$[0].origem").value("test"));
+        .andExpect(jsonPath("$[0].origin").value("test"));
   }
 
   @Test
