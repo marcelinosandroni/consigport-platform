@@ -131,10 +131,10 @@ public class PanelController {
       @RequestParam(required = false) String path,
       @RequestParam(required = false) String origin) {
     return store.logDeRequisicoes().stream()
-        .filter(entrada -> method == null || entrada.method().equalsIgnoreCase(method))
+        .filter(entrada -> method == null || (entrada.method() != null && entrada.method().equalsIgnoreCase(method)))
         .filter(entrada -> statusClass == null || statusClass(entrada.status()).equals(statusClass))
-        .filter(entrada -> path == null || entrada.path().contains(path))
-        .filter(entrada -> origin == null || entrada.origin().equalsIgnoreCase(origin))
+        .filter(entrada -> path == null || (entrada.path() != null && entrada.path().contains(path)))
+        .filter(entrada -> origin == null || (entrada.origin() != null && entrada.origin().equalsIgnoreCase(origin)))
         .sorted(Comparator.comparing(InMemoryCentralStore.EntradaDeLog::timestamp).reversed())
         .toList();
   }
