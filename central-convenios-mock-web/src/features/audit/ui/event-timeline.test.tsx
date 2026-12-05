@@ -71,7 +71,10 @@ describe('EventTimeline', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/Status anterior:.*Em andamento/)).toBeInTheDocument()
     expect(screen.getByText(/Novo status:.*Rejeitada/)).toBeInTheDocument()
-    expect(screen.getByText('28 de nov. de 2026, 10:00')).toBeInTheDocument()
+    // The instant is 10:00:05Z and the reader is in São Paulo: the audit
+    // trail speaks the hour of the reader, in the zone the platform pins
+    // (America/Sao_Paulo), never the UTC clock of the API.
+    expect(screen.getByText('28 de nov. de 2026, 07:00')).toBeInTheDocument()
   })
 
   it('says that the trail starts when there is no previous status', () => {
@@ -126,7 +129,8 @@ describe('EventTimeline', () => {
       />,
     )
 
-    expect(screen.getByText('Nov 28, 2026, 10:00 AM')).toBeInTheDocument()
+    // 10:00:05Z is 7:00 AM in São Paulo — the pinned zone of the platform.
+    expect(screen.getByText('Nov 28, 2026, 7:00 AM')).toBeInTheDocument()
     expect(screen.getByText('Operation created')).toBeInTheDocument()
   })
 

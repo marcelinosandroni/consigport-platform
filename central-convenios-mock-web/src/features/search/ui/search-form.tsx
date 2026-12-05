@@ -121,6 +121,14 @@ export function SearchForm() {
   const showing = canSearch && page !== undefined && !waking && !failure
   const items = showing ? page.items : []
 
+  // The region of the results exists only when it has something to say: a
+  // result, the skeleton, the silence of the Central or its failure. Before
+  // that — nobody has typed two characters yet — there is no box at all.
+  // Hiding it with `display: none` instead (DESIGN §4b rule 4) took the
+  // empty state and the error message to a screen the reader never sees: a
+  // search that returns nothing, or that fails, looked like a blank page.
+  const hasResults = showing || isFetching || waking || failure !== undefined
+
   // The selection is the session context of the journey (FR-05, FR-12).
   const selectBeneficiary = useCallback(
     (code: string | undefined) => {
@@ -211,17 +219,14 @@ export function SearchForm() {
           </Button>
         </div>
 
-        <section
-          id='search-results'
-          role='listbox'
-          aria-label={t('search.results.title')}
-          ref={resultsRef}
-          className={
-            items.length > 0 || isFetching
-              ? 'max-h-[340px] overflow-y-auto border border-border-subtle rounded bg-surface-base'
-              : 'hidden'
-          }
-        >
+        {hasResults && (
+          <section
+            id='search-results'
+            role='listbox'
+            aria-label={t('search.results.title')}
+            ref={resultsRef}
+            className='max-h-[340px] overflow-y-auto border border-border-subtle rounded bg-surface-base'
+          >
           {waking ? (
             <div className='flex flex-wrap items-center gap-x-space-md gap-y-space-xs p-space-md' role='status'>
               <span className='flex items-center gap-space-sm'>
@@ -272,7 +277,8 @@ export function SearchForm() {
               <SkeletonLine className='w-1/2' />
             </div>
           ) : null}
-        </section>
+          </section>
+        )}
       </Card>
 
       <AdvancedSearchModal

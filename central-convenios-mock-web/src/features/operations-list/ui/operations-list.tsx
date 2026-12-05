@@ -324,7 +324,7 @@ export function OperationsList({
                 persistSearch()
               }
             }}
-            className='flex-1 min-w-[200px] rounded border border-border-subtle bg-surface-base px-space-sm py-space-xs text-body-md text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+            className='flex-1 rounded border border-border-subtle bg-surface-base px-space-sm py-space-xs text-body-md text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
           />
         </div>
       </div>
