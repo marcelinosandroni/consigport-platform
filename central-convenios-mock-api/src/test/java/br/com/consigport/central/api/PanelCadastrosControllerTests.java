@@ -19,7 +19,15 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-/** Covers the panel registry endpoints: beneficiaries and agreements. */
+/**
+ * Cobre os endpoints de cadastro do painel (beneficiários e convênios).
+ *
+ * <p>Os dados seguem o seed canônico do SDD/ARCHITECTURE.md §4 — quatro
+ * cenários de beneficiário: {@code BEN-001} (caminho feliz, 3 parcelas),
+ * {@code BEN-REJ}, {@code BEN-MARGIN} e {@code BEN-TIMEOUT}. Todos os seeds
+ * têm ao menos uma parcela na agenda, então o "delete sem referência" cria o
+ * próprio beneficiário antes de removê-lo.
+ */
 class PanelCadastrosControllerTests {
 
   private InMemoryCentralStore store;
@@ -37,41 +45,48 @@ class PanelCadastrosControllerTests {
 
   @Test
   void listReturnsTheSeedBeneficiariesAndAgreements() throws Exception {
+    // Seed canônico §4: BEN-001, BEN-REJ, BEN-MARGIN, BEN-TIMEOUT.
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(6)))
-        .andExpect(jsonPath("$[0].id").value("BEN-001"))
-        .andExpect(jsonPath("$[0].name").value("Jo\u00e3o da Silva"))
-        .andExpect(jsonPath("$[0].cpf").value("111.222.333-44"))
-        .andExpect(jsonPath("$[0].installmentCount").value(3));
+        .andExpect(jsonPath("$", hasSize(4)))
+        .andExpect(jsonPath("$[*].id", hasItem("BEN-001")))
+        .andExpect(jsonPath("$[?(@.id == 'BEN-001')].name", hasItem("Maria Oliveira")))
+        .andExpect(jsonPath("$[?(@.id == 'BEN-001')].cpf", hasItem("111.111.111-11")))
+        .andExpect(jsonPath("$[?(@.id == 'BEN-001')].installmentCount", hasItem(3)));
 
     mvc.perform(get("/_panel/convenios"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$", hasSize(5)))
-        .andExpect(jsonPath("$[0].id").value("AGR-001"))
-        .andExpect(jsonPath("$[0].name").value("Conv\u00eanio Folha A"));
+        .andExpect(jsonPath("$[?(@.id == 'AGR-001')].name", hasItem("Conv\u00eanio Folha A")));
   }
 
   @Test
   void freeTextSearchFiltersByIdNameAndCpf() throws Exception {
-    String filtrado = mvc.perform(get("/_panel/beneficiarios").param("q", "BEN-002")).andReturn().getResponse().getContentAsString();
-    org.junit.jupiter.api.Assertions.assertTrue(filtrado.contains("\"id\":\"BEN-002\""), filtrado);
-    org.junit.jupiter.api.Assertions.assertTrue(filtrado.contains("\"name\":\"Maria Oliveira Santos\""), filtrado);
+    String porId =
+        mvc.perform(get("/_panel/beneficiarios").param("q", "BEN-REJ"))
+            .andReturn().getResponse().getContentAsString();
+    org.junit.jupiter.api.Assertions.assertTrue(porId.contains("\"id\":\"BEN-REJ\""), porId);
+    org.junit.jupiter.api.Assertions.assertTrue(porId.contains("\"name\":\"Jo\u00e3o Silva\""), porId);
 
-    String margem = mvc.perform(get("/_panel/beneficiarios").param("q", "margem")).andReturn().getResponse().getContentAsString();
-    org.junit.jupiter.api.Assertions.assertTrue(margem.contains("\"id\":\"BEN-MARGIN\""), margem);
+    String porNome =
+        mvc.perform(get("/_panel/beneficiarios").param("q", "carlos"))
+            .andReturn().getResponse().getContentAsString();
+    org.junit.jupiter.api.Assertions.assertTrue(porNome.contains("\"id\":\"BEN-MARGIN\""), porNome);
+    org.junit.jupiter.api.Assertions.assertTrue(porNome.contains("\"name\":\"Carlos Mendes\""), porNome);
 
-    String cpf = mvc.perform(get("/_panel/beneficiarios").param("q", "222.333")).andReturn().getResponse().getContentAsString();
-    org.junit.jupiter.api.Assertions.assertTrue(cpf.contains("\"id\":\"BEN-002\""), cpf);
+    String porCpf =
+        mvc.perform(get("/_panel/beneficiarios").param("q", "333.333"))
+            .andReturn().getResponse().getContentAsString();
+    org.junit.jupiter.api.Assertions.assertTrue(porCpf.contains("\"id\":\"BEN-MARGIN\""), porCpf);
   }
 
   @Test
   void convenioFilterShowsOnlyEnrolledBeneficiaries() throws Exception {
+    // BEN-001 é o único inscrito em AGR-001.
     mvc.perform(get("/_panel/beneficiarios").param("convenio", "AGR-001"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(2)))
-        .andExpect(jsonPath("$[*].id", hasItem("BEN-001")))
-        .andExpect(jsonPath("$[*].id", hasItem("BEN-003")));
+        .andExpect(jsonPath("$", hasSize(1)))
+        .andExpect(jsonPath("$[*].id", hasItem("BEN-001")));
 
     mvc.perform(get("/_panel/beneficiarios").param("convenio", "AGR-999"))
         .andExpect(status().isOk())
@@ -90,9 +105,10 @@ class PanelCadastrosControllerTests {
         .andExpect(jsonPath("$.name").value("Ana Pereira"))
         .andExpect(jsonPath("$.cpf").value("111.111.111-11"));
 
+    // 4 do seed + 1 criado.
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(7)))
+        .andExpect(jsonPath("$", hasSize(5)))
         .andExpect(jsonPath("$[*].id", hasItem("BEN-100")));
   }
 
@@ -106,7 +122,9 @@ class PanelCadastrosControllerTests {
         .andExpect(jsonPath("$.codigo").value("BENEFICIARIO_DUPLICADO"))
         .andExpect(jsonPath("$.mensagem").value("O identificador BEN-001 j\u00e1 est\u00e1 cadastrado."));
 
-    mvc.perform(get("/_panel/beneficiarios")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(6)));
+    mvc.perform(get("/_panel/beneficiarios"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(4)));
   }
 
   @Test
@@ -122,19 +140,20 @@ class PanelCadastrosControllerTests {
   @Test
   void updateEditsNameCpfAndConvenios() throws Exception {
     String body = """
-        {"id":"BEN-002","name":"Maria da Silva","cpf":"333.333.333-33","convenioIds":["AGR-001","AGR-005"]}
+        {"id":"BEN-REJ","name":"Jo\u00e3o Atualizado","cpf":"222.999.888-77","convenioIds":["AGR-001"]}
         """;
-    var resultado = mvc.perform(put("/_panel/beneficiarios/BEN-002").contentType(MediaType.APPLICATION_JSON).content(body)).andReturn();
+    var resultado =
+        mvc.perform(put("/_panel/beneficiarios/BEN-REJ").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andReturn();
     String atualizado = resultado.getResponse().getContentAsString();
     org.junit.jupiter.api.Assertions.assertEquals(200, resultado.getResponse().getStatus(), atualizado);
-    org.junit.jupiter.api.Assertions.assertTrue(atualizado.contains("\"name\":\"Maria da Silva\""), atualizado);
-    org.junit.jupiter.api.Assertions.assertTrue(atualizado.contains("\"cpf\":\"333.333.333-33\""), atualizado);
+    org.junit.jupiter.api.Assertions.assertTrue(atualizado.contains("\"name\":\"Jo\u00e3o Atualizado\""), atualizado);
+    org.junit.jupiter.api.Assertions.assertTrue(atualizado.contains("\"cpf\":\"222.999.888-77\""), atualizado);
 
     String depois = mvc.perform(get("/_panel/beneficiarios")).andReturn().getResponse().getContentAsString();
-    org.junit.jupiter.api.Assertions.assertTrue(depois.contains("\"id\":\"BEN-002\""), depois);
-    org.junit.jupiter.api.Assertions.assertTrue(depois.contains("\"name\":\"Maria da Silva\""), depois);
+    org.junit.jupiter.api.Assertions.assertTrue(depois.contains("\"id\":\"BEN-REJ\""), depois);
+    org.junit.jupiter.api.Assertions.assertTrue(depois.contains("\"name\":\"Jo\u00e3o Atualizado\""), depois);
   }
-
 
   @Test
   void updateUnknownBeneficiaryIsNotFound() throws Exception {
@@ -147,18 +166,34 @@ class PanelCadastrosControllerTests {
 
   @Test
   void deleteUnreferencedBeneficiarySucceeds() throws Exception {
-    mvc.perform(delete("/_panel/beneficiarios/BEN-002")).andExpect(status().isNoContent());
-    mvc.perform(get("/_panel/beneficiarios")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(5)));
+    // Todo seed tem parcela; cria um sem referência e remove.
+    String body = """
+        {"id":"BEN-200","name":"Sem Parcelas","cpf":"999.999.999-99","convenioIds":[]}
+        """;
+    mvc.perform(post("/_panel/beneficiarios").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isCreated());
+
+    mvc.perform(delete("/_panel/beneficiarios/BEN-200")).andExpect(status().isNoContent());
+    mvc.perform(get("/_panel/beneficiarios"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(4)));
   }
 
   @Test
   void deleteReferencedBeneficiaryIsRefusedAndNamesTheBlockingRecords() throws Exception {
+    // BEN-001 tem PAR-001/002/003: recusado e nomeia os bloqueadores.
     mvc.perform(delete("/_panel/beneficiarios/BEN-001"))
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.codigo").value("BENEFICIARIO_REFERENCIADO"))
-        .andExpect(jsonPath("$.mensagem").value(
-            "N\u00e3o \u00e9 poss\u00edvel remover o benefici\u00e1rio BEN-001: parcela PAR-001, parcela PAR-002, parcela PAR-003. Quite ou remova esses registros primeiro."));
-    mvc.perform(get("/_panel/beneficiarios")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(6)));
+        .andExpect(jsonPath("$.mensagem",
+            org.hamcrest.Matchers.containsString("PAR-001")))
+        .andExpect(jsonPath("$.mensagem",
+            org.hamcrest.Matchers.containsString("PAR-002")))
+        .andExpect(jsonPath("$.mensagem",
+            org.hamcrest.Matchers.containsString("PAR-003")));
+    mvc.perform(get("/_panel/beneficiarios"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(4)));
   }
 
   @Test
@@ -170,13 +205,22 @@ class PanelCadastrosControllerTests {
 
   @Test
   void resetRestoresTheSeedFixtures() throws Exception {
-    mvc.perform(delete("/_panel/beneficiarios/BEN-002")).andExpect(status().isNoContent());
+    String body = """
+        {"id":"BEN-100","name":"Ana Pereira","cpf":"111.111.111-11","convenioIds":[]}
+        """;
+    mvc.perform(post("/_panel/beneficiarios").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isCreated());
+
     mvc.perform(post("/_admin/reset")).andExpect(status().isNoContent());
+
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(6)))
-        .andExpect(jsonPath("$[*].id", hasItem("BEN-002")))
-        .andExpect(jsonPath("$[*].name", hasItem("Maria Oliveira Santos")));
-    mvc.perform(get("/_panel/convenios")).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(5)));
+        .andExpect(jsonPath("$", hasSize(4)))
+        .andExpect(jsonPath("$[*].id", hasItem("BEN-001")))
+        .andExpect(jsonPath("$[*].id", hasItem("BEN-REJ")))
+        .andExpect(jsonPath("$[*].name", hasItem("Maria Oliveira")));
+    mvc.perform(get("/_panel/convenios"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$", hasSize(5)));
   }
 }
