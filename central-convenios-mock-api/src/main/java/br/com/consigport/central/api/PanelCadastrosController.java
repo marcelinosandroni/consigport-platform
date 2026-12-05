@@ -147,7 +147,7 @@ public class PanelCadastrosController {
       primeiro = false;
     }
     mensagem.append(". Quite ou remova esses registros primeiro.");
-    throw new CentralException(HttpStatus.CONFLICT, "BENEFICIARIO_REFERENCIADO", mensagem.toString());
+    throw new CentralException(HttpStatus.CONFLICT, "BENEFICIARIO_BLOQUEADO", mensagem.toString());
   }
 
   /** Lists all agreements (conv\u00e9nios). */

@@ -184,7 +184,7 @@ class PanelCadastrosControllerTests {
     // BEN-001 tem PAR-001/002/003: recusado e nomeia os bloqueadores.
     mvc.perform(delete("/_panel/beneficiarios/BEN-001"))
         .andExpect(status().isConflict())
-        .andExpect(jsonPath("$.codigo").value("BENEFICIARIO_REFERENCIADO"))
+        .andExpect(jsonPath("$.codigo").value("BENEFICIARIO_BLOQUEADO"))
         .andExpect(jsonPath("$.mensagem",
             org.hamcrest.Matchers.containsString("PAR-001")))
         .andExpect(jsonPath("$.mensagem",

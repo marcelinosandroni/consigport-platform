@@ -191,7 +191,7 @@ class ChaosConsoleTests {
     // Edit and delete the created one.
     mvc.perform(put("/_panel/beneficiarios/BEN-900")
             .contentType(MediaType.APPLICATION_JSON)
-            .content("{\"name\":\"Beneficiário Editado\"}"))
+            .content("{\"id\":\"BEN-900\",\"name\":\"Beneficiário Editado\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("Beneficiário Editado"));
     mvc.perform(delete("/_panel/beneficiarios/BEN-900")).andExpect(status().isNoContent());
