@@ -11,15 +11,14 @@ import { DEFAULT_LOCALE, type SupportedLocale } from './locales.ts'
  */
 
 const lookup = (catalog: Record<string, unknown>, key: string): string | undefined => {
-  const segments = key.split('.')
-  const namespace = segments[0]!
-  const nestedKey = segments.slice(1).join('.')
-
-  const level1 = catalog[namespace]
-  if (typeof level1 !== 'object' || level1 === null || Array.isArray(level1)) {
-    return undefined
+  let node: unknown = catalog
+  for (const segment of key.split('.')) {
+    if (typeof node !== 'object' || node === null || Array.isArray(node)) {
+      return undefined
+    }
+    node = (node as Record<string, unknown>)[segment]
   }
-  return (level1 as Record<string, unknown>)[nestedKey] as string | undefined
+  return typeof node === 'string' ? node : undefined
 }
 
 /**
