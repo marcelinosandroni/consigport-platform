@@ -1,5 +1,6 @@
 package br.com.consigport.adapters.in.web.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 /**
@@ -11,6 +12,7 @@ import java.util.List;
  * @param totalElements how many beneficiaries match the filter
  * @param totalPages how many pages the result has
  */
+@Schema(requiredProperties = {"items", "page", "size", "totalElements", "totalPages"})
 public record BeneficiaryPageResponse(
     List<BeneficiarySummaryResponse> items,
     int page,
