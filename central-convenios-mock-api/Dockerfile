@@ -6,7 +6,7 @@ FROM eclipse-temurin:21-jre-alpine AS runtime
 # The mock never touches the filesystem: it answers from memory.
 RUN addgroup -S consigport && adduser -S -G consigport consigport
 WORKDIR /app
-COPY central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar /app/app.jar
+COPY central-convenios-mock-api/target/central-convenios-mock-0.1.0-SNAPSHOT.jar /app/app.jar
 
 USER consigport
 EXPOSE 8081

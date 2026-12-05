@@ -177,38 +177,11 @@ public class PanelController {
         store.autorizacoes());
   }
 
-  @PutMapping("/beneficiarios/{id}")
-  @Operation(summary = "Edita o nome de um beneficiário")
-  public InMemoryCentralStore.Beneficiario editarBeneficiario(
-      @PathVariable String id, @Valid @RequestBody EditarNome request) {
-    InMemoryCentralStore.Beneficiario existente =
-        store.beneficiario(id)
-            .orElseThrow(() -> new CentralException(HttpStatus.NOT_FOUND, "RECURSO_NAO_ENCONTRADO",
-                "Beneficiário não encontrado: %s".formatted(id)));
-    InMemoryCentralStore.Beneficiario atualizado =
-        new InMemoryCentralStore.Beneficiario(
-            id, request.name(), existente.cpf(), existente.convenioIds(), existente.createdAt());
-    store.atualizarBeneficiario(id, atualizado);
-    return atualizado;
-  }
+  /* Os cadastros de beneficiários (GET/POST/PUT/DELETE /beneficiarios) são
+       owned por PanelCadastrosController — a superfície completa, com cpf e
+       convênios. O painel não os duplica: evita mapeamento ambíguo. */
 
-  @DeleteMapping("/beneficiarios/{id}")
-  @Operation(summary = "Exclui um beneficiário, bloqueado quando referenciado")
-  public ResponseEntity<Void> excluirBeneficiario(@PathVariable String id) {
-    Optional<InMemoryCentralStore.Remocao> remocao = store.removerBeneficiario(id);
-    if (remocao.isEmpty()) {
-      throw new CentralException(HttpStatus.NOT_FOUND, "RECURSO_NAO_ENCONTRADO",
-          "Beneficiário não encontrado: %s".formatted(id));
-    }
-    if (!remocao.get().removida()) {
-      throw new CentralException(HttpStatus.CONFLICT, "BENEFICIARIO_BLOQUEADO",
-          "Não é possível excluir o beneficiário %s: bloqueado por %s.".formatted(
-              id, String.join(", ", remocao.get().bloqueadoPor())));
-    }
-    return ResponseEntity.noContent().build();
-  }
-
-  @PostMapping("/agreements")
+    @PostMapping("/agreements")
   @Operation(summary = "Cria um convênio")
   @ResponseStatus(HttpStatus.CREATED)
   public InMemoryCentralStore.Convenio criarConvenio(@Valid @RequestBody NovoConvenio request) {

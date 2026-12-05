@@ -4,7 +4,7 @@
 FROM nginx:alpine AS runtime
 
 # Serve the already-built Payroll Hub dist (produced by `pnpm run build` on the host).
-COPY payroll-hub-panel/dist /usr/share/nginx/html
+COPY dist /usr/share/nginx/html
 
 EXPOSE 80
 

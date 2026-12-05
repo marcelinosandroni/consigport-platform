@@ -87,7 +87,7 @@ services:
     container_name: consigport-central-convenios-mock-web
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-5173}:5173"
+      - "${WEB_PORT:-5173}:80"
     networks:
       - consigport-net
     depends_on:
