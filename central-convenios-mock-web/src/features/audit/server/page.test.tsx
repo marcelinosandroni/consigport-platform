@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { AuditContent } from './page.tsx'
+import { AuditContent, AuditPage } from './page.tsx'
 import { I18nProvider } from '../../../shared/i18n/provider.tsx'
 import { createTranslator } from '../../../shared/i18n/server.ts'
 import { server } from '../../../test/mocks/server.ts'
@@ -20,6 +20,21 @@ const renderAudit = async (operationId: string) => {
   const content = await AuditContent({ operationId, locale: 'pt-BR', t })
   return render(<I18nProvider>{content}</I18nProvider>)
 }
+
+describe('AuditPage', () => {
+  it('composes the shell of the trail around the content it was given', () => {
+    // The page is a wiring module: it renders the shell of the trail and
+    // hands the operation, the language and the translator inside it.
+    const element = AuditPage({ operationId: 'OP-1', locale: 'es', t })
+
+    expect(element).not.toBeNull()
+    expect(element.props.t).toBe(t)
+    const content = element.props.children
+    expect(content.type).toBe(AuditContent)
+    expect(content.props.operationId).toBe('OP-1')
+    expect(content.props.locale).toBe('es')
+  })
+})
 
 describe('AuditContent', () => {
   it('shows the trail of the operation', async () => {

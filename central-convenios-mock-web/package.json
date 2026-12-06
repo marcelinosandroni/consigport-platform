@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "pretest:e2e": "pnpm run build",
     "test:e2e": "playwright test",
     "generate:types": "node openapi-ts.config.ts",

@@ -74,6 +74,11 @@ describe('normalizeCetBars', () => {
     expect(shares.currentShare).toBe(1)
     expect(shares.newShare).toBe(1)
   })
+
+  it('draws no bar at all without any CET to compare', () => {
+    // A zero-rate proposal on both sides: there is no higher bar to fill.
+    expect(normalizeCetBars(0, 0)).toEqual({ currentShare: 0, newShare: 0 })
+  })
 })
 
 describe('SavingsSimulator UI', () => {
@@ -127,6 +132,47 @@ describe('SavingsSimulator UI', () => {
     expect(bars[0]).toHaveStyle('width: 100%')
     // New bar is proportional: round(15.39 / 34.49 * 100) = 45%.
     expect(bars[1]).toHaveStyle('width: 45%')
+  })
+
+  it('AC-05 — switching the amortization to SAC recomputes the first installment', () => {
+    renderSimulator()
+
+    fireEvent.change(screen.getByLabelText('Amortização'), { target: { value: 'sac' } })
+
+    // SAC: fixed principal of 150 plus the interest on the whole balance
+    // at the declared monthly rate (1.2% of 450 = 5,40).
+    expect(screen.getByText('R$ 155,40')).toBeInTheDocument()
+  })
+
+  it('AC-06 — the declared fees are part of the comparison', () => {
+    renderSimulator()
+
+    fireEvent.change(screen.getByLabelText('Tarifas'), { target: { value: '50' } })
+
+    // The fees ride in the new total: the gap to the current creditor grows
+    // from 10,83 to 60,83.
+    expect(screen.getByText('−R$ 60,83')).toBeInTheDocument()
+  })
+
+  it('keeps the term honest when the operator clears the field', () => {
+    renderSimulator()
+
+    fireEvent.change(screen.getByLabelText('Prazo (meses)'), { target: { value: '' } })
+
+    // A blank term is not a zero month: one installment of the whole balance,
+    // and the comparison says the move out loud.
+    expect(screen.getByText(/R\$ 150,00 → R\$ 455,40/)).toBeInTheDocument()
+  })
+
+  it('a proposal with no saving shows the zero without a sign and no annotation', () => {
+    // 3 x R$ 150,00 at 0%: the new installment equals the current one.
+    renderSimulator()
+
+    fireEvent.change(screen.getByLabelText('Taxa mensal (%)'), { target: { value: '0' } })
+
+    // Both savings are zero, said without a sign: there is no gap to paint.
+    expect(screen.getAllByText('R$ 0,00')).toHaveLength(2)
+    expect(screen.queryByText(/^[+−]/)).not.toBeInTheDocument()
   })
 
   it('positive savings wear the primary emphasis', () => {

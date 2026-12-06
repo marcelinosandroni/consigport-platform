@@ -141,4 +141,106 @@ describe('submitPortabilityOperation', () => {
     expect(state.status).toBe('error')
     expect(state.code).toBe('INTERNAL_ERROR')
   })
+
+  it('says the services are asleep when the API answers nothing at all', async () => {
+    // A service that does not answer is a sleeping service, not a broken
+    // one: the queue of task 5.5 carries the submission until the wake.
+    const { http, HttpResponse } = await import('msw')
+
+    server.use(
+      http.post('http://localhost:8080/api/v1/portability-operations', () => HttpResponse.error()),
+    )
+
+    const state = await submitPortabilityOperation(
+      idle,
+      formData({ ...submission, idempotencyKey: '55555555-5555-4555-8555-555555555555' }),
+    )
+
+    expect(state.status).toBe('error')
+    expect(state.unreachable).toBe(true)
+    expect(state.message).toBe('The API could not be reached.')
+  })
+
+  it('refuses a form that names no installment', async () => {
+    // The browser sent nothing: the validation names the field, and no
+    // key is minted for an attempt that has nothing to attempt.
+    const entries = { ...submission }
+    delete (entries as Partial<typeof submission>).installmentIds
+
+    const state = await submitPortabilityOperation(idle, formData(entries))
+
+    expect(state.status).toBe('error')
+    expect(state.code).toBe('VALIDATION_ERROR')
+    expect(state.fieldErrors?.map((error) => error.field)).toEqual(['installmentIds'])
+  })
+
+  it('creates a key when the browser sends one the API would not accept', async () => {
+    let idempotencyKey: string | null = null
+
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST') {
+        idempotencyKey = request.headers.get('idempotency-key')
+      }
+    })
+
+    const state = await submitPortabilityOperation(
+      idle,
+      formData({ ...submission, idempotencyKey: 'not-a-uuid' }),
+    )
+
+    expect(state.status).toBe('success')
+    expect(idempotencyKey).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    )
+  })
+
+  it('asks the API in the language of the interface, and pt-BR when it says none', async () => {
+    let acceptLanguage: string | null = null
+
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'POST') {
+        acceptLanguage = request.headers.get('accept-language')
+      }
+    })
+
+    const withoutLocale = { ...submission }
+    delete (withoutLocale as Partial<typeof submission>).locale
+
+    await submitPortabilityOperation(idle, formData({ ...withoutLocale, idempotencyKey: '66666666-6666-4666-8666-666666666666' }))
+    expect(acceptLanguage).toBe('pt-BR')
+
+    await submitPortabilityOperation(
+      idle,
+      formData({ ...submission, locale: 'fr', idempotencyKey: '77777777-7777-4777-8777-777777777777' }),
+    )
+    expect(acceptLanguage).toBe('pt-BR')
+  })
+
+  it('answers the success with no protocol when the API has none yet', async () => {
+    const { http, HttpResponse } = await import('msw')
+
+    server.use(
+      http.post('http://localhost:8080/api/v1/portability-operations', () =>
+        HttpResponse.json(
+          {
+            operationId: 'c1a2b3c4-d5e6-4f70-8a91-b2c3d4e5f602',
+            protocol: null,
+            status: 'PENDING',
+            totalAmount: 750,
+            createdAt: '2026-11-28T10:00:05Z',
+          },
+          { status: 202 },
+        ),
+      ),
+    )
+
+    const state = await submitPortabilityOperation(
+      idle,
+      formData({ ...submission, idempotencyKey: '88888888-8888-4888-8888-888888888888' }),
+    )
+
+    expect(state.status).toBe('success')
+    expect(state.protocol).toBeUndefined()
+    expect(state.operationId).toBe('c1a2b3c4-d5e6-4f70-8a91-b2c3d4e5f602')
+  })
 })

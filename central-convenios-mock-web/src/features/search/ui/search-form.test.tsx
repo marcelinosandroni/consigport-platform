@@ -13,6 +13,7 @@ import { API_BASE_URL } from '../../../test/mocks/handlers.ts'
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 afterEach(() => {
   server.resetHandlers()
+  vi.unstubAllGlobals()
   window.sessionStorage.clear()
   window.history.replaceState(null, '', '/')
 })
@@ -245,6 +246,106 @@ describe('SearchForm', () => {
     )
     await waitForAsync(() => {
       expect(screen.getByText('Ana Souza')).toBeInTheDocument()
+    })
+  })
+
+  it('walks the list with the arrow keys and comes back with the Up key', async () => {
+    const user = userEvent.setup()
+    renderSearch()
+    const input = screen.getByLabelText('Buscar beneficiário')
+    await user.type(input, '001')
+    await waitForAsync(() => {
+      expect(screen.getByRole('option')).toBeInTheDocument()
+    })
+
+    // From nothing, Down marks the first row and Up leaves nothing marked.
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
+      'Ana Souza (BEN-001)',
+    )
+    await user.keyboard('{ArrowUp}')
+    expect(screen.queryByRole('option', { selected: true })).not.toBeInTheDocument()
+
+    // Down marks the first row again: the walk continues from nothing.
+    await user.keyboard('{ArrowDown}')
+    expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
+      'Ana Souza (BEN-001)',
+    )
+  })
+
+  it('does not navigate when Enter comes with nothing marked', async () => {
+    const user = userEvent.setup()
+    renderSearch()
+    const input = screen.getByLabelText('Buscar beneficiário')
+    await user.type(input, '001')
+    await waitForAsync(() => {
+      expect(screen.getByRole('option')).toBeInTheDocument()
+    })
+
+    await user.keyboard('{Enter}')
+
+    // Nothing was chosen: no navigation and no session beneficiary.
+    expect(window.location.pathname).not.toBe('/autorizacao')
+    expect(getSessionBeneficiary()).toBeNull()
+  })
+
+  it('keeps the mark on the last row when the list ends', async () => {
+    const twenty = Array.from({ length: 20 }, (_, index) => ({
+      beneficiaryId: `BEN-${String(index + 1).padStart(3, '0')}`,
+      name: `Beneficiário ${index + 1}`,
+      cpfMasked: '***.456.789-**',
+      agreementId: 'AGR-001',
+      activeAuthorization: true,
+      openInstallments: 1,
+    }))
+
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/beneficiaries`, () =>
+        HttpResponse.json({
+          items: twenty,
+          page: 0,
+          size: 20,
+          totalElements: 20,
+          totalPages: 1,
+        }),
+      ),
+    )
+
+    const user = userEvent.setup()
+    renderSearch()
+    await user.type(screen.getByLabelText('Buscar beneficiário'), '001')
+    await waitForAsync(() => {
+      expect(screen.getAllByRole('option')).toHaveLength(20)
+    })
+
+    for (let step = 0; step < 25; step += 1) {
+      await user.keyboard('{ArrowDown}')
+    }
+
+    // The walk stops at the last row: it does not wrap around or fall off.
+    expect(screen.getByRole('option', { selected: true })).toHaveAccessibleName(
+      'Beneficiário 20 (BEN-020)',
+    )
+  })
+
+  it('keeps asking while the services are asleep', async () => {
+    // The platform answers its boot page while the service is still
+    // coming up: a body that is not the contract is not an answer, so the
+    // reader is told the data is on its way, not an error.
+    server.use(
+      http.get(`${API_BASE_URL}/api/v1/beneficiaries`, () =>
+        new Response('<html>service is starting</html>', { status: 504 }),
+      ),
+    )
+
+    const user = userEvent.setup()
+    renderSearch()
+    await user.type(screen.getByLabelText('Buscar beneficiário'), '001')
+
+    await waitForAsync(() => {
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Os dados chegam assim que os serviços acordam.',
+      )
     })
   })
 

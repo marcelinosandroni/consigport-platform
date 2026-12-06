@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { OperationContent } from './page.tsx'
+import { OperationContent, OperationPage } from './page.tsx'
 import { QueryProvider } from '../../../shared/api/query-provider.tsx'
 import { I18nProvider } from '../../../shared/i18n/provider.tsx'
 import { createTranslator } from '../../../shared/i18n/server.ts'
@@ -26,6 +26,21 @@ const renderOperation = async (operationId: string) => {
     </I18nProvider>,
   )
 }
+
+describe('OperationPage', () => {
+  it('composes the shell of the panel around the content it was given', () => {
+    // The page is a wiring module: it renders the shell of the panel and
+    // hands the operation, the language and the translator inside it.
+    const element = OperationPage({ operationId: 'OP-1', locale: 'en', t })
+
+    expect(element).not.toBeNull()
+    expect(element.props.t).toBe(t)
+    const content = element.props.children
+    expect(content.type).toBe(OperationContent)
+    expect(content.props.operationId).toBe('OP-1')
+    expect(content.props.locale).toBe('en')
+  })
+})
 
 describe('OperationContent', () => {
   it('shows the operation read during the render', async () => {

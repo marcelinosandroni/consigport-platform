@@ -128,9 +128,9 @@ const renderScreen = ({
     </I18nProvider>,
   )
 
-const settle = async () => {
+const settle = async (milliseconds = 0) => {
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(milliseconds)
   })
 }
 
@@ -227,6 +227,134 @@ describe('OperationsList', () => {
     expect(
       trails.some((trail) => trail.getAttribute('href') === '/auditoria?operationId=1'),
     ).toBe(true)
+  })
+
+  it('names the failure when the API refuses the list', async () => {
+    fetchMock.mockImplementation(async () =>
+      new Response(
+        JSON.stringify({
+          code: 'INTERNAL_ERROR',
+          message: 'Falha interna.',
+          locale: 'pt-BR',
+          timestamp: '2026-11-28T10:00:05Z',
+          path: '/api/v1/portability-operations',
+          details: [],
+        }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+    renderScreen()
+    await settle()
+
+    // The island takes over from the first answer: a refusal is a state of
+    // the screen — not a broken one. React Query retries inside the
+    // window of the fake clock before naming the failure.
+    await settle(30_000)
+
+    expect(screen.getByText('Algo quebrou do nosso lado. Tente de novo.')).toBeInTheDocument()
+    expect(screen.queryByText('PRT-20261125-0003')).not.toBeInTheDocument()
+  })
+
+  it('carries the search in the address when the reader confirms it with Enter', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+
+    const search = screen.getByPlaceholderText('Buscar por protocolo')
+    fireEvent.change(search, { target: { value: 'PRT-20261125' } })
+    fireEvent.keyDown(search, { key: 'Enter' })
+
+    expect(window.location.search).toContain('search=PRT-20261125')
+  })
+
+  it('shows every period when the filter says so', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+
+    fireEvent.change(screen.getByLabelText('Período'), { target: { value: 'all' } })
+    await settle()
+
+    // The operations are from November: only "all" shows them again.
+    expect(screen.getByText('PRT-20261125-0003')).toBeInTheDocument()
+  })
+
+  it('leaves the details in memory when the filter narrows and widens again', async () => {
+    renderScreen()
+    await settle()
+    await settle()
+
+    const callsAfterLoad = fetchMock.mock.calls.length
+
+    // Narrows to one operation and comes back: every detail is already in
+    // memory, so the widening asks the API for nothing new.
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'rejected' } })
+    await settle()
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'all' } })
+    await settle()
+    await settle()
+
+    expect(screen.getByText('PRT-20261125-0003')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.length).toBe(callsAfterLoad)
+  })
+
+  it('shows a dash for an operation whose protocol has not arrived yet', async () => {
+    const noProtocol = operation('9', { protocol: null, status: 'COMPLETED', updatedAt: '2026-11-26T10:00:00Z' })
+    const fetchWithNoProtocol = vi.fn(async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : (input as Request).url
+      if (url.includes('?page=')) {
+        return new Response(
+          JSON.stringify(listPage([OP_COMPLETED, noProtocol])),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(null, { status: 404 })
+    })
+    vi.stubGlobal('fetch', fetchWithNoProtocol)
+
+    renderScreen({ initialOperations: [OP_COMPLETED, noProtocol] })
+    await settle()
+    await settle()
+
+    // A search by protocol filters out an operation that has none.
+    expect(screen.getAllByRole('link', { name: 'Ver trilha' })).toHaveLength(2)
+    fireEvent.change(screen.getByPlaceholderText('Buscar por protocolo'), {
+      target: { value: 'PRT-20261123' },
+    })
+    await settle()
+    expect(screen.getAllByRole('link', { name: 'Ver trilha' })).toHaveLength(1)
+
+    // The protocol cell has no protocol to show: a dash stands for it.
+    fireEvent.change(screen.getByPlaceholderText('Buscar por protocolo'), {
+      target: { value: '' },
+    })
+    await settle()
+    const protocolCells = [...document.querySelectorAll('td.font-mono')]
+    expect(protocolCells.some((cell) => cell.textContent === '—')).toBe(true)
+
+    // The receipt of an operation with no protocol and no loaded detail
+    // still names a file: the receipt is the operation's, not the id's.
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:fake' as unknown as string)
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+
+    const receipt = screen
+      .getAllByRole('button', { name: 'Baixar comprovante' })
+      .find((button) => !button.hasAttribute('disabled')) as HTMLButtonElement
+    fireEvent.click(receipt)
+    await settle()
+
+    expect(vi.mocked(generateReceiptPdf)).toHaveBeenCalledWith(
+      expect.objectContaining({ protocol: null, installments: 0 }),
+    )
+    expect(clickSpy).toHaveBeenCalled()
+
+    clickSpy.mockRestore()
+    vi.spyOn(URL, 'createObjectURL').mockRestore()
+    vi.stubGlobal('fetch', fetchMock)
+    vi.unstubAllGlobals()
   })
 
   it('baixa o comprovante apenas em operações terminais e constrói o PDF com os dados da operação', async () => {

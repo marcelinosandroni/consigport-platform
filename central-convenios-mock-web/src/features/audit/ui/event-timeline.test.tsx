@@ -18,6 +18,15 @@ const event = (init: Partial<OperationEvent> & { eventId: number }): OperationEv
 })
 
 describe('EventTimeline', () => {
+  it('draws nothing but stays honest for an empty trail', () => {
+    render(<EventTimeline locale='pt-BR' t={t} events={[]} />)
+
+    // No event, no invented duration: the count is the only thing said.
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+    expect(screen.getByText(/0 eventos registrados/)).toBeInTheDocument()
+    expect(screen.queryByText(/duração de/)).not.toBeInTheDocument()
+  })
+
   it('shows every event in chronological order', () => {
     render(
       <EventTimeline
@@ -219,6 +228,51 @@ describe('EventTimeline', () => {
 
     expect(screen.getByText('· Tentativa 1')).toBeInTheDocument()
     expect(screen.getByText('· Tentativa 2')).toBeInTheDocument()
+  })
+
+  it('breaks a tie by the sequential identifier, never by the array order', () => {
+    render(
+      <EventTimeline
+        locale='pt-BR'
+        t={t}
+        events={[
+          event({ eventId: 2, details: 'segunda no mesmo instante', createdAt: '2026-11-28T10:00:05Z' }),
+          event({ eventId: 1, details: 'primeira no mesmo instante', createdAt: '2026-11-28T10:00:05Z' }),
+        ]}
+      />,
+    )
+
+    // The same instant: the event with the smaller id comes first, and the
+    // duration of the operation is zero — nothing is invented.
+    const items = screen.getAllByRole('listitem')
+    expect(within(items[0] as HTMLElement).getByText('primeira no mesmo instante')).toBeInTheDocument()
+    expect(screen.getByText(/2 eventos registrados/)).toBeInTheDocument()
+    expect(screen.queryByText(/duração de/)).not.toBeInTheDocument()
+  })
+
+  it('says no duration for an event whose instant cannot be read', () => {
+    render(
+      <EventTimeline
+        locale='pt-BR'
+        t={t}
+        events={[
+          event({ eventId: 1, createdAt: 'not-an-instant' }),
+          event({ eventId: 2, eventType: 'OPERATION_SUBMITTED', createdAt: 'not-an-instant' }),
+        ]}
+      />,
+    )
+
+    // A broken instant is not a duration: nothing is invented.
+    expect(screen.getByText(/2 eventos registrados/)).toBeInTheDocument()
+    expect(screen.queryByText(/duração de/)).not.toBeInTheDocument()
+  })
+
+  it('says one event in the singular', () => {
+    render(
+      <EventTimeline locale='pt-BR' t={t} events={[event({ eventId: 1 })]} />,
+    )
+
+    expect(screen.getByText(/1 evento registrado/)).toBeInTheDocument()
   })
 
   it('counts the events and says how long the operation took', () => {

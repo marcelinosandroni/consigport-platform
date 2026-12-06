@@ -142,12 +142,15 @@ type OperationView = {
  * confirmation are described, never a date the system does not compute
  * (GR-03).
  */
+/** The catalog slug of a status: `INTEGRATION_ERROR` → `integrationerror`. */
+const statusSlug = (status: string): string => status.toLowerCase().replace(/_/g, '')
+
 const answerAboutOperation = (
   operation: OperationView,
   t: Translator,
   locale: SupportedLocale,
 ): AssistantAnswer => {
-  const statusKey = `chat.statusMeaning.${operation.status.toLowerCase()}` as
+  const statusKey = `chat.statusMeaning.${statusSlug(operation.status)}` as
     | 'chat.statusMeaning.created'
     | 'chat.statusMeaning.pending'
     | 'chat.statusMeaning.confirmed'
@@ -156,7 +159,7 @@ const answerAboutOperation = (
     | 'chat.statusMeaning.integrationerror'
     | (string & {})
   const meaning = t(statusKey, { status: operation.status })
-  const labelKey = `chat.statusLabel.${operation.status.toLowerCase()}` as string
+  const labelKey = `chat.statusLabel.${statusSlug(operation.status)}` as string
   const label = t(labelKey, { status: operation.status })
   const formatted = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',

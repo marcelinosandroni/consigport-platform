@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { AgendaContent, AgendaWaking, readAgenda } from './page.tsx'
+import { AgendaContent, AgendaPage, AgendaWaking, readAgenda } from './page.tsx'
 import { I18nProvider } from '../../../shared/i18n/provider.tsx'
 import { createTranslator } from '../../../shared/i18n/server.ts'
 import { API_BASE_URL } from '../../../test/mocks/handlers.ts'
@@ -51,6 +51,34 @@ describe('AgendaContent', () => {
     await renderAgenda('BEN-UNKNOWN')
 
     expect(screen.getByText('A Central não conhece este beneficiário.')).toBeInTheDocument()
+  })
+
+  it('says when the beneficiary has no consent and offers the way back', async () => {
+    server.use(
+      http.get('http://localhost:8080/api/v1/beneficiaries/:beneficiaryId/agenda', () =>
+        HttpResponse.json(
+          {
+            code: 'AUTHORIZATION_NOT_FOUND',
+            message: 'Não há autorização registrada para o beneficiário informado.',
+            locale: 'pt-BR',
+            timestamp: '2026-11-28T10:00:00Z',
+            path: '/api/v1/beneficiaries/BEN-001/agenda',
+            details: [],
+          },
+          { status: 404 },
+        ),
+      ),
+    )
+
+    await renderAgenda('BEN-001')
+
+    // A missing consent is the same state as a refused one: the quiet
+    // unknown, not an error. The catalog of the interface names the state
+    // (the message of the server is only the fallback), and no retry is
+    // offered — the reader is simply told the beneficiary has no consent.
+    expect(screen.getByText('Beneficiário')).toBeInTheDocument()
+    expect(screen.getByText('Este beneficiário não tem consentimento registrado.')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Autorizar convênio' })).not.toBeInTheDocument()
   })
 
   it('offers the retry when the query fails', async () => {
@@ -159,6 +187,21 @@ describe('readAgenda', () => {
       return
     }
     expect(read.failure.code).toBe('AUTHORIZATION_REQUIRED')
+  })
+})
+
+describe('AgendaPage', () => {
+  it('composes the shell of the screen around the content it was given', () => {
+    // The page is a wiring module: it renders the shell of the agenda and
+    // hands the beneficiary, the language and the translator inside it.
+    const element = AgendaPage({ beneficiaryId: 'BEN-001', locale: 'es', t })
+
+    expect(element).not.toBeNull()
+    expect(element.props.t).toBe(t)
+    const content = element.props.children
+    expect(content.type).toBe(AgendaContent)
+    expect(content.props.beneficiaryId).toBe('BEN-001')
+    expect(content.props.locale).toBe('es')
   })
 })
 

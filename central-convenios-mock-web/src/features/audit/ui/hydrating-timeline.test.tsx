@@ -84,4 +84,60 @@ describe('HydratingTimeline', () => {
     // The trail is read, not rewritten: the event is on the screen.
     expect(screen.getByText('Operação criada com 1 parcela')).toBeInTheDocument()
   })
+
+  it('says the trail is empty when the operation has no events yet', async () => {
+    vi.stubGlobal('fetch', async () =>
+      new Response(JSON.stringify({ operationId: 'OP-1', events: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    renderIsland()
+    await settle()
+
+    expect(screen.getByText('A operação ainda não tem eventos.')).toBeInTheDocument()
+  })
+
+  it('names the unknown operation as the unknown one, not as a failure', async () => {
+    vi.stubGlobal('fetch', async () =>
+      new Response(
+        JSON.stringify({
+          code: 'OPERATION_NOT_FOUND',
+          message: 'A operação informada não existe.',
+          locale: 'pt-BR',
+          timestamp: '2026-11-28T10:00:05Z',
+          path: '/api/v1/portability-operations/OP-1/events',
+          details: [],
+        }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+    renderIsland()
+    await settle()
+
+    expect(screen.getByText('A operação não existe.')).toBeInTheDocument()
+  })
+
+  it('names any other refusal as a failure of the read', async () => {
+    vi.stubGlobal('fetch', async () =>
+      new Response(
+        JSON.stringify({
+          code: 'INTERNAL_ERROR',
+          message: 'Falha interna.',
+          locale: 'pt-BR',
+          timestamp: '2026-11-28T10:00:05Z',
+          path: '/api/v1/portability-operations/OP-1/events',
+          details: [],
+        }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+    renderIsland()
+    await settle()
+
+    expect(screen.getByText('Algo quebrou do nosso lado. Tente de novo.')).toBeInTheDocument()
+  })
 })

@@ -111,4 +111,32 @@ describe('HydratingAgenda', () => {
 
     expect(screen.getByText('A Central não conhece este beneficiário.')).toBeInTheDocument()
   })
+
+  it('asks for the consent when the API wakes up without one', async () => {
+    vi.stubGlobal(
+      'fetch',
+      stubbedFetch(
+        0,
+        {
+          code: 'AUTHORIZATION_REQUIRED',
+          message: 'O beneficiário informado não tem consentimento registrado.',
+          locale: 'pt-BR',
+          timestamp: '2026-11-28T10:00:00Z',
+          path: URL_AGENDA,
+          details: [],
+        },
+        403,
+      ),
+    )
+
+    renderIsland()
+    await settle()
+
+    // The missing consent gets its own quiet state, named by the
+    // catalog of the interface: the island says what the server render
+    // would say, without inventing a navigation of its own.
+    expect(screen.getByText('Consentimento')).toBeInTheDocument()
+    expect(screen.getByText('Autorize o convênio para continuar.')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+  })
 })

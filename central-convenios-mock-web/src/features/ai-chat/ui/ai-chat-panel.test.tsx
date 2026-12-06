@@ -162,4 +162,230 @@ describe('AiChatPanel', () => {
       ).toBeInTheDocument(),
     )
   })
+
+  it('greets without a name when the session has no beneficiary', async () => {
+    server.use(http.get(API_LIST, () => pendingList()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+
+    await waitFor(() =>
+      expect(
+        within(messages()).getByText(/Posso ajudar com as operações do seu beneficiário/),
+      ).toBeInTheDocument(),
+    )
+  })
+
+  it('greets without the count when the operations cannot be read at all', async () => {
+    sessionStore.setBeneficiaryId('BEN-001')
+    // The services are asleep: the read cannot even reach the API.
+    server.use(http.get(API_LIST, () => HttpResponse.error()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+
+    // The greeting still names the beneficiary; it says nothing it could
+    // not read — no count is invented.
+    await waitFor(() =>
+      expect(
+        within(messages()).getByText(/Olá! Estou aqui para ajudar com as operações de BEN-001/),
+      ).toBeInTheDocument(),
+    )
+    expect(within(messages()).queryByText(/operação em andamento/)).not.toBeInTheDocument()
+  })
+
+  it('sends nothing when the reader wrote nothing', async () => {
+    sessionStore.setBeneficiaryId('BEN-001')
+    server.use(http.get(API_LIST, () => pendingList()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(within(messages()).getByText(/1 operação em andamento/)).toBeInTheDocument(),
+    )
+
+    const before = within(messages()).getAllByText(/./).length
+    fireEvent.keyDown(screen.getByPlaceholderText('Escreva sua dúvida…'), {
+      key: 'Enter',
+      code: 'Enter',
+    })
+
+    // An empty message is not a message: nothing is appended to the trail.
+    expect(within(messages()).getAllByText(/./).length).toBe(before)
+  })
+
+  it('carries the reader to a new portability instead of answering it', async () => {
+    sessionStore.setBeneficiaryId('BEN-001')
+    server.use(http.get(API_LIST, () => pendingList()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(within(messages()).getByText(/1 operação em andamento/)).toBeInTheDocument(),
+    )
+    const before = within(messages()).getAllByText(/./).length
+
+    // The chip carries the reader away: the assistant does not answer it.
+    fireEvent.click(screen.getByText('Nova portabilidade'))
+
+    expect(within(messages()).getAllByText(/./).length).toBe(before)
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeInTheDocument()
+  })
+
+  it('opens the panel a second time without greeting again', async () => {
+    sessionStore.setBeneficiaryId('BEN-001')
+    server.use(http.get(API_LIST, () => pendingList()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(within(messages()).getByText(/1 operação em andamento/)).toBeInTheDocument(),
+    )
+    const greetings = within(messages()).getAllByText(/Olá!/).length
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+
+    // The conversation of the tab is kept: no second greeting.
+    await waitFor(() =>
+      expect(within(messages()).getAllByText(/Olá!/).length).toBe(greetings),
+    )
+  })
+
+  it('sends nothing while the assistant is still answering', async () => {
+    sessionStore.setBeneficiaryId('BEN-001')
+    server.use(http.get(API_LIST, () => pendingList()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(within(messages()).getByText(/1 operação em andamento/)).toBeInTheDocument(),
+    )
+
+    const input = screen.getByPlaceholderText('Escreva sua dúvida…')
+    fireEvent.input(input, { target: { value: 'primeira pergunta' } })
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' })
+    // The answer has not come back yet: a second send is not a second
+    // message — the trail keeps one turn of the reader per question.
+    fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' })
+
+    await waitFor(() =>
+      expect(
+        within(messages()).getAllByText('primeira pergunta'),
+      ).toHaveLength(1),
+    )
+  })
+
+  it('carries the reader away from the trail chip when an operation is in context', async () => {
+    sessionStore.setBeneficiaryId('BEN-001')
+    sessionStore.setCurrentOperationId('OP-1')
+    server.use(http.get(API_LIST, () => pendingList()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(within(messages()).getByText(/1 operação em andamento/)).toBeInTheDocument(),
+    )
+
+    // The operation in context can have a receipt: the chip works, and the
+    // trail chip carries the reader away instead of asking.
+    expect(screen.getByText('Baixar comprovante').closest('button')).toBeEnabled()
+    const before = within(messages()).getAllByText(/./).length
+    fireEvent.click(screen.getByText('Ver trilha desta operação'))
+    fireEvent.click(screen.getByText('Baixar comprovante'))
+    expect(within(messages()).getAllByText(/./).length).toBe(before)
+  })
+
+  it('silences the quick replies once the human channel takes over', async () => {
+    sessionStore.setBeneficiaryId('BEN-001')
+    server.use(http.get(API_LIST, () => pendingList()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(within(messages()).getByText(/1 operação em andamento/)).toBeInTheDocument(),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Falar com atendente' }))
+
+    // The human channel takes over only after the answer comes back.
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('Escreva sua dúvida…')).toBeDisabled(),
+    )
+
+    // The conversation belongs to a human now: no more quick replies.
+    expect(screen.queryByText('O que significa PENDENTE?')).not.toBeInTheDocument()
+    expect(screen.queryByText('Nova portabilidade')).not.toBeInTheDocument()
+  })
+
+  it('carries the reader away without a session beneficiary too', async () => {
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(
+        within(messages()).getByText(/Posso ajudar com as operações do seu beneficiário/),
+      ).toBeInTheDocument(),
+    )
+    const before = within(messages()).getAllByText(/./).length
+
+    fireEvent.click(screen.getByText('Nova portabilidade'))
+
+    // No beneficiary to name: the chip still carries the reader away.
+    expect(within(messages()).getAllByText(/./).length).toBe(before)
+  })
+
+  it('explains what a status means when the reader asks for it', async () => {
+    server.use(http.get(API_LIST, () => pendingList()))
+
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(
+        within(messages()).getByText(/Posso ajudar com as operações do seu beneficiário/),
+      ).toBeInTheDocument(),
+    )
+
+    fireEvent.click(screen.getByText('O que significa PENDENTE?'))
+
+    await waitFor(() =>
+      expect(
+        within(messages()).getByText(/Em andamento: a Central está confirmando a operação/),
+      ).toBeInTheDocument(),
+    )
+  })
+
+  it('talks about the trail and the receipt when there is no operation in context', async () => {
+    renderPanel()
+    fireEvent.click(screen.getByLabelText('Abrir atendimento'))
+    await waitFor(() =>
+      expect(
+        within(messages()).getByText(/Posso ajudar com as operações do seu beneficiário/),
+      ).toBeInTheDocument(),
+    )
+
+    fireEvent.click(screen.getByText('Ver trilha desta operação'))
+    await waitFor(() =>
+      expect(
+        within(messages()).getAllByText(/A trilha da operação está na tela de Auditoria/)
+          .length,
+      ).toBeGreaterThanOrEqual(2),
+    )
+
+    fireEvent.click(screen.getByText('Baixar comprovante'))
+
+    // Without an operation in context the chips explain where the trail
+    // and the receipt live, instead of pretending to open them. Each
+    // answer is said twice: in the bubble and in the live region (FR-12).
+    await waitFor(() => {
+      // The answer is on the screen for the eye (the bubble) and for the
+      // ear (the live region), and registered in the audit trail.
+      expect(
+        within(messages()).getAllByText(/A trilha da operação está na tela de Auditoria/).length,
+      ).toBeGreaterThanOrEqual(2)
+      expect(
+        within(messages()).getAllByText(/O comprovante é o mesmo PDF da tela de operações/)
+          .length,
+      ).toBeGreaterThanOrEqual(2)
+    })
+  })
 })

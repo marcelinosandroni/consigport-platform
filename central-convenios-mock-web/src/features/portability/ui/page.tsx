@@ -213,6 +213,10 @@ export function PortabilityClientContent({ t }: { t: (key: string, fallback?: st
   }
 
   const { installments, beneficiaryId } = state.beneficiaryData
+  // The attempt travels in the state next to the agenda read: the ids of
+  // the selection and the agreement it belongs to.
+  const installmentIds = state.installmentIds ?? []
+  const agreementId = state.agreementId ?? ''
 
   return (
     <PortabilityShell t={t}>
@@ -226,11 +230,9 @@ export function PortabilityClientContent({ t }: { t: (key: string, fallback?: st
 
 export function PortabilityPage() {
   const t = createTranslator(DEFAULT_LOCALE)
-  return (
-    <PortabilityShell t={t}>
-      <PortabilityClientContent t={t} />
-    </PortabilityShell>
-  )
+  // The content owns the shell in every state it can render — wrapping it
+  // here would draw the title and the description twice on the screen.
+  return <PortabilityClientContent t={t} />
 }
 
 export function PortabilityWithoutSelection() {

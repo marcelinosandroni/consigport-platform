@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { appendAuditEntry, clearAuditEntries, getAuditEntries } from './audit-log.ts'
+import {
+  appendAuditEntry,
+  auditEntryCount,
+  clearAuditEntries,
+  getAuditEntries,
+} from './audit-log.ts'
 
 describe('conversation audit log', () => {
   afterEach(() => {
@@ -40,5 +45,14 @@ describe('conversation audit log', () => {
     clearAuditEntries()
 
     expect(getAuditEntries()).toHaveLength(0)
+  })
+
+  it('counts the turns the trail holds', () => {
+    expect(auditEntryCount()).toBe(0)
+
+    appendAuditEntry({ direction: 'user', text: 'oi' })
+    appendAuditEntry({ direction: 'assistant', text: 'olá' })
+
+    expect(auditEntryCount()).toBe(2)
   })
 })
