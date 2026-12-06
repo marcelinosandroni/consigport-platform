@@ -6,6 +6,7 @@ import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { OperationsList } from '../ui/operations-list.tsx'
+import { collectAllOperations } from '../lib/collect-all-operations.ts'
 
 type OperationSummary = components['schemas']['OperationSummary']
 
@@ -105,7 +106,27 @@ export async function OperationsListContent({
     )
   }
 
-  const operations = outcome.data.items
+  // No beneficiary filter and `size` capped at 100 (the demo holds 121 rows):
+  // read the whole catalogue — the same walk the island runs — so the
+  // beneficiary's own operations are complete and correctly ordered, never
+  // missing past the first page.
+  const firstPage = outcome.data
+  const catalogo = await collectAllOperations(async (page) => {
+    if (page === 0) {
+      return { items: firstPage.items, totalPages: firstPage.totalPages }
+    }
+    const next = await readApi((signal) =>
+      client.GET('/api/v1/portability-operations', {
+        params: { query: { page, size: 100 } },
+        signal,
+      }),
+    )
+    return next.kind === 'data'
+      ? { items: next.data.items, totalPages: next.data.totalPages }
+      : { items: [], totalPages: page }
+  })
+
+  const operations = catalogo
     .filter((operation) => operation.beneficiaryId === beneficiaryId)
     .sort(
       (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),

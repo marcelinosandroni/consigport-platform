@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "pretest:e2e": "pnpm run build",
+    "pretest:e2e": "vite build --mode test",
     "test:e2e": "playwright test",
     "generate:types": "node openapi-ts.config.ts",
     "test:e2e:production": "playwright test -c playwright.production.config.ts"

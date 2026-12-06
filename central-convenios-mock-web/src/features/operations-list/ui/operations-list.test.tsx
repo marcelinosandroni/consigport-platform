@@ -111,9 +111,16 @@ const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
   return new Response(null, { status: 404 })
 })
 
+const DEFAULT_FILTERS = { status: 'all', period: '30d', search: '' } as const
+
 const renderScreen = ({
   initialOperations = [OP_COMPLETED, OP_REJECTED, OP_PENDING],
   beneficiaryId = 'BEN-001',
+  filters = DEFAULT_FILTERS,
+}: {
+  initialOperations?: OperationSummary[]
+  beneficiaryId?: string
+  filters?: { status: 'all' | 'inProgress' | 'completed' | 'rejected'; period: '7d' | '30d' | 'all'; search: string }
 } = {}) =>
   render(
     <I18nProvider>
@@ -121,7 +128,7 @@ const renderScreen = ({
         <OperationsList
           initialOperations={initialOperations}
           beneficiaryId={beneficiaryId}
-          filters={{ status: 'all', period: '30d', search: '' }}
+          filters={filters}
           locale='pt-BR'
         />
       </QueryProvider>
@@ -393,5 +400,79 @@ describe('OperationsList', () => {
 
     clickSpy.mockRestore()
     vi.spyOn(URL, 'createObjectURL').mockRestore()
+  })
+
+  it('reads past the first page so a freshly created operation is never invisible', async () => {
+    const OP_OLD = operation('10', {
+      protocol: 'PRT-20261101-0010',
+      status: 'COMPLETED',
+      totalAmount: 500,
+      updatedAt: '2026-11-01T10:00:00Z',
+    })
+    const OP_FRESH = operation('11', {
+      protocol: 'PRT-20261120-0011',
+      status: 'PENDING',
+      totalAmount: 300,
+      updatedAt: '2026-11-20T10:00:00Z',
+    })
+    const OP_STRANGER = operation('12', {
+      protocol: 'PRT-20261102-0012',
+      beneficiaryId: 'BEN-002',
+      status: 'COMPLETED',
+      totalAmount: 100,
+      updatedAt: '2026-11-02T10:00:00Z',
+    })
+
+    const pagedFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : (input as Request).url
+      if (url.includes('?page=')) {
+        const page = new URL(url).searchParams.get('page') ?? '0'
+        // Two pages: the freshly created operation lands past page zero.
+        const body =
+          page === '1'
+            ? { items: [OP_FRESH], page: 1, size: 100, totalElements: 3, totalPages: 2 }
+            : { items: [OP_STRANGER, OP_OLD], page: 0, size: 100, totalElements: 3, totalPages: 2 }
+        return new Response(JSON.stringify(body), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      }
+      return new Response(null, { status: 404 })
+    })
+    vi.stubGlobal('fetch', pagedFetch)
+
+    // The first paint carries nothing: the island must read the whole
+    // catalogue, not just the first page the old code asked for.
+    renderScreen({
+      initialOperations: [],
+      filters: { status: 'all', period: 'all', search: '' },
+    })
+    await settle()
+    await settle()
+
+    // The freshly created operation lives on page 1: before the fix (a single
+    // page 0 request) it was invisible in "Minhas operações". Now it shows,
+    // next to the beneficiary's older one, and the stranger's row is filtered
+    // out.
+    expect(screen.getByText('PRT-20261120-0011')).toBeInTheDocument()
+    expect(screen.getByText('PRT-20261101-0010')).toBeInTheDocument()
+    expect(screen.queryByText('PRT-20261102-0012')).not.toBeInTheDocument()
+
+    // Correctly ordered: the newer operation first.
+    const trails = screen.getAllByRole('link', { name: 'Ver trilha' })
+    expect(trails).toHaveLength(2)
+    expect(trails[0]!.getAttribute('href')).toContain('operationId=11')
+    expect(trails[1]!.getAttribute('href')).toContain('operationId=10')
+
+    // The pagination really walked page 0 and page 1.
+    const pages = pagedFetch.mock.calls
+      .map(([input]) => (typeof input === 'string' ? input : (input as Request).url))
+      .filter((url) => url.includes('?page='))
+      .map((url) => new URL(url).searchParams.get('page'))
+    expect(pages).toContain('0')
+    expect(pages).toContain('1')
+
+    vi.stubGlobal('fetch', fetchMock)
+    vi.unstubAllGlobals()
   })
 })

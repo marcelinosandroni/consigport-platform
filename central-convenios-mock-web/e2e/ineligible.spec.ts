@@ -4,6 +4,7 @@ import {
   authorize,
   HAPPY_AGREEMENT,
   HAPPY_BENEFICIARY,
+  REVIEW_CTA,
 } from './support/journey.ts'
 
 /**
@@ -14,6 +15,10 @@ import {
  * closed one, or one from another beneficiary — is refused by the API with
  * `422 INSTALLMENT_NOT_ELIGIBLE`. The screen names the refusal instead of
  * silently accepting an operation that can never conclude.
+ *
+ * The portability screen is the review step: the reader fills the receiving
+ * account and sends from the simulator's CTA (`simulator.cta` = "Continuar
+ * para portabilidade"), not from a plain submit button.
  */
 
 const UNKNOWN_INSTALLMENT = 'PAR-UNKNOWN'
@@ -41,7 +46,7 @@ test.describe('A parcela não elegível', () => {
         response.url().includes('/portabilidade_.rsc') &&
         response.status() !== 0,
     )
-    await page.getByRole('button', { name: 'Enviar operação' }).click()
+    await page.getByRole('button', { name: REVIEW_CTA, exact: true }).click()
     const answer = await answered
     expect(await answer.text()).toContain('INSTALLMENT_NOT_ELIGIBLE')
 

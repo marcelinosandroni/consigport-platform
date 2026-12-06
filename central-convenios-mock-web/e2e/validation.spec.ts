@@ -4,6 +4,7 @@ import {
   authorize,
   HAPPY_AGREEMENT,
   HAPPY_BENEFICIARY,
+  REVIEW_CTA,
   selectInstallments,
 } from './support/journey.ts'
 
@@ -15,6 +16,9 @@ import {
  * installments are refused before a single byte leaves the browser. The
  * screen names every field the reader has to fix — the refusal is guidance,
  * not a wall.
+ *
+ * The portability screen is the review step, so the submission leaves from
+ * the simulator's CTA (`simulator.cta` = "Continuar para portabilidade").
  */
 
 test.describe('A validação do envio', () => {
@@ -28,7 +32,7 @@ test.describe('A validação do envio', () => {
     await page.getByLabel('Agência').fill(' ')
     await page.getByLabel('Conta').fill(' ')
     await page.getByLabel('Credor').fill(' ')
-    await page.getByRole('button', { name: 'Enviar operação' }).click()
+    await page.getByRole('button', { name: REVIEW_CTA, exact: true }).click()
 
     // Every field is marked invalid, with its own message.
     for (const field of ['bank', 'branch', 'account', 'assigneeCreditor']) {
@@ -46,11 +50,14 @@ test.describe('A validação do envio', () => {
 
   test('não oferece o envio sem parcela selecionada', async ({ page }) => {
     // The portability screen without a selection says what is missing and
-    // offers the way back — there is no operation to send.
+    // offers the way back — and the review step (the form and its simulator
+    // CTA) never renders, so there is no operation to send.
     await page.goto('/portabilidade')
 
-    await expect(page.getByText('Nenhuma parcela selecionada. Escolha as parcelas na agenda.')).toBeVisible()
+    await expect(
+      page.getByText('Nenhuma parcela selecionada. Escolha as parcelas na agenda.'),
+    ).toBeVisible()
     await expect(page.getByRole('link', { name: 'Escolher parcelas' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Enviar operação' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: REVIEW_CTA, exact: true })).toHaveCount(0)
   })
 })

@@ -28,6 +28,17 @@ export const UNAUTHORIZED_BENEFICIARY = 'BEN-MARGIN'
 export const PROTOCOL = /PRT-\d{8}-\d{4}/
 
 /**
+ * The CTA that submits the review step of the portability screen.
+ *
+ * The screen is no longer a plain submit form: since the review + simulator
+ * step it is a review, and the CTA the reader clicks is the simulator's
+ * (`simulator.cta` = "Continuar para portabilidade"). The old
+ * `portability.submit` ("Enviar operação") is dead — no production code
+ * renders that button any more.
+ */
+export const REVIEW_CTA = 'Continuar para portabilidade'
+
+/**
  * Registers the opt-in and waits for the agenda to take its place.
  *
  * @param page the page of the test
@@ -79,7 +90,7 @@ export async function selectInstallments(
  * @param page the page of the test
  */
 export async function sendOperation(page: Page): Promise<void> {
-  const submit = page.getByRole('button', { name: 'Enviar operação' })
+  const submit = page.getByRole('button', { name: REVIEW_CTA, exact: true })
   const answered = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' && response.url().includes('/portabilidade_.rsc'),
@@ -103,10 +114,16 @@ export async function submitOperation(page: Page): Promise<string> {
 
   await sendOperation(page)
 
-  const answer = page.getByRole('status')
-  await expect(answer).toContainText('Operação criada', { timeout: 30_000 })
+  // The success carries the reader to the panel of the operation, where the
+  // protocol the Central gave stands on its own — read it there rather than
+  // from the transient success card the review step flashes before it
+  // navigates away.
+  await expect(page).toHaveURL(/\/operacoes\?operationId=/)
+  await expect(page.getByText(/^PRT-\d{8}-\d{4}$/)).toBeVisible()
 
-  const protocol = PROTOCOL.exec((await answer.textContent()) ?? '')?.[0]
+  const protocol = PROTOCOL.exec(
+    (await page.getByText(/^PRT-\d{8}-\d{4}$/).first().textContent()) ?? '',
+  )?.[0]
   expect(protocol, 'the operation must come back with a protocol').toBeDefined()
 
   return protocol ?? ''

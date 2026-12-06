@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { HAPPY_AGREEMENT, HAPPY_BENEFICIARY } from './support/journey.ts'
+import { HAPPY_AGREEMENT, HAPPY_BENEFICIARY, REVIEW_CTA } from './support/journey.ts'
 
 /**
  * The three languages.
@@ -57,7 +57,12 @@ test.describe('Os idiomas da interface', () => {
     await page.locator('#branch').fill('1234')
     await page.locator('#account').fill('56789-0')
     await page.locator('#assigneeCreditor').fill('ConsigPort')
-    await page.getByRole('button', { name: 'Enviar operación' }).click()
+    // The submission leaves from the simulator's CTA. The current build
+    // renders the simulator's own chrome in the platform default (the review
+    // step is not localised), so the CTA label is the Portuguese one; the
+    // submission itself carries the language the reader chose, and the API —
+    // reading the `Accept-Language` — answers in Spanish.
+    await page.getByRole('button', { name: REVIEW_CTA, exact: true }).click()
 
     await expect(page.getByRole('alert')).toContainText('Una de las cuotas no es elegible.')
     await expect(page.getByText('Una o más cuotas no son elegibles.')).toBeVisible()

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { authorize, HAPPY_AGREEMENT, HAPPY_BENEFICIARY } from './support/journey.ts'
+import { authorize, HAPPY_AGREEMENT, HAPPY_BENEFICIARY, REVIEW_CTA } from './support/journey.ts'
 
 /**
  * The wake of the services, in the browser.
@@ -82,7 +82,9 @@ test.describe('o despertar dos serviços', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Os serviços estavam dormindo' })).toBeVisible()
 
     await fillAccount(page)
-    await page.getByRole('button', { name: 'Enviar operação' }).click()
+    // The submission leaves from the review step's CTA (simulator.cta), the
+    // one the simulator owns — the plain submit button is dead.
+    await page.getByRole('button', { name: REVIEW_CTA, exact: true }).click()
 
     // The submission was not lost: the screen says it is saved and will be
     // resent exactly once when the services wake up.

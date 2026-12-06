@@ -26,6 +26,7 @@ import {
   TableRow,
 } from '../../../shared/ui/table.tsx'
 import { generateReceiptPdf } from '../lib/receipt-pdf.ts'
+import { collectAllOperations } from '../lib/collect-all-operations.ts'
 
 type OperationSummary = components['schemas']['OperationSummary']
 
@@ -130,13 +131,18 @@ export function OperationsList({
     queryKey: ['operations', beneficiaryId, locale],
     queryFn: async () => {
       const client = createApiClient(resolveApiBaseUrl(), locale)
-      const { data, error } = await client.GET('/api/v1/portability-operations', {
-        params: { query: { page: 0, size: 100 } },
+      // The API has no beneficiary filter and caps `size` at 100 while the
+      // catalogue holds 121 rows: read every page (collectAllOperations) so
+      // the beneficiary's own operations are never missed past page zero.
+      return collectAllOperations(async (page) => {
+        const { data, error } = await client.GET('/api/v1/portability-operations', {
+          params: { query: { page, size: 100 } },
+        })
+        if (data === undefined) {
+          throw parseApiError(error)
+        }
+        return { items: data.items, totalPages: data.totalPages }
       })
-      if (data === undefined) {
-        throw parseApiError(error)
-      }
-      return data.items
     },
     initialData: initialOperations,
     refetchInterval: 30_000,
