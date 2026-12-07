@@ -27,8 +27,8 @@ test.describe('Simulador de economia com comparação de CET', () => {
     await expect(page.getByText('Simulador de economia', { exact: true })).toBeVisible()
 
     // Cabeçalhos da comparação: credor atual vs novo credor.
-    await expect(page.getByText('Credor atual', { exact: true })).toBeVisible()
-    await expect(page.getByText('Novo credor', { exact: true })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Credor atual' })).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Novo credor' })).toBeVisible()
 
     // Linha do CET com o valor de cada credor.
     await expect(
@@ -50,8 +50,8 @@ test.describe('Simulador de economia com comparação de CET', () => {
 
     // Ajustar a proposta recomputa a comparação (os campos aceem edição).
     const rate = page.getByLabel('Taxa mensal (%)')
-    await rate.fill('2.0')
-    await expect(rate).toHaveValue('2.0')
+    await rate.fill('2')
+    await expect(rate).toHaveValue('2')
 
     // A comparação continua visível após a alteração (recomputação síncrona).
     await expect(

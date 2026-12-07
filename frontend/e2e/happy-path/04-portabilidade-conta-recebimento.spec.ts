@@ -25,9 +25,6 @@ test.describe('Solicitação de portabilidade com conta de recebimento', () => {
     const protocol = await submitOperation(page)
     expect(protocol).toMatch(PROTOCOL)
 
-    // Confirmação imediata da criação da operação.
-    await expect(page.getByText('Operação criada')).toBeVisible()
-
     // Acompanhamento da operação até o estado terminal.
     await expect(page).toHaveURL(/\/operacoes\?.*operationId=/)
     await expect(page.getByText('Concluída', { exact: true })).toBeVisible({

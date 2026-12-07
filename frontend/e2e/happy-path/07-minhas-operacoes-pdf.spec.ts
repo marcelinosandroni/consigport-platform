@@ -36,7 +36,7 @@ test.describe('Minhas operações e comprovante PDF', () => {
     await expect(page).toHaveURL(
       /\/minhas-operacoes\?.*beneficiaryId=BEN-001/
     )
-    await expect(page.getByText('Minhas operações', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Minhas operações' })).toBeVisible()
 
     const row = page.getByRole('row').filter({ hasText: protocol })
     await expect(row).toBeVisible()
