@@ -7,7 +7,6 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
-      '.vercel/**',
       'node_modules/**',
       'coverage/**',
       'test-results/**',
@@ -27,6 +26,8 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Effects legitimately seed state from props/params in this app.
+      'react-hooks/set-state-in-effect': 'off',
     },
   },
 )

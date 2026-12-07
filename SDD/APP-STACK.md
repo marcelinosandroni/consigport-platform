@@ -10,8 +10,9 @@
 | Módulo | Runtime | Build | Porta | Persistência |
 |---|---|---|---|---|
 | `backend/` | Java 21 + Spring Boot 3.5.x | Maven (reactor) | `8080` | PostgreSQL 16 + Flyway |
-| `central-convenios-mock/` | Java 21 + Spring MVC | Maven (reactor) | `8081` | Memória (`ConcurrentHashMap`) |
-| `frontend/` | Node 24 + React 19.2 + Vite 7 RSC | npm | `5173` | Nenhuma |
+| `frontend/` | Node 24 + React 19.2 + Vite 7 RSC | pnpm | `5173` | Nenhuma |
+| `central-convenios-mock-api/` | Java 21 + Spring MVC | Maven (reactor) | `8081` | Memória (`ConcurrentHashMap`) |
+| `central-convenios-mock-web/` | Node 24 + React 19 + Vite (SPA) | pnpm | `5174` | Nenhuma |
 | `postgres` | PostgreSQL 16-alpine | Docker | `5432` | Volume nomeado |
 
 O mock é intencionalmente simples: sem banco, sem camadas hexagonais e sem Flyway.
@@ -68,11 +69,12 @@ os arquivos de lock entram nos commits da Fase 0.
 | `BACKEND_PORT` | `8080` | Porta publicada do backend |
 | `MOCK_PORT` | `8081` | Porta publicada da Central |
 | `FRONTEND_PORT` | `5173` | Porta publicada do frontend |
+| `PANEL_PORT` | `5174` | Porta publicada do painel do mock (`central-convenios-mock-web`) |
 | `HMAC_SECRET` | `consigport-hmac-test-secret-2026` | Segredo com que o backend assina. **Obrigatório em produção.** |
 | `MOCK_HMAC_SECRET` | derivado de `HMAC_SECRET` | Segredo com que o mock valida a assinatura. **Obrigatório em produção**, e igual ao `HMAC_SECRET` enquanto o mock faz o papel da Central. |
 | `MOCK_HMAC_ENABLED` | `true` | Liga e desliga a validação da assinatura no mock |
 | `MOCK_HMAC_TOLERANCE_SECONDS` | `300` | Tolerância do timestamp da assinatura |
-| `CENTRAL_BASE_URL` | `http://central-convenios-mock:8081` | URL interna da Central |
+| `CENTRAL_BASE_URL` | `http://central-convenios-mock-api:8081` | URL interna da Central |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Origens que o navegador pode chamar |
 | `CENTRAL_RETRY_MAX_ATTEMPTS` | `3` | Tentativas de envio para a Central |
 | `CENTRAL_RETRY_DELAY` | `500ms` | Intervalo entre as tentativas |
@@ -160,14 +162,21 @@ inglês. Ver [ADR-0004](../docs/adr/0004-contrato-openapi-versionamento-e-i18n.m
 ```bash
 # Java
 ./mvnw -q -pl backend -am verify
-./mvnw -q -pl central-convenios-mock -am verify
+./mvnw -q -pl central-convenios-mock-api -am verify
 
-# Frontend
-npm ci --prefix frontend
-npm run --prefix frontend lint
-npm run --prefix frontend typecheck
-npm run --prefix frontend test:unit -- --run
-npm run --prefix frontend build
+# Frontend (ConsigPort)
+pnpm install --dir frontend
+pnpm --dir frontend run lint
+pnpm --dir frontend run typecheck
+pnpm --dir frontend run test:unit
+pnpm --dir frontend run build
+
+# Central mock web (painel)
+pnpm install --dir central-convenios-mock-web
+pnpm --dir central-convenios-mock-web run lint
+pnpm --dir central-convenios-mock-web run typecheck
+pnpm --dir central-convenios-mock-web run test:unit
+pnpm --dir central-convenios-mock-web run build
 
 # Documentação
 node scripts/check-specs.mjs

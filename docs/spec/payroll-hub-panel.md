@@ -15,7 +15,7 @@
 
 ## 1. Purpose
 
-The simulated **Central de Convênios** (module [`central-convenios-mock/`](../../central-convenios-mock)) today is a
+The simulated **Central de Convênios** (module [`central-convenios-mock-api/`](../../central-convenios-mock-api)) today is a
 headless service: its state can only be inspected through the test-only `/_admin/*` endpoints and
 `curl`. Demos, validations and failure drills need a visible, operable surface. This spec defines
 the **Payroll Hub Admin Panel** — a separate single-page admin application, with its own deployment,
@@ -27,7 +27,7 @@ that operates and observes the simulated Central, now productized as **Payroll H
 |---|---|
 | Product name of the simulated Central | **Payroll Hub** |
 | Replaces | "Central de Convênios mock" in every product-facing surface (README headings, demo script, deploy names, panel UI) |
-| Stays unchanged | Java module path `central-convenios-mock/`, package `br.com.consigport.central`, the pt-BR business contract (`POST /autorizacoes`, `GET /beneficiarios/{id}/agenda`, `POST /operacoes-portabilidade`, `GET /operacoes-portabilidade/{protocolo}`) and the backend's ACL translation |
+| Stays unchanged | Java module path `central-convenios-mock-api/`, package `br.com.consigport.central`, the pt-BR business contract (`POST /autorizacoes`, `GET /beneficiarios/{id}/agenda`, `POST /operacoes-portabilidade`, `GET /operacoes-portabilidade/{protocolo}`) and the backend's ACL translation |
 | Rationale | The pt-BR contract simulates an external Brazilian system and must stay faithful to the challenge; "Central de Convênios mock" describes a test double, which undersells what the panel delivers. The **product** gets a real name; the **contract** keeps its role |
 
 The panel is a **new product surface**, not a rename of the backend: the mock backend keeps serving
@@ -41,18 +41,18 @@ backend.**
 ```
 ┌────────────────────── EC2 VM / local compose (DEV only) ──────────────────────┐
 │                                                                                │
-│  browser ──► payroll-hub-panel container (nginx, :5174)                        │
+│  browser ──► central-convenios-mock-web container (nginx, :5174)                        │
 │                 │  static SPA assets (Vite + React, Matrix theme)              │
 │                 └── reverse-proxy /_panel/*, /_admin/*, /autorizacoes ──►      │
-│                        central-convenios-mock (:8081)                          │
+│                        central-convenios-mock-api (:8081)                          │
 │                        (in-memory store, HMAC, chaos policy)                   │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **New module:** `payroll-hub-panel/` (Vite + React 19 SPA — same stack and toolchain as
+- **New module:** `central-convenios-mock-web/` (Vite + React 19 SPA — same stack and toolchain as
   [`frontend/`](../../frontend), no RSC: this surface is fully interactive and never indexed).
-- **Own deployment:** its own service/container (`payroll-hub-panel`), its own image
-  (`ghcr.io/marcelinosandroni/consigport-platform/payroll-hub-panel`), its own compose service
+- **Own deployment:** its own service/container (`central-convenios-mock-web`), its own image
+  (`ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock-web`), its own compose service
   and its own domain (see [`naming-domains.md`](./naming-domains.md)). It is **not** mounted inside
   the `frontend/` app and **not** shipped in the same bundle as the operator UI.
 - **Same backend:** the panel has no database and no business logic of its own; it renders and
@@ -98,7 +98,7 @@ field names in the API are English (section 8).
 Fixtures must survive a reset: `POST /_admin/reset` (existing endpoint, reused by a panel button
 with a confirmation step) restores `BEN-001`, `BEN-REJ`, `BEN-MARGIN`, `BEN-TIMEOUT`, the
 agreements `AGR-001..005` and the installments `PAR-001..PAR-301` exactly as
-[`SeedData.java`](../../central-convenios-mock/src/main/java/br/com/consigport/central/store/SeedData.java)
+[`SeedData.java`](../../central-convenios-mock-api/src/main/java/br/com/consigport/central/store/SeedData.java)
 defines them today.
 
 ### 4.3 Chaos / simulation console
@@ -301,7 +301,7 @@ there.**
 - The production mock (Render) runs with `MOCK_PANEL_ENABLED=false` and `MOCK_ADMIN_ENABLED=false`:
   `/_panel/*` and `/_admin/*` are not registered (the container has no panel routes at all, hence
   `404`, per AC-05.2) and `POST /_admin/reset` cannot wipe a live demo from the internet.
-- The `payroll-hub-panel` container/service is declared **only** in the DEV compose file
+- The `central-convenios-mock-web` container/service is declared **only** in the DEV compose file
   (`compose.dev.yaml`) and the local `compose.yaml`; the production blueprint (`render.yaml`) has
   no such service and no such domain. `payrollhub.marcelinosandroni.com` exists so the simulated
   hub has a stable name for the operator UI's `CENTRAL_BASE_URL` — not to publish a console
@@ -339,7 +339,7 @@ there.**
 | FR-19 | — | `MOCK_PANEL_ENABLED`, `MOCK_ADMIN_ENABLED` disable switch |
 
 **Definition of Done for the implementation tasks (not executed here):** `npm run lint`,
-`typecheck`, `test:unit` green in `payroll-hub-panel/`; `./mvnw -pl central-convenios-mock -am
+`typecheck`, `test:unit` green in `central-convenios-mock-web/`; `./mvnw -pl central-convenios-mock-api -am
 verify` green with contract tests for every new endpoint; Spectral green with the new `Panel` tag;
 `oasdiff` without breaking change; this spec's acceptance criteria traced in
 [`docs/architecture/ARCHITECTURE_AND_TRACEABILITY.md`](../architecture/ARCHITECTURE_AND_TRACEABILITY.md).
@@ -366,8 +366,8 @@ verify` green with contract tests for every new endpoint; Spectral green with th
 ## 15. Fluxo de dados
 
 ```text
-Browser ──► payroll-hub-panel (SPA, nginx :5174)
-             └─ same-origin (reverse proxy) ─► /_panel/*, /_admin/*, /autorizacoes ─► central-convenios-mock (:8081)
+Browser ──► central-convenios-mock-web (SPA, nginx :5174)
+             └─ same-origin (reverse proxy) ─► /_panel/*, /_admin/*, /autorizacoes ─► central-convenios-mock-api (:8081)
                                                               (store em memória, HMAC, política de caos)
 Live:  GET /_panel/stream (SSE: métricas, eventos, log) com fallback polling de 5 s
 CRUD:  GET /_panel/registry → tabelas; POST/PUT/DELETE /_panel/{beneficiaries|agreements|installments};
@@ -378,7 +378,7 @@ Reset: POST /_admin/reset (com confirmação) restaura fixtures de SeedData.java
 
 ## 16. Definition of Done (implementação)
 
-- `npm run lint`, `typecheck` e `test:unit` verdes em `payroll-hub-panel/`; `./mvnw -pl central-convenios-mock -am verify` com testes de contrato para cada novo endpoint; Spectral verde com a tag `Panel`; `oasdiff` sem breaking change; AC-05.2 (produção responde `404` em `/_panel/*`) verificada contra o hostname de produção.
+- `npm run lint`, `typecheck` e `test:unit` verdes em `central-convenios-mock-web/`; `./mvnw -pl central-convenios-mock-api -am verify` com testes de contrato para cada novo endpoint; Spectral verde com a tag `Panel`; `oasdiff` sem breaking change; AC-05.2 (produção responde `404` em `/_panel/*`) verificada contra o hostname de produção.
 
 ## 17. Rastreabilidade
 

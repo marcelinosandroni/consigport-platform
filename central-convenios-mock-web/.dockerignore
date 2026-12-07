@@ -1,7 +1,4 @@
-.git
-.vscode
-.idea
-e2e
-test-results
+node_modules
+.env*
 coverage
-*.md
+test-results

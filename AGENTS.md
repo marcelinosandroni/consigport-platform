@@ -28,11 +28,20 @@ Before reading code or executing any task, agents **MUST** read files in the fol
 
 ## 🏗️ Monorepo Architecture Overview
 
-This project is structured as a monorepo divided into three main execution modules:
+This project is structured as a monorepo divided into four main execution modules:
 
 * **`backend/`**: Java 21 + Spring Boot (Hexagonal Architecture). Responsible for idempotency, HMAC validation, event logging, and polling backoff orchestrations.
-* **`frontend/`**: React + TypeScript + Vite + Tailwind CSS. Handles opt-in flows, payroll schedule visualizer, portability status tracking, and audit log viewer.
-* **`central-convenios-mock/`**: Mocked external Central service simulating asynchronous responses (`202 Accepted`), delay/polling, HMAC signatures, and failure scenarios.
+* **`frontend/`**: React + TypeScript + Vite RSC + Tailwind CSS. Handles opt-in flows, payroll schedule visualizer, portability status tracking, and audit log viewer.
+* **`central-convenios-mock-api/`**: Mocked external Central service (Java) simulating asynchronous responses (`202 Accepted`), delay/polling, HMAC signatures, and failure scenarios.
+* **`central-convenios-mock-web/`**: React admin panel for the mock (Payroll Hub): dashboards, beneficiary/agreement/installment management, chaos console and live logs.
+
+---
+
+## 🌿 Branch Policy (mandatory)
+
+* Agents work **only on `develop`**. Create a short-lived task branch from `develop` when needed and open the PR against `develop`.
+* **Never merge into `main` on your own.** `main` is production and receives a release only when the repository owner explicitly asks for one. A release is a manual, owner-approved decision.
+* `staging` is retired: the long-lived branches are `develop` (integration/DEV) and `main` (production).
 
 ---
 

@@ -233,7 +233,10 @@ When you find your task in `specs/PLAN.md`:
 
 ## 📝 7. GIT, COMMITS AND VERSIONING
 
-- **Gitflow + Conventional Commits + SemVer with tags.**
+- **Two long-lived branches: `develop` (integration/DEV) and `main` (production).** `staging` is retired.
+- **Agents work only on `develop`.** Create a short-lived task branch from `develop` and open the PR against `develop`.
+- **`main` receives a release only when the repository owner explicitly asks for one.** Never merge, tag or deploy production on your own.
+- **Conventional Commits + SemVer with tags.**
 - **Identity:** the developer's own `git config`. Never commit as somebody else.
 - **Message format:** `type(scope): short description. (Agent: <Tool> - <Model>)`
   - e.g. `feat(chat): create IVideo interface. (Agent: Cursor - Claude)`

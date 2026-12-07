@@ -33,6 +33,7 @@
 - O **front** conhece apenas `contracts/consigport-api.yaml`; não importa código do backend.
 - O **backend** é o único que fala com a Central; usa ACL para traduzir PT ↔ EN.
 - O **mock** simula a Central externa e não compartilha banco nem domínio com o core.
+- O **painel do mock** (`central-convenios-mock-web`, porta `5174`) é uma SPA que fala com o mock API pela mesma origem (`/_panel/*`, `/_admin/*`); existe apenas em DEV.
 - O **PostgreSQL** guarda autorizações, operações e eventos; a agenda vive na Central.
 
 ---
@@ -163,7 +164,7 @@ Nenhum DTO externo atravessa a ACL. Nenhum tipo de domínio é serializado para 
 ## 4. Mock da Central — estrutura simples
 
 ```text
-central-convenios-mock/src/main/java/br/com/consigport/central/
+central-convenios-mock-api/src/main/java/br/com/consigport/central/
 ├── CentralConveniosMockApplication.java
 ├── api/          AuthorizationController, AgendaController,
 │                 PortabilityController, AdminController, dto/

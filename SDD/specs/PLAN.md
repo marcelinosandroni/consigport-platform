@@ -273,6 +273,29 @@ aprovação (plano → design system → telas → homologação).
 
 ---
 
+## Fase 6 — Reestruturação de módulos e fluxo develop → DEV: concluída ✅
+
+> Executada em 07/12/2026 na branch `develop`, a pedido do responsável.
+
+### Tasks
+
+- [x] **6.1 — Módulos na estrutura pedida**
+      `frontend/` (app ConsigPort) e `backend/` restaurados; `central-convenios-mock-api/`
+      e `central-convenios-mock-web/` (painel) separados; compose, Dockerfiles, pnpm e
+      scripts alinhados.
+- [x] **6.2 — CI alinhado à estrutura**
+      `-pl central-convenios-mock-api`, jobs `mock-web` e `e2e-mock-web`, `pnpm --dir`,
+      contrato `EditarParcela` no `central-api.yaml`, MSW 3 e TypeScript 5.9.
+- [x] **6.3 — E2E dos quatro módulos**
+      Backend e mock no `verify`; frontend e painel no lint/typecheck/unit/build;
+      Playwright do painel e suíte completa do ConsigPort contra a stack real.
+- [x] **6.4 — Fluxo `develop` → DEV e release manual**
+      `cd-staging.yml` removido, `staging` fora do CI, `cd-develop.yml` e
+      `compose.dev.yaml` criados, `cd-production` só por dispatch; agentes atuam
+      apenas na `develop` e `main` só recebe release com pedido explícito do owner.
+
+---
+
 ## 📋 Checklist de entrega (colar ao fim de cada task)
 
 ```markdown

@@ -68,13 +68,37 @@ Central, uma assinatura que ele não reproduz vira `401` e a operação cai.
 já foi excluído via `DELETE /v1/services/<id>` — o workspace tem hoje
 exatamente os três recursos acima.)
 
-## Staging de homologação
+## DEV na VM (EC2) — o ambiente de homologação
 
-O staging é a **stack completa da produção, em recursos próprios**, criada e
+O staging foi aposentado (07/12/2026). A homologação agora é o **DEV permanente
+na VM**, alimentado por todo merge em `develop`:
+
+- `cd-develop` publica as imagens `sha-<short>` no GHCR e roda
+  `compose.dev.yaml` na VM.
+- Quatro health probes: backend `:8080`, mock `:8081`, front `:5173`,
+  painel `:5174`.
+- O owner valida em `consigport.dev.marcelinosandroni.com` e
+  `payrollhub.dev.marcelinosandroni.com` antes de pedir uma release.
+- Rollback: redisparar `cd-develop` no commit anterior (as imagens são
+  `sha-<short>`).
+- Segredos: `/etc/consigport/dev.env` (mode 600) + secrets `EC2_HOST`,
+  `EC2_USER`, `EC2_SSH_KEY`; variável de repositório `DEV_DEPLOY_ENABLED=true`.
+
+O deploy de produção continua manual: `cd-production` por `workflow_dispatch`,
+com aprovação do environment `production`. Nenhuma tag dispara deploy.
+
+---
+
+## Histórico: staging (aposentado em 07/12/2026)
+
+> `cd-staging.yml` foi removido e o branch `staging` está congelado. O texto
+> abaixo fica como registro do ciclo que foi substituído pelo DEV na VM.
+
+O staging era a **stack completa da produção, em recursos próprios**, criada e
 destruída por comando: `render.staging.yaml` é o blueprint paralelo (nomes
 `-stg`, branch `staging`) e `scripts/render-staging-up.sh` /
 `scripts/render-staging-down.sh` sobem e derrubam os três recursos. O front do
-staging é o **preview da Vercel do branch `staging`**.
+staging era o **preview da Vercel do branch `staging`**.
 
 ```bash
 git switch staging && git push   # o blueprint lê o arquivo do branch
@@ -214,7 +238,7 @@ roteiro de validação do responsável roda contra o preview.
   `main` (veja `docs/process/GITFLOW.md`, regra de ouro: feature → develop →
   staging → main).
 - **O CI de develop roda localmente na VM EC2:** build das imagens Docker do
-  backend e do mock (`central-convenios-mock`), execução da suíte de testes e
+  backend e do mock (`central-convenios-mock-api`), execução da suíte de testes e
   validação do blueprint de develop (`render blueprints validate ./render.staging.yaml`).
   O `render.yaml` de produção não é tocado por este CI.
 - `render.staging.yaml` (variante develop) aponta para a branch `develop` e

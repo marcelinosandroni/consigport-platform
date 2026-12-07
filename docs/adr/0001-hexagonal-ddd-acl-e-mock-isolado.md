@@ -32,7 +32,7 @@ Duas forças se opõem:
 3. **Anti-Corruption Layer (ACL)** em `adapters/out/central/acl`. Ela traduz somente
    entre o contrato externo em PT e o domínio em EN. Nenhum DTO externo atravessa a ACL
    e nenhum tipo de domínio é serializado para a Central.
-4. **Mock isolado**: `central-convenios-mock/` é um executável separado, sem banco, sem
+4. **Mock isolado**: `central-convenios-mock-api/` é um executável separado, sem banco, sem
    Flyway e sem camadas hexagonais. Ele não compartilha código com o backend; os poucos
    DTOs duplicados são intencionais, para que o mock represente um sistema de terceiro.
 

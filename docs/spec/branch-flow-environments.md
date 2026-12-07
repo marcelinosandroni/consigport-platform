@@ -1,6 +1,6 @@
 # Branch Flow and Environments (Specification)
 
-> **Status:** Proposed · **Owner:** repository owner · **Date:** 2026-12-03
+> **Status:** Approved · Implemented 2026-12-07 · **Owner:** repository owner · **Date:** 2026-12-03
 > **Type:** SDD product specification (docs only — no code in this change)
 >
 > References: [`docs/spec/naming-domains.md`](./naming-domains.md) (names, domains, DNS, env vars) ·
@@ -103,7 +103,11 @@ merges (§2).
 - Everything else stays as it is: digest-pinned images, Vercel for the front, Render for the
   backend/mock, smoke checks after the deploy.
 
-### 4.4 `cd-staging` — RETIRED (see §5)
+### 4.4 `cd-staging` — RETIRED (implemented)
+
+`cd-staging.yml` was deleted, `staging` was removed from the `ci.yml` triggers,
+and the staging compose/render files carry a deprecation banner. The branch
+itself stays frozen in the repository as historical evidence (§5).
 
 ### 4.5 Branch protection (reference commands)
 

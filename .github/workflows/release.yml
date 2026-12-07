@@ -74,8 +74,8 @@ jobs:
         include:
           - image: backend
             dockerfile: backend/Dockerfile
-          - image: central-convenios-mock
-            dockerfile: central-convenios-mock/Dockerfile
+          - image: central-convenios-mock-api
+            dockerfile: central-convenios-mock-api/Dockerfile
           - image: frontend
             dockerfile: frontend/Dockerfile
     env:
@@ -174,7 +174,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           nohup env CENTRAL_TIMEOUT_READ=20s \

@@ -1,0 +1,108 @@
+/* ═══════════════════════════════════════════════════════════════
+   ConsigPort — global styles
+   Tailwind CSS 4 reads the design tokens from src/theme.css, which is
+   a verbatim copy of SDD/themes/matrix/tokens.css.
+   ═══════════════════════════════════════════════════════════════ */
+@import "tailwindcss";
+@import "./theme.css";
+
+/* Local fonts: no external request, no layout shift. The token file points
+   the three families at these variables. Only the latin subset ships. */
+@import "@fontsource/manrope/latin-400.css";
+@import "@fontsource/manrope/latin-500.css";
+@import "@fontsource/manrope/latin-600.css";
+@import "@fontsource/manrope/latin-700.css";
+@import "@fontsource/manrope/latin-800.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";
+@import "@fontsource/jetbrains-mono/latin-600.css";
+@import "@fontsource/playfair-display/latin-500.css";
+@import "@fontsource/playfair-display/latin-500-italic.css";
+
+:root {
+  --font-manrope: 'Manrope';
+  --font-jetbrains-mono: 'JetBrains Mono';
+  --font-playfair: 'Playfair Display';
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-surface-base);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Tier 0 canvas: the 1px micro-dot grid of the Matrix theme. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+}
+
+/* The skip link: invisible until the keyboard asks for it. A reader who
+   navigates by keyboard does not walk through the navigation on every page. */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--spacing-gutter);
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  border-radius: var(--radius-DEFAULT);
+  background-color: var(--color-surface-overlay);
+  padding: var(--spacing-space-sm) var(--spacing-space-md);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+}
+
+.skip-link:focus {
+  top: var(--spacing-space-sm);
+}
+
+/* The motion is a courtesy, not a requirement: when the reader asks for less
+   of it, the platform stops moving. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Docked chat chrome: fixed chrome of the shell, scrolling inside its own
+   box like the agenda table and the audit payload. */
+.ai-chat-panel {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  width: 380px;
+  height: 600px;
+}
+
+/* Announced to screen readers but invisible on screen. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}

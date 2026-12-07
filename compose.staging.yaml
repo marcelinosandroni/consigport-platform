@@ -1,3 +1,7 @@
+# ⚠️ DEPRECATED (07/12/2026): the staging branch was retired. This file stays
+# for one release as a historical reference; the DEV stack lives in
+# compose.dev.yaml and is deployed by cd-develop. Do not add new services here.
+#
 # Staging stack: the images published to GHCR by release.yml.
 #
 # The tag is the contract between a release and this environment: what was
@@ -5,7 +9,7 @@
 # development flow untouched (PostgreSQL only, images built from source).
 #
 # The image reference can be given in two forms: by tag (`IMAGE_TAG`, the local
-# and manual flow) or by digest (`IMAGE_BACKEND`, `IMAGE_CENTRAL_CONVENIOS_MOCK`
+# and manual flow) or by digest (`IMAGE_BACKEND`, `IMAGE_CENTRAL_CONVENIOS_MOCK_API`
 # and `IMAGE_FRONTEND`, the form the deploys use — the digest is what the
 # environment actually runs, and a tag that moves would change the stack under
 # the feet of the deployment).
@@ -40,7 +44,7 @@ services:
       # The secret is the same one the mock validates with: a different secret
       # means a 401 on every operation, not an error at boot.
       HMAC_SECRET: ${HMAC_SECRET:-consigport-hmac-test-secret-2026}
-      CENTRAL_BASE_URL: http://central-convenios-mock:8081
+      CENTRAL_BASE_URL: http://central-convenios-mock-api:8081
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     networks:
@@ -55,8 +59,8 @@ services:
       retries: 10
       start_period: 40s
 
-  central-convenios-mock:
-    image: ${IMAGE_CENTRAL_CONVENIOS_MOCK:-ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock:${IMAGE_TAG:-latest}}
+  central-convenios-mock-api:
+    image: ${IMAGE_CENTRAL_CONVENIOS_MOCK_API:-ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock-api:${IMAGE_TAG:-latest}}
     restart: unless-stopped
     environment:
       SERVER_PORT: 8081

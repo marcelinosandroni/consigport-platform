@@ -65,7 +65,7 @@ services:
     branch: main
     region: ohio # mesma região do backend: comunicação só pela rede privada
     plan: free # provisório: idem backend — upgrade a starter com cartão cadastrado
-    dockerfilePath: ./central-convenios-mock/Dockerfile
+    dockerfilePath: ./central-convenios-mock-api/Dockerfile
     dockerContext: .
     healthCheckPath: /actuator/health
     envVars:

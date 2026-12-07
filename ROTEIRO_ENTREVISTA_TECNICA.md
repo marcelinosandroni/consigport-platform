@@ -9,7 +9,7 @@
 
 **Stack:** Java 21 + Spring Boot 3.5 (backend hexagonal), React 19.2 + Vite RSC + Tailwind 4 (frontend), PostgreSQL 16, OpenAPI 3.1, Docker Compose, CI/CD GitHub Actions.
 
-**Entregáveis:** 4 módulos em rede bridge isolada — `backend` (8080), `frontend` (5173), `central-convenios-mock` (8081), `postgres` (5432). Contrato OpenAPI como fonte da verdade. Mock stateful da Central em módulo Java separado.
+**Entregáveis:** 4 módulos em rede bridge isolada — `backend` (8080), `frontend` (5173), `central-convenios-mock-api` (8081), `postgres` (5432). Contrato OpenAPI como fonte da verdade. Mock stateful da Central em módulo Java separado.
 
 ---
 
@@ -247,7 +247,7 @@
 | CI/CD workflows | `.github/workflows/` | Pipeline completo paralelo |
 | Contratos OpenAPI | `contracts/*.yaml` | Fonte da verdade versionada |
 | Testes ArchUnit | `backend/src/test/.../HexagonalArchitectureTest.java` | Validação arquitetural |
-| Mock Central | `central-convenios-mock/` | Simulador stateful com contrato PT |
+| Mock Central | `central-convenios-mock-api/` | Simulador stateful com contrato PT |
 | AI Harness | `docs/ai-harness/` | Governança de IA auditável |
 
 ---

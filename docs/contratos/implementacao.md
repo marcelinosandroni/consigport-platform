@@ -298,8 +298,8 @@ Nenhuma requisição é emitida durante a simulação; nenhuma chamada à Centra
 #### 3.5.3 Fluxo de dados
 
 ```text
-Browser ──► payroll-hub-panel (SPA, nginx :5174)
-             └─ same-origin (reverse proxy) ─► /_panel/*, /_admin/*, /autorizacoes ─► central-convenios-mock (:8081)
+Browser ──► central-convenios-mock-web (SPA, nginx :5174)
+             └─ same-origin (reverse proxy) ─► /_panel/*, /_admin/*, /autorizacoes ─► central-convenios-mock-api (:8081)
                                                               (store em memória, HMAC, política de caos)
 Live:  GET /_panel/stream (SSE: métricas, eventos, log) com fallback polling de 5 s
 CRUD:  GET /_panel/registry → tabelas; POST/PUT/DELETE /_panel/{beneficiaries|agreements|installments};
@@ -319,7 +319,7 @@ Reset: POST /_admin/reset (com confirmação) restaura fixtures de SeedData.java
 - **BR-PH-07** — Atualizações ao vivo via SSE com fallback de polling de 5 s; sem WebSocket.
 
 #### 3.5.5 Definition of Done
-- `npm run lint`, `typecheck` e `test:unit` verdes em `payroll-hub-panel/`; `./mvnw -pl central-convenios-mock -am verify` com testes de contrato para cada novo endpoint; Spectral verde com a tag `Panel`; `oasdiff` sem breaking change; AC-PH-05.2 verificada contra o hostname de produção.
+- `npm run lint`, `typecheck` e `test:unit` verdes em `central-convenios-mock-web/`; `./mvnw -pl central-convenios-mock-api -am verify` com testes de contrato para cada novo endpoint; Spectral verde com a tag `Panel`; `oasdiff` sem breaking change; AC-PH-05.2 verificada contra o hostname de produção.
 
 ---
 
@@ -400,7 +400,7 @@ O texto original do desafio permanece inalterado. Cada requisito é rastreado à
 | RF3 — Seleção de parcelas e registro da operação | Fluxo de portabilidade, `POST /operacoes-portabilidade` + `Idempotency-Key` | §3.4 |
 | RF4 — Status assíncrono (PENDENTE / CONFIRMADA / REJEITADA) | Polling com retry/backoff; `204` + `Retry-After` (ADR-0003) | §3.2, §3.3 |
 | RF5 — Trilha de eventos por operação (não sobrescrita) | `GET /operacoes-portabilidade/{id}/events` (ADR-0003) | §3.2, §3.3 |
-| RF6 — Rejeição/falha de integração | Console de caos do payroll-hub-panel (apenas DEV) | §3.5 |
+| RF6 — Rejeição/falha de integração | Console de caos do central-convenios-mock-web (apenas DEV) | §3.5 |
 | NFR — HMAC nas mensagens | ADR-0002 | — |
 | NFR — Idempotência | ADR-0002 (`Idempotency-Key`) | — |
 | NFR — Assíncrono com retry/backoff | ADR-0003 | — |
@@ -410,4 +410,4 @@ O texto original do desafio permanece inalterado. Cada requisito é rastreado à
 
 ## 4. Rastreabilidade com o desafio técnico (resumo)
 
-Os RFs 1–6 do desafio são cobertos pelas specs beneficiary-search, my-operations, ai-support-chat, savings-simulator e payroll-hub-panel; os NFRs de integridade (HMAC), idempotência e assincronicidade estão nos ADR-0002/ADR-0003 e nos gates de qualidade (`docs/quality/GATES.md`). O contrato de implementação acima converte cada spec em histórias, critérios de aceitação, fluxo de dados e regras de negócio prontos para serem transformados em tasks de implementação e em testes de aceitação.
+Os RFs 1–6 do desafio são cobertos pelas specs beneficiary-search, my-operations, ai-support-chat, savings-simulator e central-convenios-mock-web; os NFRs de integridade (HMAC), idempotência e assincronicidade estão nos ADR-0002/ADR-0003 e nos gates de qualidade (`docs/quality/GATES.md`). O contrato de implementação acima converte cada spec em histórias, critérios de aceitação, fluxo de dados e regras de negócio prontos para serem transformados em tasks de implementação e em testes de aceitação.

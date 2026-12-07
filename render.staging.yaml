@@ -73,7 +73,7 @@ services:
     branch: develop
     region: ohio
     plan: free
-    dockerfilePath: ./central-convenios-mock/Dockerfile
+    dockerfilePath: ./central-convenios-mock-api/Dockerfile
     dockerContext: .
     healthCheckPath: /actuator/health
     envVars:

@@ -152,7 +152,7 @@ Evidências:
 - `frontend/vite.config.ts`: plugin `@vitejs/plugin-rsc`; nitro é adicionado **apenas sob `VERCEL === '1'`** (Build Output API do Vercel); fora da Vercel (Docker, preview local, CI) o caminho não muda.
 - `frontend/src/framework/entry.ssr.tsx` exporta `default { fetch }` delegando ao entry RSC (`rscEntryModule.default.fetch(request)`) — requisito do Nitro com `serverHandler: false`; sem ele, toda requisição na Vercel 500s. Verificado no código.
 - Backend: Java 21 + Spring Boot 3.5.x, arquitetura hexagonal + DDD + ACL, porta 8080 (`ADR-0001` a `0004`, `REST-01` da matriz).
-- Mock central: `central-convenios-mock/`, Java 21, estado em memória, porta 8081, contrato pt-BR, HMAC-SHA256 compartilhado com o backend via `fromService` (`render.yaml`, `render.staging.yaml`) — `REST-01` da matriz.
+- Mock central: `central-convenios-mock-api/`, Java 21, estado em memória, porta 8081, contrato pt-BR, HMAC-SHA256 compartilhado com o backend via `fromService` (`render.yaml`, `render.staging.yaml`) — `REST-01` da matriz.
 
 **Veredito: CONFORME.**
 

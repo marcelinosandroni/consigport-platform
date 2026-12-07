@@ -79,28 +79,28 @@ services:
       central-convenios-mock-api:
         condition: service_started
 
-  central-convenios-mock-web:
+  frontend:
     image: node:24-bookworm-slim
-    container_name: consigport-central-convenios-mock-web
+    container_name: consigport-frontend
     restart: unless-stopped
     working_dir: /app
     volumes:
-      - ./central-convenios-mock-web:/app
+      - ./frontend:/app
     command: ["node", "node_modules/vite/bin/vite.js", "preview", "--port", "80", "--host", "0.0.0.0"]
     ports:
-      - "${WEB_PORT:-5173}:80"
+      - "${FRONTEND_PORT:-5173}:80"
     networks:
       - consigport-net
     depends_on:
       backend:
         condition: service_started
 
-  payroll-hub-panel:
-    image: consigport-payroll-hub-panel:local
+  central-convenios-mock-web:
+    image: consigport-central-convenios-mock-web:local
     build:
-      context: ./payroll-hub-panel
+      context: ./central-convenios-mock-web
       dockerfile: Dockerfile
-    container_name: consigport-payroll-hub-panel
+    container_name: consigport-central-convenios-mock-web
     restart: unless-stopped
     ports:
       - "${PANEL_PORT:-5174}:80"

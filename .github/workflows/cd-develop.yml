@@ -1,0 +1,156 @@
+name: CD Develop
+
+# Every merge to develop is deployed to the DEV environment. The owner
+# validates the real stack there before opening the release PR to main.
+#
+# The images are built per commit (`sha-<short>`), so a rollback is a redeploy
+# of the previous SHA — never a git revert. See
+# docs/spec/branch-flow-environments.md.
+#
+# Required repository secrets: EC2_HOST, EC2_USER, EC2_SSH_KEY.
+# Required repository variable: DEV_DEPLOY_ENABLED=true. The deploy job stays
+# skipped while the variable is not set, so the workflow never fails for a VM
+# that is not configured yet.
+on:
+  push:
+    branches:
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
+  IMAGE_TAG: sha-${{ github.sha }}
+  NODE_VERSION: '24'
+
+jobs:
+  images:
+    name: Publish the develop images
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: backend
+            dockerfile: backend/Dockerfile
+            context: .
+            web: ''
+          - image: central-convenios-mock-api
+            dockerfile: central-convenios-mock-api/Dockerfile
+            context: .
+            web: ''
+          - image: frontend
+            dockerfile: frontend/Dockerfile
+            context: .
+            web: frontend
+          - image: central-convenios-mock-web
+            dockerfile: central-convenios-mock-web/Dockerfile
+            context: ./central-convenios-mock-web
+            web: central-convenios-mock-web
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        if: matrix.web != ''
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: ${{ matrix.web }}/pnpm-lock.yaml
+
+      - name: Install pnpm
+        if: matrix.web != ''
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
+
+      # The two web images ship the bundle built on the host: the CI builds it
+      # with the DEV API base before docker sees the Dockerfile.
+      - name: Build the web bundle
+        if: matrix.web != ''
+        env:
+          VITE_API_BASE_URL: ${{ vars.DEV_API_BASE_URL || 'https://consigport.dev.marcelinosandroni.com/api' }}
+        run: |
+          pnpm install --frozen-lockfile --dir ${{ matrix.web }}
+          pnpm --dir ${{ matrix.web }} run build
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}/${{ matrix.image }}:${{ env.IMAGE_TAG }}
+            ghcr.io/${{ github.repository }}/${{ matrix.image }}:develop
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy the DEV stack
+    needs: images
+    if: ${{ vars.DEV_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install the deploy key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Pull and restart the stack on the VM
+        run: |
+          ssh "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" bash -s <<'REMOTE'
+          set -euo pipefail
+          cd /opt/consigport
+          export IMAGE_TAG='${{ env.IMAGE_TAG }}'
+          docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml pull
+          docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml up -d --wait --wait-timeout 300
+          REMOTE
+
+      - name: Check the four health probes
+        run: |
+          ssh "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" bash -s <<'REMOTE'
+          set -euo pipefail
+          for probe in \
+            http://localhost:8080/actuator/health \
+            http://localhost:8081/actuator/health \
+            http://localhost:5173/ \
+            http://localhost:5174/; do
+            for attempt in $(seq 1 30); do
+              if curl -fsS "$probe" > /dev/null; then
+                echo "ok ${probe}"
+                break
+              fi
+              sleep 2
+            done
+          done
+          REMOTE
+
+      - name: Report the deployed SHA
+        run: |
+          {
+            echo "### DEV — ${{ github.sha }}"
+            echo ""
+            echo "- images: \`sha-${{ github.sha }}\`"
+            echo "- environment: \`dev\`"
+            echo "- rollback: dispatch this workflow on the previous commit"
+          } >> "$GITHUB_STEP_SUMMARY"
