@@ -3016,3 +3016,22 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 2. **Links:** `node SDD/SKILLS/check-docs/check-docs.mjs .` → 86 documentos,
    todos os links relativos resolvem.
 3. **Escopo:** apenas documentação; nenhum código, contrato ou workflow tocado.
+
+---
+
+## Sessão #85 — E2E do happy path na estrutura nova (frontend/)
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `qa/e2e-happy-path`
+- **Objetivo:** trazer os specs E2E do caminho feliz para `frontend/e2e/happy-path/`
+  e alinhá-los à tela de review + simulador.
+
+### Atividades Realizadas:
+1. **Movimentação:** os 7 specs saíram de `central-convenios-mock-web/e2e/happy-path/`
+   (layout antigo, quando essa pasta era o front) para `frontend/e2e/happy-path/`.
+2. **Alinhamento com a UI atual:** removida a checagem imediata de `Operação
+   criada`; `columnheader` para `Credor atual`/`Novo credor`; `heading` para
+   “Minhas operações”; `Taxa mensal` é `input[type=number]` e normaliza `2.0` → `2`.
+3. **Evidência local:** `playwright test e2e/happy-path --project=chromium` →
+   **9/9** contra a stack real; `typecheck` ok; `lint` sem erros.
