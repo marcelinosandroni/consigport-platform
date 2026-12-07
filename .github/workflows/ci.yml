@@ -86,6 +86,9 @@ jobs:
         run: node scripts/check-theme-tokens.mjs
 
       - name: Validate the AI usage log
+        # Dependabot PRs are automated dependency bumps: they do not carry an
+        # agent session, so the coverage rule does not apply to them.
+        if: github.actor != 'dependabot[bot]'
         run: node scripts/check-ai-log.mjs
         env:
           AI_LOG_BASE_SHA: ${{ github.event.pull_request.base.sha }}

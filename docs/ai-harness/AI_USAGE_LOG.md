@@ -2966,3 +2966,35 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    (527 + 11 testes), Playwright 153/153 no ConsigPort e 3/3 no painel,
    `docker compose config -q` verde nos três compose files e Spectral sem
    findings.
+
+---
+
+## Sessão #83 — Dependabot sem AI log e PRs de QA rebaseados na estrutura nova
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `chore/ci-ai-log-dependabot`
+- **Objetivo:** desbloquear os PRs parados contra a `develop` depois da
+  reestruturação dos módulos e impedir que bumps automáticos do Dependabot
+  falhem no gate do AI usage log.
+
+### Atividades Realizadas:
+1. **Gate do AI log:** o job `docs` do `ci.yml` agora pula a validação do
+   `AI_USAGE_LOG.md` quando o autor do PR é `dependabot[bot]` — um bump
+   automático não carrega sessão de agente.
+2. **Dependabot:** os PRs #119–#122 foram rebaseados sobre a `develop` nova
+   (`@dependabot rebase`); o único vermelho restante era o gate do AI log.
+3. **QA happy path (#117):** specs movidos de
+   `central-convenios-mock-web/e2e/happy-path/` para `frontend/e2e/happy-path/`;
+   três asserções ajustadas à UI de review (sem `Operação criada` imediata,
+   `columnheader` para o comparativo de CET e `heading` em Minhas operações).
+4. **QA exception paths (#118):** specs movidos para
+   `frontend/e2e/exception-paths/`; `selectFirstInstallment` e os beneficiários
+   de margem/timeout adicionados ao `journey.ts`; a config ganhou o modo
+   `E2E_BASE_URL`; os cinco specs duplicados da suíte verde foram removidos e
+   restaram `margin` e `audit`, alinhados ao fluxo atual.
+5. **PO (#116):** matriz de aceitação rebaseada; 86 documentos com links
+   relativos válidos.
+6. **Evidência local:** happy path 9/9 no Chromium; exception paths 2/2
+   (`margin` e `audit`) contra a stack real; `check-docs`, `check-specs`,
+   `check-architecture`, `check-theme-tokens` e `check-ai-log` verdes.
