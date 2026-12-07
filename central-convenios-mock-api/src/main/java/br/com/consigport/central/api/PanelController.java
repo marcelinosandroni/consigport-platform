@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -130,12 +131,22 @@ public class PanelController {
       @RequestParam(required = false) String statusClass,
       @RequestParam(required = false) String path,
       @RequestParam(required = false) String origin) {
-    return store.logDeRequisicoes().stream()
-        .filter(entrada -> method == null || (entrada.method() != null && entrada.method().equalsIgnoreCase(method)))
-        .filter(entrada -> statusClass == null || statusClass(entrada.status()).equals(statusClass))
-        .filter(entrada -> path == null || (entrada.path() != null && entrada.path().contains(path)))
-        .filter(entrada -> origin == null || (entrada.origin() != null && entrada.origin().equalsIgnoreCase(origin)))
-        .sorted(Comparator.comparing(InMemoryCentralStore.EntradaDeLog::timestamp).reversed())
+    // Two requests can share the same Instant: the insertion index is the
+    // tie-breaker that keeps "newest first" deterministic for equal timestamps.
+    record Indexed(int index, InMemoryCentralStore.EntradaDeLog entrada) {}
+    List<InMemoryCentralStore.EntradaDeLog> entradas = store.logDeRequisicoes();
+    return IntStream.range(0, entradas.size())
+        .mapToObj(index -> new Indexed(index, entradas.get(index)))
+        .filter(item -> method == null
+            || (item.entrada().method() != null && item.entrada().method().equalsIgnoreCase(method)))
+        .filter(item -> statusClass == null || statusClass(item.entrada().status()).equals(statusClass))
+        .filter(item -> path == null
+            || (item.entrada().path() != null && item.entrada().path().contains(path)))
+        .filter(item -> origin == null
+            || (item.entrada().origin() != null && item.entrada().origin().equalsIgnoreCase(origin)))
+        .sorted(Comparator.comparing((Indexed item) -> item.entrada().timestamp()).reversed()
+            .thenComparing(Comparator.comparingInt(Indexed::index).reversed()))
+        .map(Indexed::entrada)
         .toList();
   }
 

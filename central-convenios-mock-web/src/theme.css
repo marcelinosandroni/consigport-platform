@@ -1,16 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════
-   DESIGN TOKENS — the portable half of this design system
-   The portable half of the design system: every colour, font,
-   size, radius and space, and nothing else.
-
-   This file is the single source of truth for the tokens. The
-   Next.js template imports it; so will every other template. A
-   second template that reinvents these values is a second
-   design system wearing the same name.
-
-   Rule: SDD/DESIGN.md. NEVER edit a token outside this file, and
-   never edit it in a component.
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════════════
+   DESIGN TOKENS — cópia verbatim de SDD/themes/matrix/tokens.css
+   Fonte única de verdade do sistema visual: nunca editar fora deste arquivo.
+   ══════════════════════════════════════════════════════════════════ */
 @theme {
   /* ── Surfaces ── */
   --color-surface: #111319;
@@ -62,86 +53,39 @@
   /* ── Typography: families ── */
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
-  --font-editorial: var(--font-playfair), ui-serif, Georgia, serif;
 
   /* ── Typography: scale ── */
-  --text-display-hero: 64px;
-  --text-display-hero--line-height: 72px;
-  --text-display-hero--letter-spacing: -0.035em;
-  --text-display-hero--font-weight: 800;
-
-  --text-display-hero-mobile: 38px;
-  --text-display-hero-mobile--line-height: 44px;
-  --text-display-hero-mobile--letter-spacing: -0.025em;
-  --text-display-hero-mobile--font-weight: 800;
-
-  --text-metric-stat: 48px;
-  --text-metric-stat--line-height: 52px;
-  --text-metric-stat--letter-spacing: -0.03em;
-  --text-metric-stat--font-weight: 700;
-
-  --text-metric-stat-mobile: 32px;
-  --text-metric-stat-mobile--line-height: 36px;
-  --text-metric-stat-mobile--letter-spacing: -0.02em;
-  --text-metric-stat-mobile--font-weight: 700;
-
-  --text-headline-lg: 32px;
-  --text-headline-lg--line-height: 40px;
-  --text-headline-lg--letter-spacing: -0.02em;
-  --text-headline-lg--font-weight: 700;
-
-  --text-headline-md: 24px;
-  --text-headline-md--line-height: 32px;
-  --text-headline-md--letter-spacing: -0.015em;
-  --text-headline-md--font-weight: 600;
-
-  --text-headline-sm: 18px;
-  --text-headline-sm--line-height: 26px;
-  --text-headline-sm--letter-spacing: -0.01em;
-  --text-headline-sm--font-weight: 600;
-
   --text-body-lg: 17px;
   --text-body-lg--line-height: 28px;
-
   --text-body-md: 15px;
   --text-body-md--line-height: 24px;
-
   --text-body-sm: 13px;
   --text-body-sm--line-height: 20px;
-
-  --text-editorial-quote: 26px;
-  --text-editorial-quote--line-height: 36px;
-  --text-editorial-quote--letter-spacing: -0.01em;
-  --text-editorial-quote--font-weight: 500;
-
-  --text-code-inline: 13px;
-  --text-code-inline--line-height: 18px;
-  --text-code-inline--letter-spacing: -0.01em;
-  --text-code-inline--font-weight: 500;
-
   --text-label-mono: 11px;
   --text-label-mono--line-height: 16px;
   --text-label-mono--letter-spacing: 0.06em;
   --text-label-mono--font-weight: 600;
+  --text-headline-sm: 18px;
+  --text-headline-sm--line-height: 26px;
+  --text-headline-sm--font-weight: 600;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: -0.015em;
+  --text-headline-md--font-weight: 600;
+  --text-code-inline: 13px;
+  --text-code-inline--line-height: 18px;
 
   /* ── Radii ── */
   --radius-sm: 0.125rem;
   --radius-DEFAULT: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
 
   /* ── Spacing ── */
   --spacing-gutter: 1.5rem;
-  --spacing-gutter-desktop: 2rem;
-  --spacing-margin: 1rem;
-  --spacing-margin-tablet: 2rem;
-  --spacing-margin-desktop: 3rem;
   --spacing-space-xs: 0.25rem;
   --spacing-space-sm: 0.5rem;
   --spacing-space-md: 1rem;
   --spacing-space-lg: 1.5rem;
   --spacing-space-xl: 2.5rem;
-  --spacing-space-2xl: 4rem;
-  --spacing-space-3xl: 6rem;
 }

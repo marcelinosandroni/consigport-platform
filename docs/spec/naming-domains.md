@@ -34,11 +34,11 @@ challenge — the rename is of the **product**, not of the simulated external sy
 | Layer | Old name | New name | Rule |
 |---|---|---|---|
 | Product | Central de Convênios (mock) | **Payroll Hub** | Every heading, README paragraph, demo line and UI label |
-| Repo module | `central-convenios-mock/` | `central-convenios-mock/` (unchanged in this phase) | Module rename is mechanical and deferred to its own task; the product name carries the meaning meanwhile |
+| Repo module | `central-convenios-mock-api/` | `central-convenios-mock-api/` (unchanged in this phase) | Module rename is mechanical and deferred to its own task; the product name carries the meaning meanwhile |
 | Java package | `br.com.consigport.central` | unchanged | Contract class names stay aligned with the pt-BR contract |
-| Container / compose service | `consigport-central-convenios-mock` | `payroll-hub-mock` (DEV + local), production Render service keeps its current name | New DEV deployments use the new name; production is not renamed by this spec |
-| Image | `ghcr.io/…/central-convenios-mock` | `ghcr.io/marcelinosandroni/consigport-platform/payroll-hub-mock` (DEV tag stream) | Name and namespace normalized to the product |
-| Panel service | — | `payroll-hub-panel` (container, compose service, image `…/payroll-hub-panel`) | New; see [`payroll-hub-panel.md`](./payroll-hub-panel.md) |
+| Container / compose service | `consigport-central-convenios-mock-api` | `payroll-hub-mock` (DEV + local), production Render service keeps its current name | New DEV deployments use the new name; production is not renamed by this spec |
+| Image | `ghcr.io/…/central-convenios-mock-api` | `ghcr.io/marcelinosandroni/consigport-platform/payroll-hub-mock` (DEV tag stream) | Name and namespace normalized to the product |
+| Panel service | — | `central-convenios-mock-web` (container, compose service, image `…/central-convenios-mock-web`) | New; see [`payroll-hub-panel.md`](./payroll-hub-panel.md) |
 | Operator UI (unchanged) | ConsigPort | ConsigPort | No rename: Payroll Hub is the *simulated counterpart*, not the platform |
 
 Naming rules for anything created later:
@@ -111,7 +111,7 @@ variables are unprefixed and never public; secrets exist only in the server's en
 | mock (Payroll Hub) | `MOCK_ADMIN_ENABLED` | `false` — `POST /_admin/reset` cannot hit production | `true` | Admin/test endpoints switch |
 | mock (Payroll Hub) | `MOCK_CONFIRMATION_DELAY_MS` | default `2000` | default `2000`, adjustable from the panel console | Async confirmation delay |
 | mock (Payroll Hub) | `MOCK_TIMEOUT_DELAY_MS` | default `6000` | same | Sleep used by the timeout scenarios |
-| `payroll-hub-panel/` | `VITE_PANEL_API_BASE_URL` | not set in production (no production build) | same-origin default (empty → nginx proxies `/_panel/*` to the mock) | Panel API base, build-time |
+| `central-convenios-mock-web/` | `VITE_PANEL_API_BASE_URL` | not set in production (no production build) | same-origin default (empty → nginx proxies `/_panel/*` to the mock) | Panel API base, build-time |
 
 Rules: values never cross environments by copy-paste; the DEV env file lives only on the VM; the
 production blueprint keeps its secrets in Render's secret store. `.env.example` files in the repo

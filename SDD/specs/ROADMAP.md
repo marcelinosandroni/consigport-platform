@@ -56,7 +56,7 @@ CI/CD real e governança de branch.
 | 0.1 | Specs, ADRs, harness, gates, CI de docs e correção do `AGENTS.md` | `[x]` |
 | 0.2 | Gitflow, PR template, CODEOWNERS e proteção de branch documentada | `[x]` |
 | 0.3 | `.gitignore`, `.env.example`, `compose.yaml` com PostgreSQL 16 | `[x]` |
-| 0.4 | Maven Wrapper + reactor raiz com `backend` e `central-convenios-mock` | `[x]` |
+| 0.4 | Maven Wrapper + reactor raiz com `backend` e `central-convenios-mock-api` | `[x]` |
 | 0.5 | `contracts/consigport-api.yaml`, `contracts/central-api.yaml`, vetor HMAC | `[x]` |
 | 0.6 | Scaffold do backend (pom, aplicação, `application.yml`) | `[x]` |
 | 0.7 | Scaffold do mock (pom, aplicação, `application.yml`) | `[x]` |

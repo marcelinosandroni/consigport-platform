@@ -299,12 +299,12 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 
 ### Atividades Realizadas:
 1. **Dependências do Mock:**
-   - [`../../central-convenios-mock/pom.xml`](../../central-convenios-mock/pom.xml) com `web`, `validation`, `actuator`, springdoc e `spring-boot-starter-test`.
+   - [`../../central-convenios-mock-api/pom.xml`](../../central-convenios-mock-api/pom.xml) com `web`, `validation`, `actuator`, springdoc e `spring-boot-starter-test`.
    - Nenhum JPA, Flyway ou driver de banco: o estado é em memória e resetável, o que preserva o determinismo dos testes.
 2. **Aplicação:**
    - Criação de `central-convenios-mock/src/main/java/br/com/consigport/central/CentralConveniosMockApplication.java`.
 3. **Configuração:**
-   - [`../../central-convenios-mock/src/main/resources/application.yml`](../../central-convenios-mock/src/main/resources/application.yml) com porta `8081`, `shutdown: graceful`, actuator com probes, Swagger em `/swagger-ui.html` e springdoc em `openapi_3_1`.
+   - [`../../central-convenios-mock-api/src/main/resources/application.yml`](../../central-convenios-mock-api/src/main/resources/application.yml) com porta `8081`, `shutdown: graceful`, actuator com probes, Swagger em `/swagger-ui.html` e springdoc em `openapi_3_1`.
    - Perfil `local` com log `DEBUG` de `br.com.consigport.central`.
 4. **Testes e Prova em Processo Real:**
    - `CentralConveniosMockApplicationTests` prova `GET /actuator/health` → `UP` e `GET /v3/api-docs` → `3.1.0`.
@@ -2928,3 +2928,41 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    alteração em `SDD/`, `backend/` ou `frontend/`.
 7. **Validação:** `git status` limpo antes e depois; apenas os 5 arquivos novos
    e este log alterados; commits convencionais em inglês.
+
+---
+
+## Sessão #82 — Reestruturação dos módulos, CI verde e fluxo develop → DEV
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `develop`
+- **Objetivo:** devolver ao repositório a estrutura pedida pelo responsável —
+  `frontend/` + `backend/` (app ConsigPort), `central-convenios-mock-api/` +
+  `central-convenios-mock-web/` (mock e seu painel) —, consertar o CI que
+  referenciava os caminhos antigos, garantir E2E dos quatro módulos e
+  implementar o fluxo `develop` → `main` com release apenas por pedido.
+
+### Atividades Realizadas:
+1. **Renomes:** `central-convenios-mock-web/` (front do ConsigPort) voltou a ser
+   `frontend/`; `payroll-hub-panel/` virou `central-convenios-mock-web/`; o mock
+   Java continua `central-convenios-mock-api/` (artifactId alinhado).
+2. **Compose e Dockerfiles:** `compose.yaml` agora sobe `frontend`, `backend`,
+   `central-convenios-mock-api` e `central-convenios-mock-web`; o Dockerfile do
+   painel copia o template do nginx (proxy `/_panel` → mock).
+3. **CI:** `-pl central-convenios-mock-api`, novo job `mock-web`, novo job
+   `e2e-mock-web`, caminhos de relatório do Playwright, `pnpm --dir` no lugar de
+   `--prefix`, contrato `EditarParcela` que faltava no `central-api.yaml`.
+4. **Frontend/painel:** TypeScript fixado em 5.9.3 (o 7 quebrava o
+   `typescript-eslint`), MSW 3 (`onUnhandledFrame`), correção do
+   `PortabilityPage` duplicado e do typecheck, remoção de código morto do painel
+   (componentes e i18n antigos), testes E2E do painel.
+5. **Fluxo de branches:** `cd-staging.yml` removido, `staging` fora do CI,
+   `cd-develop.yml` novo (imagens `sha-<short>` + DEV na VM), `compose.dev.yaml`
+   novo, `cd-production` só por `workflow_dispatch`, `GITFLOW.md`/`RELEASE.md`/
+   `DEPLOY.md` e `AGENTS.md` atualizados com a regra “agentes só atuam na
+   `develop`; `main` só com pedido explícito do owner”.
+6. **Validação:** `./mvnw -B verify` verde (600 testes no backend, 189 no mock,
+   cobertura ok), `pnpm` lint/typecheck/unit/build verdes nos dois web apps
+   (527 + 11 testes), Playwright 153/153 no ConsigPort e 3/3 no painel,
+   `docker compose config -q` verde nos três compose files e Spectral sem
+   findings.

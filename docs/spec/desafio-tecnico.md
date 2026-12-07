@@ -146,7 +146,7 @@ Mapa dos requisitos do Desafio Técnico para as specs refinadas em `docs/spec/` 
 | RF3 — Seleção de parcelas e registro da operação de portabilidade | Fluxo de portabilidade com `POST /operacoes-portabilidade` + `Idempotency-Key` (idempotência — ADR-0002) | `docs/contratos/implementacao.md` §3.4 |
 | RF4 — Acompanhamento de status assíncrono (PENDENTE / CONFIRMADA / REJEITADA) | Polling com retry/backoff; `204` + `Retry-After` enquanto `PENDENTE` (ADR-0003) | `docs/contratos/implementacao.md` §3.2, §3.3 |
 | RF5 — Trilha de eventos por operação (não sobrescrita) | `GET /operacoes-portabilidade/{id}/events` (ADR-0003); consumido por my-operations e ai-support-chat | `docs/contratos/implementacao.md` §3.2, §3.3 |
-| RF6 — Tratamento de rejeição/falha de integração | Cenários 500 / timeout / margem / sleeping — console de caos do payroll-hub-panel (apenas DEV) | `docs/contratos/implementacao.md` §3.5 |
+| RF6 — Tratamento de rejeição/falha de integração | Cenários 500 / timeout / margem / sleeping — console de caos do central-convenios-mock-web (apenas DEV) | `docs/contratos/implementacao.md` §3.5 |
 | NFR — Integridade HMAC das mensagens | ADR-0002 | — |
 | NFR — Idempotência do registro de operação | ADR-0002 (`Idempotency-Key`) | — |
 | NFR — Padrão assíncrono com retry e backoff | ADR-0003 | — |

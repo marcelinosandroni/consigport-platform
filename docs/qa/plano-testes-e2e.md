@@ -25,7 +25,7 @@ Este plano cobre **100% dos requisitos do desafio técnico** (`docs/spec/desafio
 | Minhas operações | `docs/spec/my-operations.md` |
 | Contrato da Central (OpenAPI) | `contracts/central-api.yaml` |
 | Vetor HMAC compartilhado | `contracts/hmac-vector.json` |
-| Fixtures da Central mock | `central-convenios-mock/.../SeedData.java` |
+| Fixtures da Central mock | `central-convenios-mock-api/.../SeedData.java` |
 
 **Objetivo da cobertura:** cada requisito funcional (RF) e não-funcional (NFR) do case tem ao menos um caso de teste (CT) com rastreabilidade explícita (matriz na seção 8).
 
@@ -33,7 +33,7 @@ Este plano cobre **100% dos requisitos do desafio técnico** (`docs/spec/desafio
 
 ## 2. Dados de mock (fixtures)
 
-A Central mock `central-convenios-mock` (classe `SeedData`) seed four beneficiários cenários fixos, usados em todos os casos:
+A Central mock `central-convenios-mock-api` (classe `SeedData`) seed four beneficiários cenários fixos, usados em todos os casos:
 
 | Fixture | Agenda | Comportamento esperado | Uso nos casos |
 |---------|--------|------------------------|---------------|
@@ -331,7 +331,7 @@ O plano é considerado **verde** quando todos os 80 casos executam com sucesso n
 
 - **Execução principal:** DEV no EC2 VM (mesmo compose da produção), alimentado por merges em `develop`.
 - **Dados:** `POST /_admin/reset` antes de cada suíte que depende de fixtures (SeedData).
-- **Central mock:** `central-convenios-mock` na porta 8081; backend ConsigPort em `/api/v1`.
+- **Central mock:** `central-convenios-mock-api` na porta 8081; backend ConsigPort em `/api/v1`.
 - **Ferramentas sugeridas:** testes de integração Java (backend), Playwright/Cypress (E2E frontend), k6 (chaos/performance), Schemathesis (contrato).
 
 ---

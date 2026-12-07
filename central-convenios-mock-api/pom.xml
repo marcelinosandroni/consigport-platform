@@ -11,7 +11,7 @@
     <version>0.1.0-SNAPSHOT</version>
   </parent>
 
-  <artifactId>central-convenios-mock</artifactId>
+  <artifactId>central-convenios-mock-api</artifactId>
   <name>Central de Convênios Mock</name>
   <description>Simulador determinístico da Central externa de convênios</description>
 

@@ -36,7 +36,7 @@ flowchart TB
     end
 
     subgraph External["Ambiente Externo Simulado"]
-        Mock["🏛️ central-convenios-mock/\nCentral de Convênios (Mock Stateful)\nSimulação 202/204 + Delay 2s + Falhas\n(Porta: 8081)"]
+        Mock["🏛️ central-convenios-mock-api/\nCentral de Convênios (Mock Stateful)\nSimulação 202/204 + Delay 2s + Falhas\n(Porta: 8081)"]
     end
 
     Browser -->|HTTP / SSR| Frontend
@@ -58,7 +58,8 @@ flowchart TB
 |---|---|---|:---:|
 | **`frontend/`** | React 19.2 + Vite RSC + Tailwind 4 | Interface do operador, streaming SSR, hidratação seletiva, tema Matrix e timeline de auditoria. | `5173` |
 | **`backend/`** | Java 21 + Spring Boot 3.5.x | Núcleo de negócio com Arquitetura Hexagonal, DDD puro, Camada Anticorrupção (ACL), HMAC, polling e eventos. | `8080` |
-| **`central-convenios-mock/`** | Java 21 + Spring MVC (em memória) | Mock stateful da Central externa com contrato em português, respostas assíncronas (202/204), delay e injeção de falhas. | `8081` |
+| **`central-convenios-mock-api/`** | Java 21 + Spring MVC (em memória) | Mock stateful da Central externa com contrato em português, respostas assíncronas (202/204), delay e injeção de falhas. | `8081` |
+| **`central-convenios-mock-web/`** | React 19 + Vite + nginx | Painel do mock (Payroll Hub): dashboards, cadastros, console de caos e logs ao vivo. | `5174` |
 | **`postgres`** | PostgreSQL 16 Alpine | Persistência relacional com migrações Flyway e triggers de imutabilidade. | `5432` |
 
 ---
@@ -174,15 +175,15 @@ docker compose ps
 ```text
 NAME                              STATUS
 consigport-postgres               healthy
-consigport-central-convenios-mock healthy
+consigport-central-convenios-mock-api healthy
 consigport-backend                healthy
 consigport-frontend               healthy
 ```
 
 > **As imagens são construídas do código**, com os mesmos Dockerfiles que o
 > pipeline de release publica no GHCR: o que roda aqui é o mesmo artefato que
-> vai para staging. O `--build` é o que reconstrói depois de uma mudança; sem
-> ele, o Compose reusa as imagens já construídas.
+> vai para o DEV e para a produção. O `--build` é o que reconstrói depois de uma
+> mudança; sem ele, o Compose reusa as imagens já construídas.
 
 Para derrubar a stack e apagar o volume local:
 
@@ -197,13 +198,21 @@ docker compose down -v
 * **Central Mock OpenAPI:** `http://localhost:8081/swagger-ui.html`
 * **Matriz de Rastreabilidade:** Abra `docs/architecture/traceability-matrix.html` diretamente no navegador.
 
-### As três stacks
+### As stacks
 
 | Arquivo | Quando | Imagens |
 |---|---|---|
 | [`compose.yaml`](compose.yaml) | Desenvolvimento local. Sobe do fonte. | `build:` a partir do repositório |
-| [`compose.staging.yaml`](compose.staging.yaml) | Deploy de homologação. | Publicadas no GHCR, sobem **por digest** |
-| [`compose.production.yaml`](compose.production.yaml) | Deploy de produção, depois da aprovação. | Publicadas no GHCR, sobem **por digest**, sem segredo default |
+| [`compose.dev.yaml`](compose.dev.yaml) | DEV na VM, alimentado por todo merge em `develop` (`cd-develop`). | Publicadas no GHCR como `sha-<short>` |
+| [`compose.production.yaml`](compose.production.yaml) | Produção, depois do `workflow_dispatch` aprovado. | Publicadas no GHCR, sobem **por digest**, sem segredo default |
+| [`compose.staging.yaml`](compose.staging.yaml) | **Aposentado** (referência histórica). | — |
+
+### Branches e ambientes
+
+- **`develop`** — integração; todo merge dispara o `cd-develop` e atualiza o DEV.
+- **`main`** — produção; recebe `develop` **somente quando o owner pede uma release**.
+- **Agentes de IA atuam apenas na `develop`**; `main` não é promovida sem pedido explícito.
+- `staging` está aposentado. Detalhes em [`docs/process/GITFLOW.md`](docs/process/GITFLOW.md).
 
 ---
 
@@ -238,7 +247,7 @@ automaticamente, e **nenhum arquivo `.env` é commitado**.
 |---|---|---|
 | `HMAC_SECRET` | `consigport-hmac-test-secret-2026` | Segredo com que o backend assina a requisição para a Central. **Obrigatório em produção.** |
 | `MOCK_HMAC_SECRET` | `consigport-hmac-test-secret-2026` | Segredo com que o mock valida a assinatura. **Tem de ser igual ao `HMAC_SECRET`** — o mock recalcula a assinatura e recusa (`401`) a que ele não consegue reproduzir. |
-| `CENTRAL_BASE_URL` | `http://central-convenios-mock:8081` | Onde o backend procura a Central. **Apontar para a Central real é o que remove o mock da stack.** |
+| `CENTRAL_BASE_URL` | `http://central-convenios-mock-api:8081` | Onde o backend procura a Central. **Apontar para a Central real é o que remove o mock da stack.** |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Origens que o navegador pode chamar. Fora do `localhost`, a variável precisa mudar. |
 | `MOCK_HMAC_ENABLED` | `true` | Liga e desliga a validação da assinatura no mock. |
 | `MOCK_HMAC_TOLERANCE_SECONDS` | `300` | Tolerância do timestamp da assinatura (±300 s). |
@@ -307,7 +316,7 @@ por margem) e `BEN-MARGIN` (parcela acima do limite de R$ 5.000,00 da Central).
 | [**ADR-0003**](docs/adr/0003-assincronismo-polling-e-trilha-imutavel.md) | Assincronismo, Polling e Trilha Imutável | Resposta imediata `202`, polling com backoff respeitando `Retry-After: 2` e auditoria append-only garantida por trigger SQL. |
 | [**ADR-0004**](docs/adr/0004-contrato-openapi-versionamento-e-i18n.md) | OpenAPI First, Versionamento e i18n | Contratos OpenAPI 3.1 como fonte da verdade, Spectral, oasdiff e i18n nativo (`pt-BR`, `en`, `es`). |
 | [**ADR-0005**](docs/adr/0005-frontend-rsc-design-e-renderizacao.md) | Frontend RSC sem Next.js e Design Matrix | React 19.2 com Vite RSC oficial, streaming SSR, hidratação seletiva e design tokens Matrix em Tailwind 4. |
-| [**ADR-0006**](docs/adr/0006-gitflow-ci-cd-docker-e-performance.md) | Gitflow, CI/CD, Docker e Performance | Fluxo Gitflow rigoroso (`main` ← `staging` ← `develop`), k6 para performance em CI e sem commits diretos em branches protegidas. |
+| [**ADR-0006**](docs/adr/0006-gitflow-ci-cd-docker-e-performance.md) | Gitflow, CI/CD, Docker e Performance | Dois branches longos (`main` ← `develop`), DEV automático a cada merge em `develop`, release de produção manual e k6 no CI. |
 
 ---
 
@@ -340,7 +349,7 @@ O desenvolvimento segue a política de **Portões de Qualidade Automatizados** d
   * Validação de documentação e links relativos: `node SDD/SKILLS/check-docs/check-docs.mjs .`
   * Validação de regras e especificações SDD: `node scripts/check-specs.mjs`
   * Validação de desenhos e arquitetura: `node scripts/check-architecture.mjs`
-  * Formatação e testes unitários: `./mvnw spotless:check` e `npm test`
+  * Formatação e testes unitários: `./mvnw spotless:check` e `pnpm --dir frontend run test:unit`
 * **No CI/CD (GitHub Actions) — 11 checks em todo PR:**
   * Lint e quebra de contratos OpenAPI via **Spectral** e **oasdiff**.
   * Contrato dinâmico com **Schemathesis** contra a API em execução.
@@ -349,7 +358,7 @@ O desenvolvimento segue a política de **Portões de Qualidade Automatizados** d
   * Testes ponta a ponta via **Playwright**, contra a stack real.
   * Testes de performance via **k6** — thresholds do ADR-0006: `http_req_failed < 1%` e `p95 < 800 ms`.
   * Segurança via **Gitleaks** (diff), **`npm audit`**, **Trivy** e **OWASP Dependency-Check**.
-  * Entrega contínua: `release-please` → tag → imagens no GHCR → **staging** → **produção com aprovação manual**.
+  * Entrega contínua: merge em `develop` → `cd-develop` (DEV na VM) → release pedida pelo owner → `main` → `cd-production` (dispatch + aprovação manual).
 
 O fluxo de release está em [`docs/process/RELEASE.md`](docs/process/RELEASE.md).
 O deploy da stack pública (frontend na Vercel, backend e mock no Render) está
@@ -387,8 +396,9 @@ item) está em [`SDD/specs/BACKLOG.md`](SDD/specs/BACKLOG.md).
 1. **Credencial para o OWASP Dependency-Check** — `NVD_API_KEY` (gratuita na
    NVD) ou `OSSINDEX_TOKEN`. Sem elas o check de Java não roda, e o portão de
    CVE fica só no Trivy.
-2. **Host persistente de staging e produção** — hoje o deploy roda no runner do
-   GitHub, que é efêmero: a aprovação, o digest e o compose já são os de
+2. **Host persistente de DEV e produção** — o DEV já roda na VM (`compose.dev.yaml`);
+   falta o host persistente de produção. O deploy de produção hoje roda no runner
+   do GitHub, que é efêmero: a aprovação, o digest e o compose já são os de
    produção; o host é o que falta.
 3. **Alinhar o contrato com o que a API já responde** — `400 VALIDATION_ERROR`,
    `403 AUTHORIZATION_REQUIRED` no `POST /portability-operations` e
@@ -400,7 +410,7 @@ item) está em [`SDD/specs/BACKLOG.md`](SDD/specs/BACKLOG.md).
    distribuído para rodar mais de uma instância.
 5. **Ligar a Central real** — `CENTRAL_BASE_URL`, credenciamento e o segredo
    HMAC de verdade; o mock sai da stack no mesmo dia.
-6. **Injetar `VITE_API_BASE_URL` no build de staging e produção** — hoje o
+6. **Injetar `VITE_API_BASE_URL` no build de DEV e produção** — hoje o
    bundle embute `http://localhost:8080`, o que só funciona porque o deploy
    roda no mesmo runner que a API.
 7. **Religar as fases de fuzzing do Schemathesis** — estão desligadas até o

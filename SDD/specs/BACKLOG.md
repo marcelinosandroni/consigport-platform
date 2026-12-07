@@ -33,7 +33,7 @@
 ### 0.4 — Maven Wrapper e reactor
 - **Objetivo:** build Java reprodutível sem Maven global.
 - **Arquivos:** `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`, `.mvn/jvm.config`.
-- **Aceite:** módulos `backend` e `central-convenios-mock` declarados; Java 21 e Boot 3.5.x no parent; wrapper commitado.
+- **Aceite:** módulos `backend` e `central-convenios-mock-api` declarados; Java 21 e Boot 3.5.x no parent; wrapper commitado.
 - **Verificação:** `./mvnw -N validate` e `./mvnw -q -DskipTests package` com exit 0.
 
 ### 0.5 — Contratos OpenAPI e vetor HMAC
@@ -50,9 +50,9 @@
 
 ### 0.7 — Scaffold do mock
 - **Objetivo:** Central simulada vazia, compilando e com health.
-- **Arquivos:** `central-convenios-mock/pom.xml`, `central-convenios-mock/src/main/java/br/com/consigport/central/CentralConveniosMockApplication.java`, `central-convenios-mock/src/main/resources/application.yml`.
+- **Arquivos:** `central-convenios-mock-api/pom.xml`, `central-convenios-mock-api/src/main/java/br/com/consigport/central/CentralConveniosMockApplication.java`, `central-convenios-mock-api/src/main/resources/application.yml`.
 - **Aceite:** sem banco e sem Flyway; porta `8081`; actuator e springdoc habilitados.
-- **Verificação:** `./mvnw -q -pl central-convenios-mock -am verify`; `GET /actuator/health` → `UP`.
+- **Verificação:** `./mvnw -q -pl central-convenios-mock-api -am verify`; `GET /actuator/health` → `UP`.
 
 ### 0.8 — Base do frontend RSC
 - **Objetivo:** projeto React 19.2 com Vite RSC, TypeScript e Tailwind, sem Next.js.
@@ -90,7 +90,7 @@
 
 ### 1.1 — Store em memória, fixtures e administração
 - **Objetivo:** estado determinístico reiniciável.
-- **Arquivos:** `central-convenios-mock/src/main/java/br/com/consigport/central/store/InMemoryCentralStore.java`, `SeedData.java`, `api/AdminController.java`.
+- **Arquivos:** `central-convenios-mock-api/src/main/java/br/com/consigport/central/store/InMemoryCentralStore.java`, `SeedData.java`, `api/AdminController.java`.
 - **Aceite:** fixtures do `ARCHITECTURE.md` §4; `POST /_admin/reset` → `204`; `GET /_admin/state` → estado completo; `ConcurrentHashMap`.
 - **Verificação:** teste de integração reinicia duas vezes e compara o estado.
 
@@ -126,9 +126,9 @@
 
 ### 1.7 — Caos determinístico e contrato publicado
 - **Objetivo:** produzir os cenários de rejeição e falha que o E2E consome.
-- **Arquivos:** `chaos/ChaosPolicy.java`, `api/AdminController.java`, `central-convenios-mock/src/test/java/.../ContractTest.java`, `central-convenios-mock/src/main/resources/openapi/central-api.yaml`.
+- **Arquivos:** `chaos/ChaosPolicy.java`, `api/AdminController.java`, `central-convenios-mock-api/src/test/java/.../ContractTest.java`, `central-convenios-mock-api/src/main/resources/openapi/central-api.yaml`.
 - **Aceite:** `-REJ` e soma acima de `5000.00` → `REJEITADA` com `MARGEM_CONSIGNADA_INSUFICIENTE`; `-TIMEOUT` atrasa os dois primeiros GETs; headers `X-Mock-Delay-Ms` e `X-Mock-Force-Error`; contrato exportado idêntico a `contracts/central-api.yaml`.
-- **Verificação:** `./mvnw -q -pl central-convenios-mock -am verify` e `diff` do contrato sem diferença.
+- **Verificação:** `./mvnw -q -pl central-convenios-mock-api -am verify` e `diff` do contrato sem diferença.
 
 ---
 
@@ -1219,3 +1219,24 @@
 - [ ] Contrato versionado em `/api/v2` com adaptador de compatibilidade.
 - [ ] Worker de polling horizontal com lock distribuído no PostgreSQL.
 - [ ] Painel de métricas do mock com contadores de caos visíveis.
+
+
+---
+
+## Fase 6 — Reestruturação de módulos e fluxo develop → DEV (concluída)
+
+### 6.1 — Módulos na estrutura pedida
+- **Objetivo:** `frontend/` + `backend/` para o app ConsigPort; `central-convenios-mock-api/` + `central-convenios-mock-web/` para o mock e seu painel.
+- **Aceite:** compose, Dockerfiles, pnpm e scripts sem referência aos nomes antigos.
+
+### 6.2 — CI alinhado à estrutura
+- **Objetivo:** jobs e caminhos corretos para os quatro módulos, contrato sem `$ref` quebrado.
+- **Aceite:** `docs`, `backend`, `mock`, `frontend`, `mock-web`, `contracts`, `compose`, `smoke`, `e2e`, `e2e-mock-web`, `k6-smoke` e `security` configurados.
+
+### 6.3 — E2E dos quatro módulos
+- **Objetivo:** cada módulo exercitado no CI; Playwright para os dois web apps.
+- **Aceite:** `./mvnw verify` verde; lint/typecheck/unit/build dos dois web apps; E2E do painel e do ConsigPort verdes.
+
+### 6.4 — Fluxo develop → DEV e release manual
+- **Objetivo:** dois branches longos, DEV automático e produção manual.
+- **Aceite:** `cd-develop` + `compose.dev.yaml`; `cd-staging` removido; `cd-production` por dispatch; agentes só na `develop`.

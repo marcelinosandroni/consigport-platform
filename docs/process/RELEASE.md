@@ -1,8 +1,9 @@
 # 🚀 Release e Entrega Contínua — ConsigPort
 
-> Como uma tag vira imagens no GHCR e um stack em staging.
-> Referências: [ADR-0006](../../docs/adr/0006-gitflow-ci-cd-docker-e-performance.md),
-> [`GATES.md`](../quality/GATES.md) e [`GITFLOW.md`](./GITFLOW.md).
+> Como um merge em `develop` chega ao DEV, e como uma release pedida pelo owner
+> chega à produção. Referências: [ADR-0006](../../docs/adr/0006-gitflow-ci-cd-docker-e-performance.md),
+> [`GATES.md`](../quality/GATES.md), [`GITFLOW.md`](./GITFLOW.md) e
+> [`branch-flow-environments.md`](../spec/branch-flow-environments.md).
 
 ---
 
@@ -10,29 +11,26 @@
 
 ```mermaid
 flowchart LR
-  A[Commit Conventional<br/>em main] --> B[release-please]
-  B --> C[PR de release<br/>CHANGELOG]
-  C --> D[Merge do PR<br/>tag vX.Y.Z]
-  D --> E[publish-images<br/>GHCR]
-  E --> F[deploy-staging<br/>compose.staging.yaml]
-  F --> G{Aprovação<br/>manual}
-  G --> H[deploy-production<br/>compose.production.yaml]
-  H --> I[produção: digest]
+  A[PR aprovado<br/>merge em develop] --> B[cd-develop]
+  B --> C[imagens sha-&lt;short&gt;<br/>GHCR]
+  C --> D[DEV na VM<br/>compose.dev.yaml]
+  D --> E{Owner valida<br/>nos domínios DEV}
+  E -->|pedido explícito de release| F[PR develop → main]
+  F --> G[release-please<br/>CHANGELOG + tag vX.Y.Z]
+  G --> H[publish-images<br/>GHCR]
+  H --> I[cd-production<br/>workflow_dispatch + aprovação]
+  I --> J[produção por digest]
 ```
 
-- **Uma versão para a plataforma inteira.** O `release-please` roda no tipo `simple`: a
-  tag `vX.Y.Z` cobre backend, mock e frontend. O manifesto começa em `0.0.0`, então a
-  primeira release da plataforma é a `v0.1.0`.
-- **O commit Conventional é a entrada.** `feat` sobe o minor, `fix` sobe o patch, e
-  commits sem impacto de versão (`chore`, `ci`, `docs`) entram no changelog sem mover a
-  versão.
-- **A tag é o contrato.** Tudo que roda em staging foi publicado sob aquela tag.
-- **A tag não é o suficiente: o digest é o que roda.** O ambiente de staging e o de
-  produção sobem as imagens **por digest**, resolvido no momento do deploy. Uma tag que
-  se move depois (uma republicação, um rebuild) não muda a stack que está no ar.
-- **A produção passa por um humano.** O ambiente `production` do repositório tem
-  revisor obrigatório (`marcelinosandroni`) e **sem bypass de administrador**: o job
-  espera a aprovação antes de baixar qualquer imagem.
+- **Integração é automática.** Todo merge em `develop` dispara o `cd-develop`,
+  que publica imagens `sha-<short>` e sobe o DEV.
+- **Release é manual.** `develop` só vai para `main` quando o owner pede. A tag
+  registra a versão; ela **não** dispara deploy.
+- **Produção é um dispatch aprovado.** O owner dispara o `cd-production` e o
+  environment `production` exige a aprovação dele antes de baixar imagem.
+- **O digest é o que roda.** Uma tag que se move depois não muda a stack no ar.
+- **Uma versão para a plataforma inteira.** O `release-please` roda no tipo
+  `simple`: a tag `vX.Y.Z` cobre backend, mock API e frontend.
 
 ---
 
@@ -40,59 +38,41 @@ flowchart LR
 
 | Arquivo | Papel |
 |---|---|
-| [`../../release-please-config.json`](../../release-please-config.json) | Tipo de release, caminho do CHANGELOG, regras de SemVer e as seções do changelog em pt-BR. |
+| [`../../release-please-config.json`](../../release-please-config.json) | Tipo de release, caminho do CHANGELOG, regras de SemVer e as seções em pt-BR. |
 | [`../../.release-please-manifest.json`](../../.release-please-manifest.json) | Versão corrente por pacote (`.` = plataforma). |
 | [`.github/workflows/release.yml`](../../.github/workflows/release.yml) | PR de release, CHANGELOG, tag e publicação no GHCR. |
-| [`.github/workflows/cd-staging.yml`](../../.github/workflows/cd-staging.yml) | Deploy de staging a partir da tag, por digest. |
-| [`.github/workflows/cd-production.yml`](../../.github/workflows/cd-production.yml) | Deploy de produção a partir da tag, por digest, depois da aprovação. |
-| [`../../compose.staging.yaml`](../../compose.staging.yaml) | Stack de staging com as imagens publicadas. |
-| [`../../compose.production.yaml`](../../compose.production.yaml) | Stack de produção com as imagens por digest e sem segredo padrão. |
-| `backend/Dockerfile`, `central-convenios-mock/Dockerfile`, `frontend/Dockerfile` | As três imagens, em build de múltiplos estágios. |
+| [`.github/workflows/cd-develop.yml`](../../.github/workflows/cd-develop.yml) | Imagens `sha-<short>` + deploy automático no DEV. |
+| [`.github/workflows/cd-production.yml`](../../.github/workflows/cd-production.yml) | Deploy de produção por digest, `workflow_dispatch` + aprovação. |
+| [`../../compose.dev.yaml`](../../compose.dev.yaml) | Stack do DEV na VM (quatro serviços). |
+| [`../../compose.production.yaml`](../../compose.production.yaml) | Stack de produção por digest, sem segredo padrão. |
+| `backend/Dockerfile`, `central-convenios-mock-api/Dockerfile`, `frontend/Dockerfile`, `central-convenios-mock-web/Dockerfile` | As imagens; o painel do mock é DEV-only. |
 
-> **Sobre o `version.txt`:** a strategy `simple` do release-please atualiza um
-> arquivo `version.txt` na raiz **quando ele existe**. O ConsigPort não usa esse
-> arquivo — a versão da plataforma vive no
-> [`.release-please-manifest.json`](../../.release-please-manifest.json) e nas
-> coordenadas do `pom.xml`. O updater roda com `createIfMissing: false`, então o PR
-> de release não cria o arquivo.
+> **`compose.staging.yaml` e `render.staging.yaml`** ficam como referência
+> histórica do staging aposentado. Nenhum workflow os usa.
 
 ---
 
 ## 3. Fluxo de Release
 
-1. **Promoção.** `develop` → `staging` → `main`, sempre por PR (ver
-   [`GITFLOW.md`](./GITFLOW.md)).
-2. **PR de release.** O push em `main` dispara o job `release-please`, que abre (ou
-   atualiza) o PR `chore(main): release vX.Y.Z` com o CHANGELOG.
-3. **Tag.** O merge desse PR cria a tag `vX.Y.Z` e a release no GitHub. Ninguém
-   escreve a tag à mão: ela vem dos commits.
-4. **Changelog em pt-BR.** As seções do changelog já nascem em pt-BR
-   (`Funcionalidades`, `Correções`, `Integração contínua`, …) pela configuração do
-   `release-please`. O texto de cada entrada vem do commit — que é em inglês por
-   decisão do [ADR-0004](../../docs/adr/0004-contrato-openapi-versionamento-e-i18n.md)
-   — e é **reescrito em pt-BR no PR de release**, antes do merge. É o passo que
-   transforma o changelog gerado em changelog publicado.
-5. **Imagens.** O push da tag dispara o job `publish-images`, que constrói e publica as
-   três imagens no GHCR com as tags `vX.Y.Z`, `X.Y.Z` e `latest`. Uma pré-release
-   (`v1.0.0-rc.1`) não move a `latest`. As imagens saem sempre do commit etiquetado,
-   nunca da branch que disparou o workflow. O digest de cada imagem publicada aparece
-   no resumo do run.
-6. **Staging.** O push da tag dispara o job `deploy-staging`, que sobe
-   `compose.staging.yaml` com as imagens publicadas **por digest** e exige healthcheck
-   verde nos três serviços.
-7. **Produção.** O mesmo push da tag dispara o job `deploy-production`, que **espera a
-   aprovação manual** do ambiente `production` antes de qualquer download. Aprovado, o
-   stack sobe `compose.production.yaml` com os mesmos digests — o conteúdo que foi
-   aprovado em staging é o conteúdo que sobe.
+1. **Integração.** O PR da task é mergeado em `develop`; o CI precisa estar verde.
+2. **DEV.** O `cd-develop` publica as imagens `sha-<short>` e sobe
+   `compose.dev.yaml` na VM. Quatro health probes: backend, mock API, front e painel.
+3. **Validação.** O owner valida o fluxo nos domínios DEV
+   (`consigport.dev…`, `payrollhub.dev…`).
+4. **Pedido de release.** Só depois da validação o owner pede a release e o PR
+   `develop` → `main` é aberto e aprovado.
+5. **Tag.** O `release-please` abre o PR de release; o merge cria a tag
+   `vX.Y.Z` e a release no GitHub. Ninguém escreve a tag à mão.
+6. **Imagens.** O push da tag publica `vX.Y.Z`, `X.Y.Z` e `latest` no GHCR.
+7. **Produção.** O owner dispara `cd-production` com a tag; o environment
+   `production` exige a aprovação. Aprovado, o stack sobe por digest.
 
 ### Dry-run local
 
-```powershell
-npx release-please@17.11.2 release-pr --dry-run --repo-url https://github.com/marcelinosandroni/consigport-platform
+```bash
+npx release-please@17.11.2 release-pr --dry-run \
+  --repo-url https://github.com/marcelinosandroni/consigport-platform
 ```
-
-> O dry-run **não** cria PR, tag nem release. Ele mostra a próxima versão e o
-> changelog que seriam gerados.
 
 ---
 
@@ -100,75 +80,71 @@ npx release-please@17.11.2 release-pr --dry-run --repo-url https://github.com/ma
 
 | Imagem | Contexto de build | Runtime | Porta |
 |---|---|---|---|
-| `backend` | raiz do repositório (`-f backend/Dockerfile`) | `eclipse-temurin:21-jre-alpine`, usuário `consigport` | 8080 |
-| `central-convenios-mock` | raiz do repositório (`-f central-convenios-mock/Dockerfile`) | `eclipse-temurin:21-jre-alpine`, usuário `consigport` | 8081 |
-| `frontend` | raiz do repositório (`-f frontend/Dockerfile`) | `node:24-alpine`, usuário `node` | 5173 |
+| `backend` | raiz (`-f backend/Dockerfile`) | `eclipse-temurin:21-jre-alpine`, usuário `consigport` | 8080 |
+| `central-convenios-mock-api` | raiz (`-f central-convenios-mock-api/Dockerfile`) | `eclipse-temurin:21-jre-alpine`, usuário `consigport` | 8081 |
+| `frontend` | raiz (`-f frontend/Dockerfile`) | `node:24-alpine`, usuário `node` | 5173 |
+| `central-convenios-mock-web` | `./central-convenios-mock-web` | `nginx:alpine` | 5174 |
 
-- O contexto é a **raiz** porque o reactor Maven precisa do `pom.xml` pai.
+- O contexto é a **raiz** para os módulos Maven e o frontend; o painel usa o
+  próprio diretório (o Dockerfile copia `dist`).
 - As imagens rodam sem privilégio e trazem `HEALTHCHECK` próprio.
-- O `.dockerignore` da raiz impede que `node_modules`, `target`, `dist` e a
-  documentação entrem no contexto.
+- O painel é **DEV-only**: não entra em `compose.production.yaml`.
 
-Build local (o mesmo que o CI usa):
+Build local:
 
-```powershell
+```bash
 docker build -f backend/Dockerfile -t consigport-backend:local .
-docker build -f central-convenios-mock/Dockerfile -t consigport-central-mock:local .
+docker build -f central-convenios-mock-api/Dockerfile -t consigport-central-convenios-mock-api:local .
 docker build -f frontend/Dockerfile -t consigport-frontend:local .
+docker build -f central-convenios-mock-web/Dockerfile -t consigport-central-convenios-mock-web:local ./central-convenios-mock-web
 ```
 
 ---
 
-## 5. Deploy de Staging
+## 5. Deploy de DEV
 
-```powershell
-$env:IMAGE_TAG = "v0.1.0"
-docker compose -f compose.staging.yaml up -d --wait --wait-timeout 180
+```bash
+export IMAGE_TAG="sha-<short>"
+export IMAGE_REPOSITORY="ghcr.io/marcelinosandroni/consigport-platform"
+docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml up -d --wait --wait-timeout 300
 curl -fsS http://localhost:8080/actuator/health
 curl -fsS http://localhost:8081/actuator/health
 curl -fsS -o /dev/null http://localhost:5173/
+curl -fsS -o /dev/null http://localhost:5174/
 ```
 
-- `IMAGE_REPOSITORY` aponta para o repositório no GHCR; `IMAGE_TAG` escolhe a versão.
-- O stack sobe PostgreSQL 16 com volume próprio (`consigport-staging-postgres-data`).
-- O workflow resolve o digest de cada imagem que baixou e sobe o stack por digest
-  (`IMAGE_BACKEND`, `IMAGE_CENTRAL_CONVENIOS_MOCK`, `IMAGE_FRONTEND`). O digest
-  aparece no resumo do run.
+- Secrets do workflow: `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`.
+- Variável do repositório: `DEV_DEPLOY_ENABLED=true` (sem ela, o job de deploy
+  fica pulado e o workflow não falha por VM não configurada).
+- Segredos da stack: `/etc/consigport/dev.env` (mode 600), nunca no repositório.
+- Rollback: redisparar o `cd-develop` no commit anterior.
+
+---
 
 ## 6. Deploy de Produção
 
-```powershell
-$env:IMAGE_BACKEND = "ghcr.io/marcelinosandroni/consigport-platform/backend@sha256:<digest>"
-$env:IMAGE_CENTRAL_CONVENIOS_MOCK = "ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock@sha256:<digest>"
-$env:IMAGE_FRONTEND = "ghcr.io/marcelinosandroni/consigport-platform/frontend@sha256:<digest>"
-$env:POSTGRES_PASSWORD = "<segredo do ambiente>"
-$env:HMAC_SECRET = "<segredo do ambiente>"
-$env:MOCK_HMAC_SECRET = "<segredo do ambiente>"
+```bash
+export IMAGE_BACKEND="ghcr.io/marcelinosandroni/consigport-platform/backend@sha256:<digest>"
+export IMAGE_CENTRAL_CONVENIOS_MOCK_API="ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock-api@sha256:<digest>"
+export IMAGE_FRONTEND="ghcr.io/marcelinosandroni/consigport-platform/frontend@sha256:<digest>"
+export POSTGRES_PASSWORD="<segredo do ambiente>"
+export HMAC_SECRET="<segredo do ambiente>"
+export MOCK_HMAC_SECRET="<segredo do ambiente>"
 docker compose -f compose.production.yaml up -d --wait --wait-timeout 180
 ```
 
-- **A aprovação é do ambiente, não do workflow.** O ambiente `production` tem revisor
-  obrigatório e sem bypass de administrador; o job `deploy-production` espera a
-  aprovação antes de baixar qualquer imagem.
+- **A aprovação é do ambiente, não do workflow.** O environment `production`
+  tem revisor obrigatório e sem bypass de administrador.
 - **A produção não aceita tag.** O `compose.production.yaml` exige as três
-  referências por digest: sem elas o stack nem sobe.
+  referências por digest.
 - **A produção não tem segredo padrão.** `POSTGRES_PASSWORD`, `HMAC_SECRET` e
-  `MOCK_HMAC_SECRET` são obrigatórios — os valores default do staging não existem
-  aqui de propósito.
-- **A Central simulada é a Central.** `CENTRAL_BASE_URL` é onde o backend procura a
-  Central; apontá-la para a Central real é o que tira o mock deste arquivo.
-- **O runner do GitHub é efêmero.** O deploy de produção roda no runner do GitHub
-  Actions: ele prova que o conteúdo aprovado sobe saudável e vai embora com o
-  runner. Um host persistente — o que seguraria os dados entre os deploys — é uma
-  **dívida registrada** no `BACKLOG.md`. A aprovação, o digest e o compose são os
-  mesmos em qualquer host: são as partes que esta task decide.
+  `MOCK_HMAC_SECRET` são obrigatórios.
+- **O runner do GitHub é efêmero.** O host persistente de produção é dívida
+  registrada no `BACKLOG.md`.
 
 ### Aprovação manual (pelo celular)
 
-O job de produção fica em `Waiting for approval` — a aprovação está no ambiente,
-não em segredo nenhum:
-
-```powershell
+```bash
 # Aprovar o deploy pendente
 gh api -X POST repos/:owner/:repo/actions/runs/<run-id>/pending_deployments \
   -f environment=production -f event=approve -F state=approved
@@ -178,32 +154,26 @@ gh api repos/:owner/:repo/actions/runs/<run-id>/pending_deployments \
   --jq '.[] | {environment, wait_timer, current_user_can_approve}'
 ```
 
-O ambiente `production` tem **revisor obrigatório** (`marcelinosandroni`) e
-**sem bypass de administrador** (`can_admins_bypass: false`): sem a aprovação
-explícita, nenhuma imagem chega à produção — nem por `workflow_dispatch`, nem
-por push de tag.
-
 ---
 
 ## 7. Rollback
 
 | Situação | Ação |
 |---|---|
-| Imagem com defeito | Republicar a tag anterior: `workflow_dispatch` em `release.yml` com a tag `vX.Y.Z` antiga. O job reconstrói as três imagens a partir do commit etiquetado e republica as mesmas tags no GHCR. |
-| Staging quebrado | `workflow_dispatch` em `cd-staging.yml` com a tag anterior; o ambiente volta ao stack anterior. |
-| Produção quebrada | `workflow_dispatch` em `cd-production.yml` com a tag anterior, **aprovado pelo revisor do ambiente**. O job resolve os digests daquela tag e sobe o stack anterior — o rollback é o mesmo caminho da promoção, com outro conteúdo. |
-| Release errada no GitHub | Editar a release e mover a tag (`git tag -f vX.Y.Z <commit> && git push --force origin vX.Y.Z`) só com o repositório em modo admin. |
+| Imagem com defeito | Republicar a tag anterior: `workflow_dispatch` em `release.yml` com a tag antiga. |
+| DEV quebrado | Redisparar `cd-develop` no commit anterior; as imagens são `sha-<short>`. |
+| Produção quebrada | `workflow_dispatch` em `cd-production` com a tag anterior, aprovado pelo revisor do ambiente. |
+| Release errada no GitHub | Mover a tag só com o repositório em modo admin. |
 
-> Nenhuma tag é apagada: o histórico de releases é append-only, igual à trilha de
-> auditoria do domínio.
+> Nenhuma tag é apagada: o histórico de releases é append-only.
 
 ---
 
 ## 8. Segredos
 
-- `GITHUB_TOKEN` do próprio repositório publica no GHCR (`packages: write`) e lê os
-  pacotes no deploy (`packages: read`).
-- `HMAC_SECRET` e as credenciais do PostgreSQL chegam por variável de ambiente do
-  ambiente de staging; nunca ficam no workflow, no log ou no commit.
-- Os segredos de produção são os do ambiente `production` do GitHub: o workflow os
-  injeta no ambiente do job e o compose exige que existam — não há valor default.
+- `GITHUB_TOKEN` publica no GHCR (`packages: write`) e lê os pacotes no deploy
+  (`packages: read`).
+- `HMAC_SECRET`, `MOCK_HMAC_SECRET` e as credenciais do PostgreSQL chegam por
+  `/etc/consigport/dev.env` no DEV e pelo environment `production` do GitHub na
+  produção; nunca ficam no workflow, no log ou no commit.
+- `EC2_SSH_KEY` é a chave de deploy da VM; rotação anual ou em mudança de time.

@@ -382,6 +382,7 @@ paths:
         - Panel
       operationId: editarBeneficiario
       summary: Edita o nome de um beneficiário
+      description: Altera o nome exibido do beneficiário; o identificador não muda.
       parameters:
         - $ref: '#/components/parameters/PanelIdPath'
       requestBody:
@@ -404,6 +405,7 @@ paths:
         - Panel
       operationId: excluirBeneficiario
       summary: Exclui um beneficiário, bloqueado quando referenciado
+      description: Remove o beneficiário; responde 409 quando há parcela ou autorização ligada a ele.
       parameters:
         - $ref: '#/components/parameters/PanelIdPath'
       responses:
@@ -451,6 +453,7 @@ paths:
         - Panel
       operationId: editarConvenio
       summary: Edita o nome de um convênio
+      description: Altera o nome exibido do convênio; o identificador não muda.
       parameters:
         - $ref: '#/components/parameters/PanelIdPath'
       requestBody:
@@ -473,6 +476,7 @@ paths:
         - Panel
       operationId: excluirConvenio
       summary: Exclui um convênio, bloqueado quando referenciado por parcelas
+      description: Remove o convênio; responde 409 quando há parcela ligada a ele.
       parameters:
         - $ref: '#/components/parameters/PanelIdPath'
       responses:
@@ -517,6 +521,7 @@ paths:
         - Panel
       operationId: editarParcela
       summary: Edita valor, data e status (ABERTA/FECHADA) de uma parcela
+      description: Atualiza valor, data de desconto e status da parcela existente.
       parameters:
         - $ref: '#/components/parameters/PanelIdPath'
       requestBody:
@@ -535,6 +540,7 @@ paths:
         - Panel
       operationId: excluirParcela
       summary: Exclui uma parcela
+      description: Remove a parcela do cadastro do mock.
       parameters:
         - $ref: '#/components/parameters/PanelIdPath'
       responses:
@@ -571,6 +577,7 @@ paths:
         - Panel
       operationId: revogarAutorizacao
       summary: Revoga uma autorização
+      description: Remove o opt-in do beneficiário; a agenda passa a responder 403.
       parameters:
         - $ref: '#/components/parameters/PanelIdPath'
       responses:
@@ -584,6 +591,7 @@ paths:
         - Panel
       operationId: consultarCaos
       summary: Estado atual dos toggles do console de caos
+      description: Devolve os toggles ativos e o delay de confirmação configurado.
       responses:
         '200':
           description: Toggles e delay de confirmação em segundos.
@@ -620,6 +628,7 @@ paths:
         - Panel
       operationId: limparCaos
       summary: Desliga todos os toggles e restaura o delay padrão
+      description: Restaura o estado determinístico do console de caos.
       responses:
         '200':
           description: Estado padrão dos toggles.
@@ -1417,6 +1426,27 @@ components:
           type: string
           format: date
           example: '2027-01-01'
+        status:
+          type: string
+          enum:
+            - ABERTA
+            - FECHADA
+    EditarParcela:
+      type: object
+      required:
+        - valor
+        - dataDesconto
+        - status
+      properties:
+        valor:
+          type: number
+          format: double
+          minimum: 0
+          example: 350.00
+        dataDesconto:
+          type: string
+          format: date
+          example: '2027-02-01'
         status:
           type: string
           enum:

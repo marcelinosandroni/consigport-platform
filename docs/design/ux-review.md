@@ -65,7 +65,7 @@ O fluxo não exige cadastro, senha ou token — o beneficiário é a sessão, es
 
 ## 3. Payroll Hub e painel admin
 
-**Telas do Payroll Hub separadas:** confirmado. `shell-type="web_dashboard"` nas 4 telas do hub, navegação própria (`dashboard`, `beneficiários`, `convênios`, `parcelas`, `autorizações`, `simulação-de-falhas`, `log-de-requisições`), app SPA separado (`payroll-hub-panel`, porta :5174, próprio domínio `payrollhub.dev…` em DEV) — conforme `docs/spec/payroll-hub-panel.md` §3 e `naming-domains.md`. Não está montado dentro de `frontend/` e não tem rota no router do app do operador.
+**Telas do Payroll Hub separadas:** confirmado. `shell-type="web_dashboard"` nas 4 telas do hub, navegação própria (`dashboard`, `beneficiários`, `convênios`, `parcelas`, `autorizações`, `simulação-de-falhas`, `log-de-requisições`), app SPA separado (`central-convenios-mock-web`, porta :5174, próprio domínio `payrollhub.dev…` em DEV) — conforme `docs/spec/payroll-hub-panel.md` §3 e `naming-domains.md`. Não está montado dentro de `frontend/` e não tem rota no router do app do operador.
 
 **Cobertura do painel (spec §4.2 prevê 4 CRUDs):**
 | Tela spec | Protótipo Stitch |
@@ -122,7 +122,7 @@ O router de `frontend/` usa slugs em inglês (`/autorizacao`, `/portabilidade`, 
 | 8 | Trilha de Eventos | `900d50ab` | `/auditoria` | `operationId` | |
 | 9 | Minhas Operações | `87346bcc` | `/operacoes` | (sem `operationId` = lista) | |
 | 10 | Atendimento ConsigPort (IA) | `cc147b3b` | Painel acoplado | — | Sem rota própria; disponível em qualquer tela |
-| 11 | Payroll Hub - Dashboard | `0e00e8cb` | App separado (`payroll-hub-panel`) | — | Fora do router do frontend/ |
+| 11 | Payroll Hub - Dashboard | `0e00e8cb` | App separado (`central-convenios-mock-web`) | — | Fora do router do frontend/ |
 | 12 | Payroll Hub - Beneficiários | `f0b89688` | App separado | — | idem |
 | 13 | Payroll Hub - Simulação de falhas | `13c70560` | App separado | — | idem |
 | 14 | Payroll Hub - Log de requisições | `32f45672` | App separado | — | idem |

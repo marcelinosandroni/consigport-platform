@@ -6,12 +6,10 @@ on:
   pull_request:
     branches:
       - develop
-      - staging
       - main
   push:
     branches:
       - develop
-      - staging
       - main
 
 permissions:
@@ -36,6 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       e2e: ${{ steps.suites.outputs.e2e }}
+      mock-web-e2e: ${{ steps.suites.outputs.mock-web-e2e }}
       k6: ${{ steps.suites.outputs.k6 }}
     steps:
       - name: Checkout code
@@ -48,6 +47,11 @@ jobs:
             echo "e2e=true" >> "$GITHUB_OUTPUT"
           else
             echo "e2e=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$(find central-convenios-mock-web/e2e -name '*.spec.ts' -print -quit 2>/dev/null)" ]; then
+            echo "mock-web-e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "mock-web-e2e=false" >> "$GITHUB_OUTPUT"
           fi
           if [ -n "$(find tests/k6 -name '*.js' -print -quit 2>/dev/null)" ]; then
             echo "k6=true" >> "$GITHUB_OUTPUT"
@@ -134,14 +138,14 @@ jobs:
           cache: maven
 
       - name: Verify the mock module
-        run: ./mvnw -B -pl central-convenios-mock -am verify
+        run: ./mvnw -B -pl central-convenios-mock-api -am verify
 
       - name: Upload the test reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: mock-reports
-          path: central-convenios-mock/target/surefire-reports
+          path: central-convenios-mock-api/target/surefire-reports
           if-no-files-found: ignore
 
   frontend:
@@ -155,26 +159,24 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install pnpm
         run: corepack enable && corepack prepare pnpm@12.15.0 --activate
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --prefix frontend
+        run: pnpm install --frozen-lockfile --dir frontend
 
       - name: Lint
-        run: pnpm run --prefix frontend lint
+        run: pnpm --dir frontend run lint
 
       - name: Typecheck
-        run: pnpm run --prefix frontend typecheck
+        run: pnpm --dir frontend run typecheck
 
       - name: Unit tests
-        run: pnpm run --prefix frontend test:unit
+        run: pnpm --dir frontend run test:unit
 
       - name: Build
-        run: pnpm run --prefix frontend build
+        run: pnpm --dir frontend run build
 
       - name: Upload the build output
         if: always()
@@ -182,6 +184,44 @@ jobs:
         with:
           name: frontend-dist
           path: frontend/dist
+          if-no-files-found: ignore
+
+  mock-web:
+    name: Central Mock Web — lint, typecheck, unit tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --dir central-convenios-mock-web
+
+      - name: Lint
+        run: pnpm --dir central-convenios-mock-web run lint
+
+      - name: Typecheck
+        run: pnpm --dir central-convenios-mock-web run typecheck
+
+      - name: Unit tests
+        run: pnpm --dir central-convenios-mock-web run test:unit
+
+      - name: Build
+        run: pnpm --dir central-convenios-mock-web run build
+
+      - name: Upload the build output
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mock-web-dist
+          path: central-convenios-mock-web/dist
           if-no-files-found: ignore
 
   contracts:
@@ -261,7 +301,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           nohup java -jar backend/target/consigport-backend-0.1.0-SNAPSHOT.jar \
@@ -334,7 +374,7 @@ jobs:
       - name: Validate the production compose file
         env:
           IMAGE_BACKEND: ghcr.io/marcelinosandroni/consigport-platform/backend@sha256:0000000000000000000000000000000000000000000000000000000000000000
-          IMAGE_CENTRAL_CONVENIOS_MOCK: ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          IMAGE_CENTRAL_CONVENIOS_MOCK_API: ghcr.io/marcelinosandroni/consigport-platform/central-convenios-mock-api@sha256:0000000000000000000000000000000000000000000000000000000000000000
           IMAGE_FRONTEND: ghcr.io/marcelinosandroni/consigport-platform/frontend@sha256:0000000000000000000000000000000000000000000000000000000000000000
           POSTGRES_PASSWORD: compose-validation-only
           HMAC_SECRET: compose-validation-only
@@ -368,7 +408,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           nohup java -jar backend/target/consigport-backend-0.1.0-SNAPSHOT.jar \
@@ -459,17 +499,15 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install pnpm
         run: corepack enable && corepack prepare pnpm@12.15.0 --activate
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --prefix frontend
+        run: pnpm install --frozen-lockfile --dir frontend
 
       - name: Install the browsers
-        run: pnpm exec --prefix frontend -- playwright install --with-deps chromium firefox
+        run: pnpm --dir frontend exec -- playwright install --with-deps chromium firefox
 
       # The suite drives the interface against the running stack: the API, the
       # Central and the PostgreSQL are the ones the CI builds.
@@ -481,7 +519,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           # The suite runs the browser and the two JVMs on the same runner: the
@@ -527,7 +565,7 @@ jobs:
           exit 1
 
       - name: Run the end-to-end suite
-        run: pnpm run --prefix frontend test:e2e
+        run: pnpm --dir frontend run test:e2e
 
       - name: Upload the Playwright report
         if: always()
@@ -553,6 +591,80 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  e2e-mock-web:
+    name: E2E — Central Mock Web
+    needs: detect
+    if: needs.detect.outputs.mock-web-e2e == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --dir central-convenios-mock-web
+
+      - name: Install the browsers
+        run: pnpm --dir central-convenios-mock-web exec -- playwright install --with-deps chromium
+
+      - name: Build the mock jar
+        run: ./mvnw -B -pl central-convenios-mock-api -am -DskipTests package
+
+      - name: Boot the mock
+        run: |
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
+            --server.port=8081 > mock.log 2>&1 &
+          echo "mock_pid=$!" >> "$GITHUB_ENV"
+
+      - name: Wait for the health probe
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:8081/actuator/health > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "the mock did not become healthy" >&2
+          tail -n 100 mock.log >&2 || true
+          exit 1
+
+      - name: Run the panel end-to-end suite
+        run: pnpm --dir central-convenios-mock-web run test:e2e
+
+      - name: Upload the Playwright report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mock-web-playwright-report
+          path: central-convenios-mock-web/playwright-report
+          if-no-files-found: ignore
+
+      - name: Upload the traces, the screenshots and the videos
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mock-web-playwright-traces
+          path: central-convenios-mock-web/test-results
+          if-no-files-found: ignore
+
+      - name: Stop the mock
+        if: always()
+        run: kill "${{ env.mock_pid }}" || true
+
   k6-smoke:
     name: Performance Smoke — k6
     # The k6 scripts arrive with the performance phase; same rule as the E2E job.
@@ -576,7 +688,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           nohup env CENTRAL_TIMEOUT_READ=20s \
@@ -649,11 +761,15 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
 
       - name: Audit the frontend dependencies
-        run: pnpm audit --prefix frontend --audit-level=high
+        run: pnpm --dir frontend audit --audit-level=high
+
+      - name: Audit the mock web dependencies
+        run: pnpm --dir central-convenios-mock-web audit --audit-level=high
 
       - name: Install gitleaks
         env:

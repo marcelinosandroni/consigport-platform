@@ -19,10 +19,9 @@ name: CD Production
 # between the deploys — is a debt registered in the BACKLOG; the approval, the
 # digest and the compose are the same either way, and they are the parts this
 # task decides.
+# A tag records the version; it never deploys by itself. Production is only
+# reached through a deliberate dispatch, approved by the owner.
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       tag:
@@ -66,7 +65,7 @@ jobs:
 
       - name: Pull the published images
         run: |
-          for image in backend central-convenios-mock frontend; do
+          for image in backend central-convenios-mock-api frontend; do
             docker pull "${IMAGE_REPOSITORY}/${image}:${IMAGE_TAG}"
           done
 
@@ -75,12 +74,12 @@ jobs:
           set -euo pipefail
           # The digest of what was pulled is the reference the stack runs. The
           # tag is the version; the digest is the content.
-          for image in backend central-convenios-mock frontend; do
+          for image in backend central-convenios-mock-api frontend; do
             reference="$(docker image inspect "${IMAGE_REPOSITORY}/${image}:${IMAGE_TAG}" \
               --format '{{index .RepoDigests 0}}')"
             case "${image}" in
               backend) variable=IMAGE_BACKEND ;;
-              central-convenios-mock) variable=IMAGE_CENTRAL_CONVENIOS_MOCK ;;
+              central-convenios-mock-api) variable=IMAGE_CENTRAL_CONVENIOS_MOCK_API ;;
               frontend) variable=IMAGE_FRONTEND ;;
               *) echo "unknown image ${image}" >&2; exit 1 ;;
             esac
@@ -103,7 +102,7 @@ jobs:
             echo "### Production ${IMAGE_TAG}"
             echo ""
             echo "- backend: \`${IMAGE_BACKEND}\`"
-            echo "- central-convenios-mock: \`${IMAGE_CENTRAL_CONVENIOS_MOCK}\`"
+            echo "- central-convenios-mock-api: \`${IMAGE_CENTRAL_CONVENIOS_MOCK_API}\`"
             echo "- frontend: \`${IMAGE_FRONTEND}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -139,17 +138,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Install pnpm
         run: corepack enable && corepack prepare pnpm@12.15.0 --activate
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --prefix frontend
+        run: pnpm install --frozen-lockfile --dir frontend
 
       - name: Install the browsers
-        run: pnpm exec --prefix frontend -- playwright install --with-deps chromium
+        run: pnpm --dir frontend exec -- playwright install --with-deps chromium
 
       - name: Wait for the public stack to answer
         run: |
@@ -177,7 +174,7 @@ jobs:
           echo "the public stack answers"
 
       - name: Run the production smoke
-        run: npm run --prefix frontend test:e2e:production
+        run: pnpm --dir frontend run test:e2e:production
 
       - name: Upload the smoke report
         if: always()

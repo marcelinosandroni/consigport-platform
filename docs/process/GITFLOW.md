@@ -1,96 +1,81 @@
 # 🔀 Política de Branches e Gitflow — ConsigPort
 
 > Guia operacional de branches, governança de commits, isolamento por Git Worktrees e promoção de releases no ConsigPort.
-> Referências: [ADR-0006](../../docs/adr/0006-gitflow-ci-cd-docker-e-performance.md) e [`GATES.md`](../../docs/quality/GATES.md).
+> Referências: [ADR-0006](../../docs/adr/0006-gitflow-ci-cd-docker-e-performance.md), [`branch-flow-environments.md`](../spec/branch-flow-environments.md) e [`GATES.md`](../quality/GATES.md).
 
 ---
 
 ## 1. Visão Geral da Topologia de Branches
 
-O ConsigPort adota um modelo estrito de **Gitflow adaptado com proteção de branches**:
+O ConsigPort usa **dois branches longos**:
 
 ```mermaid
 gitGraph
    commit id: "Initial Commit"
    branch develop
    checkout develop
-   commit id: "Base Develop"
-   branch feat/002-gitflow
-   checkout feat/002-gitflow
-   commit id: "feat: gitflow rules"
+   commit id: "Integração"
+   branch feat/00X-task
+   checkout feat/00X-task
+   commit id: "feat: entrega"
    checkout develop
-   merge feat/002-gitflow id: "PR #4 (to develop)"
-   branch staging
-   checkout staging
-   commit id: "CD Staging"
+   merge feat/00X-task id: "PR → develop"
+   commit id: "CD Develop (DEV na VM)"
    checkout main
-   merge staging id: "Release Prod"
+   merge develop id: "Release (pedido explícito do owner)"
 ```
+
+- `develop` é a linha de integração e o que roda no ambiente **DEV**.
+- `main` é produção. Recebe `develop` **somente quando o owner pede uma release**.
+- `staging` está **aposentado** (branch congelado como histórico; nenhum workflow o usa).
 
 ---
 
 ## 2. Papel de Cada Branch
 
-| Branch | Papel | Proteção / Políticas | Destino de Merge Permitido |
+| Branch | Papel | Proteção / Política | Destino de Merge |
 |---|---|---|---|
-| **`main`** | **Produção estável.** Código em execução em ambiente produtivo. | Protegida. Proibido push direto (`force push` desabilitado). Merge **somente vindo de `staging`**. | Deploy de produção via release aprovada. |
-| **`staging`** | **Homologação.** Ambiente pré-produtivo para testes integrados. | Protegida. Recebe merges de `develop` via PR após suites de validação. | Merge para `main`. |
-| **`develop`** | **Integração contínua.** Linha de base para todo o desenvolvimento ativo. | Protegida. **Nunca recebe commits diretos.** Recebe apenas PRs de branches de task. | Merge para `staging`. |
-| **`feat/*`**<br>**`fix/*`**<br>**`docs/*`**<br>**`chore/*`** | **Branches atômicas de trabalho.** Criadas para cada task do [`PLAN.md`](../../SDD/specs/PLAN.md). | Branches separadas originadas de `develop`. Destino obrigatório de PR: `develop`. | Merge em `develop`. |
+| **`main`** | **Produção estável** | Protegida. Sem push direto. Recebe apenas `develop`, por PR aprovado pelo owner. | Deploy de produção por `workflow_dispatch` (`cd-production`), nunca automático. |
+| **`develop`** | **Integração + DEV** | Protegida. Nunca recebe commits diretos: só PR de branches de task. CI é a condição de merge. | Merge em `main` somente em release solicitada. |
+| **`feat/*`** `fix/*` `docs/*` `chore/*` `role/*` | **Branches atômicas** | Criadas de `develop`; PR sempre para `develop`. | `develop`. |
 
-> 🛑 **REGRA DE OURO:** NUNCA abrir PR ou fazer push direto de uma branch de feature para a `main`. O fluxo é sempre:
-> `branch de task` $\rightarrow$ `develop` $\rightarrow$ (testado e integrado) $\rightarrow$ `staging` $\rightarrow$ `main`.
+> 🛑 **REGRAS DE OURO**
+> 1. Nunca abrir PR de branch de task para `main`.
+> 2. **Agentes de IA atuam apenas na `develop`.** Criar branch de task a partir dela e abrir o PR contra ela.
+> 3. **`main` só recebe release quando o owner pedir expressamente.** Sem pedido, nenhum agente faz merge, tag ou deploy de produção.
+> 4. Todo merge em `develop` dispara o `cd-develop` (build das imagens `sha-<short>` + deploy no DEV).
 
 ---
 
-## 3. Gestão de Branches e Uso de Git Worktrees
+## 3. Fluxo, passo a passo
 
-### 3.1. Modo Padrão: Branches Separadas no Mesmo Diretório (Single Agent)
-No fluxo regular com um único agente ou desenvolvedor, utiliza-se a criação padrão de branches dentro do próprio diretório do repositório:
+1. Atualizar `develop` e criar a branch da task:
+   ```bash
+   git switch develop
+   git pull origin develop
+   git switch -c feat/00X-nome-da-task
+   ```
+2. Implementar, testar e colar a evidência (ver `SDD/AGENTS.md` §4).
+3. Commitar no padrão Conventional Commits (§5) e abrir o PR **para `develop`**:
+   ```bash
+   git push -u origin feat/00X-nome-da-task
+   gh pr create --base develop --head feat/00X-nome-da-task
+   ```
+4. CI verde é a condição de merge: `docs`, `backend`, `mock`, `frontend`, `mock-web`, `contracts`, `compose`, `smoke`, `e2e`, `e2e-mock-web`, `k6-smoke`, `security`.
+5. Merge em `develop` → `cd-develop` publica as imagens `sha-<short>` e sobe o DEV na VM.
+6. O owner valida o fluxo nos domínios DEV (`consigport.dev…`, `payrollhub.dev…`).
+7. **Somente se o owner pedir a release:** PR `develop` → `main`, aprovado pelo owner.
+8. Após o merge em `main`, o owner dispara `cd-production` (workflow_dispatch + aprovação do environment `production`). A tag registra a versão; ela não faz deploy.
 
-```bash
-# 1. Garante que develop está limpa e sincronizada
-git checkout develop
-git pull origin develop
+### 3.1 Modo concorrente: Git Worktrees
 
-# 2. Cria e comuta para a branch da task
-git checkout -b feat/00X-nome-da-task
-
-# 3. Desenvolve, testa e valida localmente
-node SDD/SKILLS/check-docs/check-docs.mjs .
-node scripts/check-specs.mjs
-node scripts/check-architecture.mjs
-
-# 4. Commit atômico e push da branch
-git add .
-git commit -m "feat(scope): descrição da entrega. (Agent: NomeDoAgente - Modelo)"
-git push -u origin feat/00X-nome-da-task
-
-# 5. Abre o PR apontando estritamente para develop
-gh pr create --base develop --head feat/00X-nome-da-task --title "..." --body "..."
-```
-
-### 3.2. Modo Concorrente: Git Worktrees (Apenas para Múltiplos Agentes Simultâneos)
-O uso de **Git Worktrees** é reservado **exclusivamente** para cenários em que **múltiplos agentes de IA ou desenvolvedores estiverem trabalhando em paralelo ao mesmo tempo**, evitando que um agente sobrescreva arquivos ou o estado da branch do outro:
+Worktrees são para **múltiplos agentes em paralelo**, para que um não sobrescreva o estado do outro:
 
 ```bash
-# Criação do worktree isolado em diretório irmão:
 git worktree add ../consigport-task-0.X -b feat/00X-nome-da-task develop
-
-# Navegação e trabalho isolado:
 cd ../consigport-task-0.X
-
-# Remoção do worktree após o merge do PR:
+# ... trabalhar, testar, commitar ...
 cd ../consigport-platform
-git worktree remove ../consigport-task-0.X
-git branch -d feat/00X-nome-da-task
-```
-# Retorne à raiz principal:
-cd ../consigport-platform
-git checkout develop
-git pull origin develop
-
-# Remova o worktree finalizado:
 git worktree remove ../consigport-task-0.X
 git branch -d feat/00X-nome-da-task
 ```
@@ -99,30 +84,55 @@ git branch -d feat/00X-nome-da-task
 
 ## 4. Proteção de Branches via GitHub CLI (`gh`)
 
-Para assegurar que nenhum commit não autorizado chegue a `main`, `staging` ou `develop`, as regras de proteção podem ser aplicadas via GitHub CLI:
-
 ```bash
-# Exemplo de configuração de branch protection rules para develop:
+# develop: CI é a condição de merge; sem force push; sem commit direto.
 gh api -X PUT /repos/marcelinosandroni/consigport-platform/branches/develop/protection \
   -F required_status_checks[strict]=true \
-  -F required_status_checks[contexts][]="Validate Markdown Links & Specs" \
+  -F required_status_checks[contexts][]="CI" \
+  -F enforce_admins=false \
+  -F restrictions=null
+
+# main: tudo acima + revisão obrigatória do owner.
+gh api -X PUT /repos/marcelinosandroni/consigport-platform/branches/main/protection \
+  -F required_status_checks[strict]=true \
+  -F required_status_checks[contexts][]="CI" \
   -F enforce_admins=false \
   -F required_pull_request_reviews[dismiss_stale_reviews]=true \
   -F required_pull_request_reviews[require_code_owner_reviews]=true \
   -F restrictions=null
 ```
 
-> **Nota de fase:** a proteção de branches está **desativada por decisão do
-> responsável** enquanto a integração é feita por comando (`gh pr merge`). As regras
-> acima ficam como referência para a ativação futura.
+> Enquanto a proteção não estiver ativa no GitHub, a disciplina é procedural e
+> garantida pela revisão do owner.
 
 ---
 
 ## 5. Padrão de Commits
 
-O projeto segue a convenção **Conventional Commits**:
-* `feat(scope)`: Nova funcionalidade.
-* `fix(scope)`: Correção de defeito.
-* `docs(scope)`: Documentação e especificações.
-* `chore(scope)`: Manutenção de build, configurações ou ferramentas.
-* `test(scope)`: Adição ou refatoração de testes.
+Conventional Commits, em inglês:
+
+* `feat(scope)`: nova funcionalidade.
+* `fix(scope)`: correção de defeito.
+* `refactor(scope)`: refatoração sem mudança de comportamento.
+* `test(scope)`: testes.
+* `docs(scope)`: documentação e especificações.
+* `chore(scope)`: build, configuração e ferramentas.
+* `perf(scope)` `style(scope)` `build(scope)` `ci(scope)`: conforme o caso.
+
+Formato: `type(scope): descrição. (Agent: <Tool> - <Model>)`.
+
+---
+
+## 6. Versionamento e Release
+
+- `release-please` gera changelog e tag **em `main`**, a partir dos Conventional Commits.
+- A tag é registro de versão; o deploy de produção é o `cd-production` disparado pelo owner.
+- **Nenhum agente cria tag ou promove `main` sem pedido explícito do owner.**
+
+---
+
+## 7. Rollback
+
+- **DEV:** redisparar `cd-develop` no commit anterior (as imagens são `sha-<short>`).
+- **Produção:** disparar `cd-production` com a tag anterior (imagens por digest).
+- `git revert` em `main` apenas como último recurso, com nota em ADR — ele afasta `develop` e `main`.

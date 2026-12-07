@@ -7516,3 +7516,44 @@
 - `render.staging.yaml` (reescrito: variante develop, branch `develop`)
 - `docs/process/DEPLOY.md` (novas seções: ambiente de desenvolvimento e promoção para produção)
 - `SDD/docs/EVIDENCE.md` (esta entrada)
+
+---
+
+## Fase 6 — Reestruturação de módulos e fluxo develop → DEV (07/12/2026)
+
+### Estrutura final validada
+- `frontend/` (ConsigPort) + `backend/` + `central-convenios-mock-api/` + `central-convenios-mock-web/` (painel).
+- `compose.yaml`, `compose.dev.yaml` e `compose.production.yaml` com `docker compose config -q` verde.
+- `docs`, `SDD/specs`, `check-architecture`, `check-theme-tokens`, `check-ai-log` e `hmac-vector` verdes.
+
+### Testes
+```text
+./mvnw -B verify
+  Backend:                    600 testes, 0 falhas, 0 erros
+  Central de Convênios Mock:  189 testes, 0 falhas, 0 erros
+  JaCoCo:                     "All coverage checks have been met."
+
+pnpm --dir frontend run lint && typecheck && test:unit && build
+  Vitest:                     527 testes verdes
+  Build RSC:                  ok
+
+pnpm --dir central-convenios-mock-web run lint && typecheck && test:unit && build
+  Vitest:                     11 testes verdes
+  Build:                      ok
+
+Playwright (frontend, 3 projetos):
+  153 passed (2.5m)
+
+Playwright (painel, chromium):
+  3 passed (1.6s)
+
+Spectral (contracts/consigport-api.yaml + contracts/central-api.yaml):
+  No results with a severity of 'warn' or higher found!
+```
+
+### Fluxo de branches
+- `cd-staging.yml` removido; `staging` fora dos triggers do `ci.yml`.
+- `cd-develop.yml` criado (imagens `sha-<short>` + DEV na VM).
+- `cd-production.yml` só por `workflow_dispatch` + aprovação do environment.
+- `compose.dev.yaml` criado com os quatro serviços.
+- `GITFLOW.md`, `RELEASE.md`, `DEPLOY.md`, `GATES.md`, `AGENTS.md` e `HARNESS_OVERVIEW.md` alinhados: agentes atuam apenas na `develop`; `main` só com pedido explícito do owner.
