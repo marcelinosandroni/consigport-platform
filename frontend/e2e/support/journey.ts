@@ -21,6 +21,18 @@ export const REJECTED_BENEFICIARY = 'BEN-REJ'
 /** The agreement of the rejected path. */
 export const REJECTED_AGREEMENT = 'AGR-003'
 
+/** The beneficiary the Central rejects for insufficient margin. */
+export const MARGIN_BENEFICIARY = 'BEN-MARGIN'
+
+/** The agreement of the margin path. */
+export const MARGIN_AGREEMENT = 'AGR-004'
+
+/** The beneficiary whose status call the Central delays. */
+export const TIMEOUT_BENEFICIARY = 'BEN-TIMEOUT'
+
+/** The agreement of the timeout path. */
+export const TIMEOUT_AGREEMENT = 'AGR-005'
+
 /** The beneficiary nobody granted a consent to. */
 export const UNAUTHORIZED_BENEFICIARY = 'BEN-MARGIN'
 
@@ -78,6 +90,30 @@ export async function selectInstallments(
   await page.getByRole('button', { name: 'Continuar para a portabilidade' }).click()
   await expect(page).toHaveURL(/\/portabilidade\?/)
   await expect(page.getByLabel('Banco')).toBeVisible()
+}
+
+/**
+ * Selects the first eligible installment exposed by the agenda and advances
+ * to the portability screen. Returns the id of the selected installment.
+ *
+ * In the live environment the set of installments varies per beneficiary, so
+ * the test cannot rely on a hard-coded id (e.g. PAR-001). The checkbox's own
+ * accessible name is the source of truth.
+ *
+ * @param page the page of the test
+ * @returns the id of the selected installment
+ */
+export async function selectFirstInstallment(page: Page): Promise<string> {
+  const checkbox = page.getByRole('checkbox', { name: /Selecionar a parcela / }).first()
+  await expect(checkbox).toBeVisible()
+  const name = (await checkbox.getAttribute('aria-label')) ?? ''
+  const match = name.match(/Selecionar a parcela (.+)/)
+  const installmentId = match?.[1] ?? ''
+  await checkbox.check()
+  await page.getByRole('button', { name: 'Continuar para a portabilidade' }).click()
+  await expect(page).toHaveURL(/\/portabilidade\?/)
+  await expect(page.getByLabel('Banco')).toBeVisible()
+  return installmentId
 }
 
 /**
