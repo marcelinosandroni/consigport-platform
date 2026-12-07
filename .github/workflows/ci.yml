@@ -244,6 +244,8 @@ jobs:
 
   contracts:
     name: Contracts — Spectral, HMAC vector, breaking changes and dynamic test
+    needs: detect
+    if: needs.detect.outputs.stack == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -401,6 +403,8 @@ jobs:
 
   smoke:
     name: Stack Smoke — backend and mock against PostgreSQL 16
+    needs: detect
+    if: needs.detect.outputs.stack == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -719,7 +723,7 @@ jobs:
     name: Performance Smoke — k6
     # The k6 scripts arrive with the performance phase; same rule as the E2E job.
     needs: detect
-    if: needs.detect.outputs.k6 == 'true'
+    if: needs.detect.outputs.k6 == 'true' && needs.detect.outputs.stack == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
