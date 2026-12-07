@@ -2998,3 +2998,21 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 6. **Evidência local:** happy path 9/9 no Chromium; exception paths 2/2
    (`margin` e `audit`) contra a stack real; `check-docs`, `check-specs`,
    `check-architecture`, `check-theme-tokens` e `check-ai-log` verdes.
+
+---
+
+## Sessão #84 — Matriz de aceitação do PO rebaseada na develop atual
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `po/acceptance-criteria`
+- **Objetivo:** publicar a matriz de critérios de aceitação (90 ACs) sobre a
+  `develop` reestruturada.
+
+### Atividades Realizadas:
+1. **Rebase:** o arquivo `docs/acceptance-criteria/matriz-aceitacao.md` foi
+   reaplicado sobre a `develop` que já contém `frontend/`, `backend/`,
+   `central-convenios-mock-api/` e `central-convenios-mock-web/`.
+2. **Links:** `node SDD/SKILLS/check-docs/check-docs.mjs .` → 86 documentos,
+   todos os links relativos resolvem.
+3. **Escopo:** apenas documentação; nenhum código, contrato ou workflow tocado.
