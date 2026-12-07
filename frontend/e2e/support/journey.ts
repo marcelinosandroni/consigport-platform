@@ -36,7 +36,7 @@ export const TIMEOUT_AGREEMENT = 'AGR-005'
 /** The beneficiary nobody granted a consent to. */
 // A dedicated id: the margin scenario authorizes BEN-MARGIN, and the
 // no-consent assertion must hold in every project of the suite.
-export const UNAUTHORIZED_BENEFICIARY = 'BEN-NOCONSENT'
+export const UNAUTHORIZED_BENEFICIARY = 'BEN-NOAUTH'
 
 /** The protocol the Central gives to an operation: `PRT-yyyyMMdd-NNNN`. */
 export const PROTOCOL = /PRT-\d{8}-\d{4}/
