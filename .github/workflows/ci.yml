@@ -36,9 +36,12 @@ jobs:
       e2e: ${{ steps.suites.outputs.e2e }}
       mock-web-e2e: ${{ steps.suites.outputs.mock-web-e2e }}
       k6: ${{ steps.suites.outputs.k6 }}
+      stack: ${{ steps.suites.outputs.stack }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Look for the suites
         id: suites
@@ -57,6 +60,18 @@ jobs:
             echo "k6=true" >> "$GITHUB_OUTPUT"
           else
             echo "k6=false" >> "$GITHUB_OUTPUT"
+          fi
+          # A PR that touches only docs or workflow files does not need the
+          # stack: skip the two Playwright jobs instead of paying for them.
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "stack=true" >> "$GITHUB_OUTPUT"
+          else
+            base="${{ github.event.pull_request.base.sha }}"
+            if git diff --name-only "$base"...HEAD | grep -qE '^(frontend|backend|central-convenios-mock-api|central-convenios-mock-web|contracts|tests)/'; then
+              echo "stack=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "stack=false" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
   docs:
@@ -485,7 +500,7 @@ jobs:
     # The suite arrives with the feature phases; the job turns on by itself the
     # moment the specs exist, instead of pretending to be green.
     needs: detect
-    if: needs.detect.outputs.e2e == 'true'
+    if: needs.detect.outputs.e2e == 'true' && needs.detect.outputs.stack == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -509,8 +524,22 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --dir frontend
 
+      - name: Cache the Playwright browsers
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: playwright-${{ runner.os }}-
+
       - name: Install the browsers
-        run: pnpm --dir frontend exec -- playwright install --with-deps chromium firefox
+        # PRs prove Chromium (desktop + the named mobile viewport); Firefox is
+        # the nightly's job, so the PR does not download a second browser.
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pnpm --dir frontend exec -- playwright install --with-deps chromium
+          else
+            pnpm --dir frontend exec -- playwright install --with-deps chromium firefox
+          fi
 
       # The suite drives the interface against the running stack: the API, the
       # Central and the PostgreSQL are the ones the CI builds.
@@ -522,7 +551,8 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
+          nohup env MOCK_CONFIRMATION_DELAY_MS=1000 \
+            java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           # The suite runs the browser and the two JVMs on the same runner: the
@@ -567,8 +597,18 @@ jobs:
           tail -n 100 mock.log backend.log >&2 || true
           exit 1
 
+      - name: Build the end-to-end bundle
+        run: pnpm --dir frontend run pretest:e2e
+
       - name: Run the end-to-end suite
-        run: pnpm --dir frontend run test:e2e
+        # PRs run Chromium + the named mobile viewport (same browser binary);
+        # the full cross-browser matrix runs on develop/main and on the nightly.
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pnpm --dir frontend exec -- playwright test --project=chromium --project=mobile-390px
+          else
+            pnpm --dir frontend exec -- playwright test
+          fi
 
       - name: Upload the Playwright report
         if: always()
@@ -597,7 +637,7 @@ jobs:
   e2e-mock-web:
     name: E2E — Central Mock Web
     needs: detect
-    if: needs.detect.outputs.mock-web-e2e == 'true'
+    if: needs.detect.outputs.mock-web-e2e == 'true' && needs.detect.outputs.stack == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -620,6 +660,13 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --dir central-convenios-mock-web
+
+      - name: Cache the Playwright browsers
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-panel-${{ runner.os }}-${{ hashFiles('central-convenios-mock-web/pnpm-lock.yaml') }}
+          restore-keys: playwright-panel-${{ runner.os }}-
 
       - name: Install the browsers
         run: pnpm --dir central-convenios-mock-web exec -- playwright install --with-deps chromium
