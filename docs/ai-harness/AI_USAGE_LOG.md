@@ -3035,3 +3035,25 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    “Minhas operações”; `Taxa mensal` é `input[type=number]` e normaliza `2.0` → `2`.
 3. **Evidência local:** `playwright test e2e/happy-path --project=chromium` →
    **9/9** contra a stack real; `typecheck` ok; `lint` sem erros.
+
+---
+
+## Sessão #86 — E2E dos caminhos de exceção na estrutura nova
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `qa/e2e-exception-paths`
+- **Objetivo:** manter no PR apenas os cenários de exceção únicos e alinhá-los ao
+  fluxo de review + simulador.
+
+### Atividades Realizadas:
+1. **Movimentação:** specs para `frontend/e2e/exception-paths/`.
+2. **Journey:** `selectFirstInstallment` (primeira parcela pela accessible name,
+   sem id fixo) e os beneficiários `BEN-MARGIN`/`BEN-TIMEOUT`.
+3. **Config:** `E2E_BASE_URL` permite rodar contra um ambiente externo sem subir
+   o preview local.
+4. **Duplicatas removidas:** `idempotency`, `rejection`, `timeout`, `validation`
+   e `wake` já são cobertos pela suíte verde; restaram `margin` (rejeição por
+   margem) e `audit` (trilha de uma operação rejeitada).
+5. **Evidência local:** `playwright test e2e/exception-paths --project=chromium`
+   → **2/2** contra a stack real.
