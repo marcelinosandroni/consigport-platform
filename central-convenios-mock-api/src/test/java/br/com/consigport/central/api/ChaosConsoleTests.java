@@ -311,7 +311,7 @@ class ChaosConsoleTests {
         .andExpect(jsonPath("$.sleeping").value(false))
         .andExpect(jsonPath("$.confirmationDelaySeconds").value(2));
     mvc.perform(get("/_panel/registry"))
-        .andExpect(jsonPath("$.beneficiaries[*]", hasSize(4)))
+        .andExpect(jsonPath("$.beneficiaries[*]", hasSize(5)))
         .andExpect(jsonPath("$.agreements[*]", hasSize(5)))
         .andExpect(jsonPath("$.installments[*].parcelaId").value(org.hamcrest.Matchers.hasItem("PAR-001")));
   }

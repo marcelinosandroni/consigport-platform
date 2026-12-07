@@ -46,6 +46,12 @@ final class SeedData {
     fixtures.put(
         "BEN-TIMEOUT", List.of(parcela("PAR-201", "AGR-005", "500.00", "2026-12-25")));
 
+    // Exists in the Central but is never granted an opt-in: the E2E of the
+    // agenda needs a beneficiary that the 403 path can name without another
+    // test authorizing it first.
+    fixtures.put(
+        "BEN-NOAUTH", List.of(parcela("PAR-401", "AGR-002", "200.00", "2026-12-10")));
+
     return fixtures;
   }
 
@@ -56,6 +62,7 @@ final class SeedData {
     map.put("BEN-REJ", new InMemoryCentralStore.Beneficiario("BEN-REJ", "João Silva", "222.222.222-22", List.of("AGR-002"), Instant.parse("2026-11-02T00:00:00Z")));
     map.put("BEN-MARGIN", new InMemoryCentralStore.Beneficiario("BEN-MARGIN", "Carlos Mendes", "333.333.333-33", List.of("AGR-003"), Instant.parse("2026-11-03T00:00:00Z")));
     map.put("BEN-TIMEOUT", new InMemoryCentralStore.Beneficiario("BEN-TIMEOUT", "Fernanda Lima", "444.444.444-44", List.of("AGR-004"), Instant.parse("2026-11-04T00:00:00Z")));
+    map.put("BEN-NOAUTH", new InMemoryCentralStore.Beneficiario("BEN-NOAUTH", "Ana Souza", "555.555.555-55", List.of("AGR-002"), Instant.parse("2026-11-05T00:00:00Z")));
     return map;
   }
 

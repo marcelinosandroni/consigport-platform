@@ -57,8 +57,8 @@ class InMemoryCentralStorePainelTests {
   @Test
   void resetRestauraAsFixtures() {
     assertThat(store.agenda().keySet())
-        .containsExactlyInAnyOrder("BEN-001", "BEN-REJ", "BEN-MARGIN", "BEN-TIMEOUT");
-    assertThat(store.beneficiarios()).hasSize(4);
+        .containsExactlyInAnyOrder("BEN-001", "BEN-REJ", "BEN-MARGIN", "BEN-TIMEOUT", "BEN-NOAUTH");
+    assertThat(store.beneficiarios()).hasSize(5);
     assertThat(store.convenios()).hasSize(5);
     assertThat(store.eventos()).isNotEmpty();
     assertThat(store.snapshot().keySet())
@@ -228,7 +228,7 @@ class InMemoryCentralStorePainelTests {
   void removerConvenioReferenciadoEhBloqueadoELivreRemove() {
     InMemoryCentralStore.Remocao bloqueado = store.removerConvenio("AGR-002").orElseThrow();
     assertThat(bloqueado.removida()).isFalse();
-    assertThat(bloqueado.bloqueadoPor()).containsExactly("PAR-003");
+    assertThat(bloqueado.bloqueadoPor()).containsExactlyInAnyOrder("PAR-003", "PAR-401");
 
     InMemoryCentralStore.Remocao semReferencia =
         store.removerConvenio(store.registrarConvenio("AGR-099", "Livre").convenio().id())

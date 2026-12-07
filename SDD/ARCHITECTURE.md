@@ -187,6 +187,7 @@ central-convenios-mock-api/src/main/java/br/com/consigport/central/
 | `BEN-REJ` | `PAR-101` 250,00 | rejeição por sufixo |
 | `BEN-MARGIN` | `PAR-301` 6.000,00 | rejeição por margem (> 5.000,00) |
 | `BEN-TIMEOUT` | `PAR-201` 500,00 | dois primeiros GETs de status atrasam 6 s |
+| `BEN-NOAUTH` | `PAR-401` 200,00 | existe na Central, nunca recebe opt-in: a agenda responde `403` |
 
 Datas de desconto entre `2026-12-05` e `2027-05-05`, todas `ABERTA`.
 

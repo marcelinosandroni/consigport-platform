@@ -45,10 +45,10 @@ class PanelCadastrosControllerTests {
 
   @Test
   void listReturnsTheSeedBeneficiariesAndAgreements() throws Exception {
-    // Seed canônico §4: BEN-001, BEN-REJ, BEN-MARGIN, BEN-TIMEOUT.
+    // Seed canônico §4: BEN-001, BEN-REJ, BEN-MARGIN, BEN-TIMEOUT, BEN-NOAUTH.
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(4)))
+        .andExpect(jsonPath("$", hasSize(5)))
         .andExpect(jsonPath("$[*].id", hasItem("BEN-001")))
         .andExpect(jsonPath("$[?(@.id == 'BEN-001')].name", hasItem("Maria Oliveira")))
         .andExpect(jsonPath("$[?(@.id == 'BEN-001')].cpf", hasItem("111.111.111-11")))
@@ -105,10 +105,10 @@ class PanelCadastrosControllerTests {
         .andExpect(jsonPath("$.name").value("Ana Pereira"))
         .andExpect(jsonPath("$.cpf").value("111.111.111-11"));
 
-    // 4 do seed + 1 criado.
+    // 5 do seed + 1 criado.
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(5)))
+        .andExpect(jsonPath("$", hasSize(6)))
         .andExpect(jsonPath("$[*].id", hasItem("BEN-100")));
   }
 
@@ -124,7 +124,7 @@ class PanelCadastrosControllerTests {
 
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(4)));
+        .andExpect(jsonPath("$", hasSize(5)));
   }
 
   @Test
@@ -176,7 +176,7 @@ class PanelCadastrosControllerTests {
     mvc.perform(delete("/_panel/beneficiarios/BEN-200")).andExpect(status().isNoContent());
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(4)));
+        .andExpect(jsonPath("$", hasSize(5)));
   }
 
   @Test
@@ -193,7 +193,7 @@ class PanelCadastrosControllerTests {
             org.hamcrest.Matchers.containsString("PAR-003")));
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(4)));
+        .andExpect(jsonPath("$", hasSize(5)));
   }
 
   @Test
@@ -215,7 +215,7 @@ class PanelCadastrosControllerTests {
 
     mvc.perform(get("/_panel/beneficiarios"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$", hasSize(4)))
+        .andExpect(jsonPath("$", hasSize(5)))
         .andExpect(jsonPath("$[*].id", hasItem("BEN-001")))
         .andExpect(jsonPath("$[*].id", hasItem("BEN-REJ")))
         .andExpect(jsonPath("$[*].name", hasItem("Maria Oliveira")));
