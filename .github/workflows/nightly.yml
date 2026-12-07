@@ -22,7 +22,7 @@ env:
   JAVA_VERSION: '21'
   OASDIFF_VERSION: 'v1.39.0'
   SCHEMATHESIS_VERSION: '4.34.4'
-  K6_VERSION: 'v0.57.0'
+  K6_VERSION: '0.57.0'
 
 jobs:
   production-watch:

@@ -28,7 +28,7 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
-  K6_VERSION: 'v0.57.0'
+  K6_VERSION: '0.57.0'
 
 jobs:
   release-please:
