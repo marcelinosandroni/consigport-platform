@@ -30,10 +30,4 @@ test.describe('Autorização do convênio (opt-in)', () => {
     await expect(agenda.getByText('PAR-003')).toBeVisible()
   })
 
-  test('recusa a agenda de quem nunca deu consentimento', async ({ page }) => {
-    await page.goto(`/agenda?beneficiaryId=BEN-MARGIN`)
-
-    await expect(page.getByText('Autorize o convênio para continuar.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Autorizar convênio' })).toBeVisible()
-  })
 })
