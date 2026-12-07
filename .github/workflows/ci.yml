@@ -529,7 +529,7 @@ jobs:
         run: pnpm install --frozen-lockfile --dir frontend
 
       - name: Cache the Playwright browsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
@@ -666,7 +666,7 @@ jobs:
         run: pnpm install --frozen-lockfile --dir central-convenios-mock-web
 
       - name: Cache the Playwright browsers
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-panel-${{ runner.os }}-${{ hashFiles('central-convenios-mock-web/pnpm-lock.yaml') }}
@@ -923,7 +923,7 @@ jobs:
 
       - name: Cache the database of the dependency check
         if: always()
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: dependency-check-data
           key: dependency-check-nvd-v12-${{ runner.os }}-${{ github.run_number }}
