@@ -20,9 +20,9 @@ describe('formatDate', () => {
 
 describe('formatDateTime', () => {
   it('shows the instant in the language and the zone of the reader', () => {
-    // The instant is built in the local zone, so the expectation holds
-    // wherever the test runs.
-    const instant = new Date(2026, 10, 28, 15, 30, 0)
+    // The formatter pins America/Sao_Paulo: the instant must carry that
+    // offset, or the runner's clock would move the hour of the assertion.
+    const instant = new Date('2026-11-28T15:30:00-03:00')
 
     expect(formatDateTime(instant.toISOString(), 'pt-BR')).toBe('28 de nov. de 2026, 15:30')
     expect(formatDateTime(instant.toISOString(), 'en')).toBe('Nov 28, 2026, 3:30 PM')
