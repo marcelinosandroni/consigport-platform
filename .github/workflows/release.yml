@@ -164,7 +164,7 @@ jobs:
       - name: Set up k6
         uses: grafana/setup-k6-action@v1.3.0
         with:
-          version: ${{ env.K6_VERSION }}
+          k6-version: ${{ env.K6_VERSION }}
 
       - name: Start PostgreSQL 16
         run: docker compose up -d --wait postgres
