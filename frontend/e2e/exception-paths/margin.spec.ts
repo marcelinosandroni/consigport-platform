@@ -23,11 +23,11 @@ test.describe('Rejeição por margem insuficiente (BEN-MARGIN)', () => {
     const protocol = await submitOperation(page)
     expect(protocol).toMatch(PROTOCOL)
 
-    await page.getByRole('link', { name: 'Acompanhar operação' }).click()
     await expect(page).toHaveURL(/\/operacoes\?operationId=/)
 
     await expect(page.getByText('Rejeitada', { exact: true })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText('Motivo da rejeição')).toBeVisible()
+    await expect(page.getByText('MARGIN_INSUFFICIENT', { exact: true })).toBeVisible()
     await expect(page.getByText('Operação encerrada.', { exact: true })).toBeVisible()
   })
 })

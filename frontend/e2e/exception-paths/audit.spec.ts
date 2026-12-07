@@ -24,7 +24,6 @@ test.describe('Operação rejeitada na auditoria', () => {
     const protocol = await submitOperation(page)
     expect(protocol).toMatch(PROTOCOL)
 
-    await page.getByRole('link', { name: 'Acompanhar operação' }).click()
     await expect(page).toHaveURL(/\/operacoes\?operationId=/)
     await expect(page.getByText('Rejeitada', { exact: true })).toBeVisible({ timeout: 60_000 })
 
@@ -33,10 +32,8 @@ test.describe('Operação rejeitada na auditoria', () => {
     await expect(page).toHaveURL(/\/auditoria\?operationId=/)
 
     // A trilha é exibida e carrega o evento de rejeição da Central.
-    const eventCount = await page.getByRole('listitem').count()
-    expect(eventCount).toBeGreaterThan(0)
-    await expect(
-      page.getByRole('listitem').filter({ hasText: /rejeit|margem insuficiente|MARGIN_INSUFFICIENT|Rejeitada/ })
-    ).toBeVisible({ timeout: 30_000 })
+    const trail = page.getByRole('list').filter({ hasText: 'Operação criada' })
+    await expect(trail.getByText('Operação criada')).toBeVisible()
+    await expect(trail.getByText('Operação rejeitada')).toBeVisible()
   })
 })
