@@ -28,7 +28,7 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
-  K6_VERSION: 'v0.57.0'
+  K6_VERSION: '0.57.0'
 
 jobs:
   release-please:
@@ -164,7 +164,7 @@ jobs:
       - name: Set up k6
         uses: grafana/setup-k6-action@v1.3.0
         with:
-          version: ${{ env.K6_VERSION }}
+          k6-version: ${{ env.K6_VERSION }}
 
       - name: Start PostgreSQL 16
         run: docker compose up -d --wait postgres
