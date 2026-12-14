@@ -49,7 +49,7 @@
     <archunit.version>1.4.2</archunit.version>
     <springdoc.version>2.8.9</springdoc.version>
     <testcontainers.version>1.21.1</testcontainers.version>
-    <resilience4j.version>2.3.0</resilience4j.version>
+    <resilience4j.version>2.4.0</resilience4j.version>
 
     <!-- Overrides the driver version of the Spring Boot BOM: CVE-2026-54291
          (SCRAM-SHA-256-PLUS downgrade) is fixed in 42.7.12. -->
