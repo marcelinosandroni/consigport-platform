@@ -3120,3 +3120,29 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 2. **7.2** E2E do `develop`: `183 passed` nos três projetos (chromium, firefox, mobile-390px) e `E2E — Central Mock Web` verde.
 3. **7.5** CD Develop verde nas imagens (4 publicadas com `sha-<full>`), mas o job de deploy é pulado: faltam a variável `DEV_DEPLOY_ENABLED=true` e os secrets `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`.
 4. **7.6** release `v1.1.0` continua aguardando decisão do owner.
+
+---
+
+## Sessão #90 — CD Develop: deploy DEV endurecido e runbook
+
+- **Data:** 2026-12-17
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/cd-develop-deploy-hardening` (PR → `develop`)
+- **Objetivo:** deixar o job de deploy do DEV completo e com secrets tratadas
+  com segurança, e documentar o bootstrap da VM.
+
+### Atividades Realizadas:
+1. **Secrets por `env:`** nos steps (nunca `${{ secrets.X }}` dentro de `run:`),
+   `umask 077`, chave e `known_hosts` em modo 600.
+2. **`EC2_SSH_HOST_KEY` opcional:** quando existe, o `known_hosts` é a chave
+   fixada (sem trust-on-first-use); ausente, cai no `ssh-keyscan` com aviso.
+3. **`ssh -o BatchMode=yes`** em todos os passos.
+4. **Probes que falham de verdade:** antes, o loop terminava sem `exit 1` se
+   nenhum `curl` respondesse. Agora cada probe marca `failed=1` e o job sai 1.
+5. **Checagem da imagem em execução:** o último passo compara `docker inspect`
+   dos quatro serviços com `sha-<commit>`; a VM com tag antiga derruba o job.
+6. **Runbook em `docs/process/DEPLOY.md`:** pré-requisitos, bootstrap da VM
+   (Docker, `/opt/consigport`, `/etc/consigport/dev.env` com `openssl rand`),
+   PAT do GHCR só com `read:packages`, comandos `gh secret/variable/environment`,
+   tabela de regras de segurança, rotação, verificação e rollback.
+7. **PLAN 7.5** atualizada: bloqueio é só a criação dos registros pelo owner.

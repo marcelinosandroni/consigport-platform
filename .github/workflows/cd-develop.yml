@@ -119,6 +119,8 @@ jobs:
   deploy:
     name: Deploy the DEV stack
     needs: images
+    # Desligado por padrão: só roda quando o owner liga a variável. A VM e as
+    # chaves vivem nos secrets do repositório — nunca em arquivo versionado.
     if: ${{ vars.DEV_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     environment:
@@ -128,38 +130,92 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install the deploy key
+        # Os secrets entram por env, nunca interpolados direto no script: assim
+        # um valor com aspas, quebra de linha ou `$()` não vira comando.
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.EC2_SSH_KEY }}
+          SSH_HOST: ${{ secrets.EC2_HOST }}
+          SSH_HOST_KEY: ${{ secrets.EC2_SSH_HOST_KEY }}
         run: |
+          set -euo pipefail
+          umask 077
           mkdir -p ~/.ssh
-          printf '%s\n' "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
+          if [ -n "${SSH_HOST_KEY:-}" ]; then
+            # Chave do host fixada num secret: sem trust-on-first-use, sem MITM.
+            printf '%s\n' "$SSH_HOST_KEY" > ~/.ssh/known_hosts
+          else
+            echo "::warning::EC2_SSH_HOST_KEY ausente; aceitando a chave que o host apresentar (ssh-keyscan)."
+            ssh-keyscan -H "$SSH_HOST" > ~/.ssh/known_hosts
+          fi
+          chmod 600 ~/.ssh/known_hosts
 
       - name: Pull and restart the stack on the VM
+        env:
+          SSH_HOST: ${{ secrets.EC2_HOST }}
+          SSH_USER: ${{ secrets.EC2_USER }}
+          IMAGE_TAG: sha-${{ github.sha }}
         run: |
-          ssh "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" bash -s <<'REMOTE'
+          set -euo pipefail
+          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "IMAGE_TAG='$IMAGE_TAG' bash -s" <<'REMOTE'
           set -euo pipefail
           cd /opt/consigport
-          export IMAGE_TAG='${{ env.IMAGE_TAG }}'
+          # O dev.env traz os segredos (modo 600, dono root): o compose o lê
+          # como arquivo de ambiente, e nada dele é ecoado no log.
           docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml pull
           docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml up -d --wait --wait-timeout 300
           REMOTE
 
       - name: Check the four health probes
+        env:
+          SSH_HOST: ${{ secrets.EC2_HOST }}
+          SSH_USER: ${{ secrets.EC2_USER }}
         run: |
-          ssh "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" bash -s <<'REMOTE'
           set -euo pipefail
+          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" bash -s <<'REMOTE'
+          set -uo pipefail
+          failed=0
           for probe in \
             http://localhost:8080/actuator/health \
             http://localhost:8081/actuator/health \
             http://localhost:5173/ \
             http://localhost:5174/; do
+            ok=0
             for attempt in $(seq 1 30); do
-              if curl -fsS "$probe" > /dev/null; then
-                echo "ok ${probe}"
+              if curl -fsS --max-time 10 "$probe" > /dev/null; then
+                ok=1
                 break
               fi
               sleep 2
             done
+            if [ "$ok" -eq 1 ]; then
+              echo "ok ${probe}"
+            else
+              echo "probe falhou: ${probe}" >&2
+              failed=1
+            fi
+          done
+          exit "$failed"
+          REMOTE
+
+      - name: Check the running image matches the commit
+        env:
+          SSH_HOST: ${{ secrets.EC2_HOST }}
+          SSH_USER: ${{ secrets.EC2_USER }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "IMAGE_TAG='$IMAGE_TAG' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd /opt/consigport
+          for service in backend central-convenios-mock-api frontend central-convenios-mock-web; do
+            cid=$(docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml ps -q "$service" | head -1)
+            image=$(docker inspect --format '{{.Config.Image}}' "$cid")
+            case "$image" in
+              *:"$IMAGE_TAG") echo "ok ${service} ${image}" ;;
+              *) echo "esperado ${IMAGE_TAG}, ${service} roda ${image}" >&2; exit 1 ;;
+            esac
           done
           REMOTE
 

@@ -73,16 +73,116 @@ exatamente os três recursos acima.)
 O staging foi aposentado (07/12/2026). A homologação agora é o **DEV permanente
 na VM**, alimentado por todo merge em `develop`:
 
-- `cd-develop` publica as imagens `sha-<short>` no GHCR e roda
-  `compose.dev.yaml` na VM.
-- Quatro health probes: backend `:8080`, mock `:8081`, front `:5173`,
-  painel `:5174`.
+- `cd-develop` publica as imagens `sha-<commit completo>` no GHCR (`images`) e
+  roda `compose.dev.yaml` na VM (`deploy`).
+- Quatro health probes depois do `up`: backend `:8080`, mock `:8081`, front
+  `:5173`, painel `:5174`. **Probe que não responde derruba o job** — o deploy
+  não passa com um serviço fora.
+- O último passo confere que o container em execução roda exatamente a imagem
+  `sha-<commit>`; se a VM tiver ficado com a tag anterior, o job falha.
 - O owner valida em `consigport.dev.marcelinosandroni.com` e
   `payrollhub.dev.marcelinosandroni.com` antes de pedir uma release.
 - Rollback: redisparar `cd-develop` no commit anterior (as imagens são
-  `sha-<short>`).
-- Segredos: `/etc/consigport/dev.env` (mode 600) + secrets `EC2_HOST`,
-  `EC2_USER`, `EC2_SSH_KEY`; variável de repositório `DEV_DEPLOY_ENABLED=true`.
+  `sha-<commit>`, então voltar é redeploy, não `git revert`).
+- O TLS/domínio dos dois hosts é camada separada (proxy na frente das portas
+  5173/5174); o workflow fala direto com o compose.
+
+### 1. Pré-requisitos na VM
+
+| Item | Valor |
+|---|---|
+| SO | Ubuntu 22.04/24.04 (ou Amazon Linux com Docker CE) |
+| Docker | Engine + plugin `docker compose v2` |
+| Usuário do deploy | aquele do secret `EC2_USER`, com acesso ao grupo `docker` |
+| Diretório do stack | `/opt/consigport` com `compose.dev.yaml` |
+| Segredos do stack | `/etc/consigport/dev.env` (modo `600`, dono `root`) |
+| Portas liberadas no security group | `22` (do GitHub Actions), `8080`, `8081`, `5173`, `5174` (ou só do proxy) |
+| Pacotes GHCR | privados → a VM precisa de `docker login ghcr.io` com PAT `read:packages` |
+
+### 2. Bootstrap da VM (uma vez)
+
+```bash
+# Docker Engine + compose plugin (Ubuntu)
+sudo apt-get update && sudo apt-get install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker "$USER"
+```
+
+```bash
+# O stack: só o compose.dev.yaml é necessário
+sudo mkdir -p /opt/consigport /etc/consigport
+sudo chown "$USER" /opt/consigport
+git clone --depth 1 --branch develop https://github.com/marcelinosandroni/consigport-platform.git /opt/consigport
+# (ou copie só compose.dev.yaml; o workflow faz `cd /opt/consigport`)
+```
+
+```bash
+# /etc/consigport/dev.env — segredos do stack, nunca versionados
+sudo install -d -m 700 /etc/consigport
+sudo sh -c 'umask 077; cat > /etc/consigport/dev.env' <<EOF
+POSTGRES_PASSWORD=$(openssl rand -hex 32)
+HMAC_SECRET=$(openssl rand -hex 32)
+MOCK_HMAC_SECRET=$(openssl rand -hex 32)
+CORS_ALLOWED_ORIGINS=https://consigport.dev.marcelinosandroni.com,https://payrollhub.dev.marcelinosandroni.com
+EOF
+sudo chmod 600 /etc/consigport/dev.env && sudo chown root:root /etc/consigport/dev.env
+```
+
+```bash
+# Acesso ao GHCR pelos job tokens: PAT classic com escopo APENAS read:packages
+printf '%s' "$GHCR_PAT" | docker login ghcr.io -u marcelinosandroni --password-stdin
+```
+
+O PAT fica em `~/.docker/config.json` do usuário do deploy. Não use token com
+`write:packages` na VM: ela só lê.
+
+### 3. Registros no GitHub (uma vez)
+
+```bash
+# Chave de deploy dedicada (sem passphrase, só para este pipeline)
+ssh-keygen -t ed25519 -C "github-actions:cd-develop" -f ~/.ssh/consigport_dev_deploy -N ""
+ssh-copy-id -i ~/.ssh/consigport_dev_deploy.pub "$EC2_USER@$EC2_HOST"
+
+gh secret set EC2_HOST --body "$EC2_HOST"
+gh secret set EC2_USER --body "$EC2_USER"
+gh secret set EC2_SSH_KEY < ~/.ssh/consigport_dev_deploy
+
+# Opcional, recomendado: fixa a chave do host (sem trust-on-first-use)
+ssh-keyscan -H "$EC2_HOST" | gh secret set EC2_SSH_HOST_KEY
+
+# O environment guarda a aprovação humana, se você quiser exigir uma
+gh api -X PUT repos/marcelinosandroni/consigport-platform/environments/dev
+
+# Liga o deploy (desligado: sem a variável o job é pulado)
+gh variable set DEV_DEPLOY_ENABLED --body true
+```
+
+### 4. Segurança das secrets
+
+| Regra | Por quê |
+|---|---|
+| Secrets só em `env:` do step, nunca `${{ secrets.X }}` dentro de `run:` | um valor com aspas, `$()` ou quebra de linha não vira comando |
+| `umask 077` e `chmod 600` na chave e no `known_hosts` | o arquivo existe só enquanto o step roda, e só o dono lê |
+| `EC2_SSH_HOST_KEY` (secret) em vez de `ssh-keyscan` | sem TOFU: um DNS/host comprometido não vira MITM do deploy |
+| `ssh -o BatchMode=yes` | falha em vez de pedir senha; o job não pendura |
+| PAT do GHCR com `read:packages` só | vazamento na VM não publica imagem |
+| `/etc/consigport/dev.env` modo 600, dono root | segredos do stack fora do git e fora do ubuntu user leitura livre |
+| Nenhum segredo ecoado no log | o `pull`/`up` usa `--env-file`; o workflow não imprime o arquivo |
+| Rotação | chave: gerar par novo, `ssh-copy-id`, trocar `EC2_SSH_KEY`, remover a chave antiga do `authorized_keys`. `dev.env`: trocar os valores e rodar `cd-develop` (`up -d` recria os containers) |
+
+### 5. Verificação depois do deploy
+
+```bash
+gh run list --workflow=cd-develop.yml --limit 1
+# job "Deploy the DEV stack" verde + "Report the deployed SHA" no summary
+ssh "$EC2_USER@$EC2_HOST" 'docker compose --env-file /etc/consigport/dev.env -f /opt/consigport/compose.dev.yaml ps'
+```
+
+Se o job `deploy` aparecer como **skipped**, a variável `DEV_DEPLOY_ENABLED`
+não está `true` ou o environment `dev` está esperando aprovação.
 
 O deploy de produção continua manual: `cd-production` por `workflow_dispatch`,
 com aprovação do environment `production`. Nenhuma tag dispara deploy.
