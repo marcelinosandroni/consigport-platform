@@ -6,6 +6,7 @@ import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
+import { JourneyStepper } from '../../../shared/ui/journey-stepper.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { HydratingOperation } from '../ui/hydrating-operation.tsx'
@@ -38,6 +39,7 @@ export const TEST_OPERATIONS = [
 function OperationShell({ t, children }: { readonly t: Translator; children: ReactNode }) {
   return (
     <section className='flex flex-col gap-space-lg'>
+      <JourneyStepper t={t} current={5} />
       <PageHeader
         eyebrow={t('operations.eyebrow')}
         title={t('operations.title')}

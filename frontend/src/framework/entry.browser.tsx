@@ -10,6 +10,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { rscStream } from 'rsc-html-stream/client'
 import type { RscPayload } from './entry.rsc'
 import { GlobalErrorBoundary } from './error-boundary'
+import { HydrationMarker } from './hydration-marker'
 import { createRscRenderRequest } from './request'
 
 async function main() {
@@ -72,6 +73,7 @@ async function main() {
   const browserRoot = (
     <React.StrictMode>
       <GlobalErrorBoundary>
+        <HydrationMarker />
         <BrowserRoot />
       </GlobalErrorBoundary>
     </React.StrictMode>
@@ -83,6 +85,7 @@ async function main() {
       formState: initialPayload.formState,
     })
   }
+
 
   // implement server HMR by triggering re-fetch/render of RSC upon server code change
   if (import.meta.hot) {

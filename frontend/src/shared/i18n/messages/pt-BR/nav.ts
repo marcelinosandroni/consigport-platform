@@ -1,5 +1,6 @@
 export const nav = {
   "label": "Navegação principal",
+  "search": "Buscar",
   "home": "Início",
   "authorization": "Autorizar",
   "portability": "Portabilidade",

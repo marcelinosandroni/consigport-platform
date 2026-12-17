@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/test'
 
 import { HAPPY_AGREEMENT, HAPPY_BENEFICIARY } from './support/journey.ts'
 
@@ -46,18 +46,19 @@ test.describe('A navegação só por teclado', () => {
     await page.goto('/')
 
     // Walk the tab order until the navigation link the test wants is the one
-    // the keyboard is on: no mouse, no shortcut, just Tab.
-    const authorizeLink = page.getByRole('link', { name: 'Autorizar', exact: true })
+    // the keyboard is on: no mouse, no shortcut, just Tab. A navegação é a da
+    // jornada (BUSCAR · MINHAS OPERAÇÕES), não mais uma lista de destinos.
+    const searchLink = page.getByRole('link', { name: 'Buscar', exact: true })
     for (let step = 0; step < 16; step += 1) {
       await page.keyboard.press('Tab')
-      if (await authorizeLink.evaluate((element) => element === document.activeElement)) {
+      if (await searchLink.evaluate((element) => element === document.activeElement)) {
         break
       }
     }
-    await expect(authorizeLink).toBeFocused()
+    await expect(searchLink).toBeFocused()
 
     await page.keyboard.press('Enter')
-    await expect(page).toHaveURL('/autorizacao')
+    await expect(page).toHaveURL('/busca')
   })
 
   test('o consentimento inteiro é digitado e enviado pelo teclado', async ({ page }) => {
@@ -67,6 +68,10 @@ test.describe('A navegação só por teclado', () => {
     await page.keyboard.type(HAPPY_BENEFICIARY)
     await page.getByLabel('Convênio').focus()
     await page.keyboard.type(HAPPY_AGREEMENT)
+
+    // O opt-in é explícito: o teclado marca o visto como o mouse marcaria.
+    await page.getByRole('checkbox').focus()
+    await page.keyboard.press('Space')
 
     // The submit answers to the Enter of the keyboard like it answers to a
     // click, and the journey opens the agenda of the beneficiary.

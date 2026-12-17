@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/test'
 
 import { authorize, HAPPY_AGREEMENT, HAPPY_BENEFICIARY, REVIEW_CTA } from './support/journey.ts'
 
@@ -32,14 +32,30 @@ const fillAccount = async (page: import('@playwright/test').Page) => {
   await page.getByLabel('Conta').fill('56789-0')
 }
 
+/**
+ * O aviso só é montado quando o ambiente liga a flag (`VITE_WAKE_ENABLED`):
+ * fora do Render não há serviço dormindo para anunciar. Rodando contra um
+ * servidor já de pé (`E2E_BASE_URL`), o teste pede a flag explicitamente em
+ * vez de falhar por um aviso que, por desenho, não deveria existir.
+ */
+const avisoLigado =
+  process.env.E2E_BASE_URL === undefined || process.env.VITE_WAKE_ENABLED === 'true'
+
 test.describe('o despertar dos serviços', () => {
+  test.skip(
+    !avisoLigado,
+    'exige VITE_WAKE_ENABLED=true no servidor (o aviso é feature de produção)',
+  );
+
   test('pinta a casca primeiro, avisa e estima a espera', async ({ page }) => {
     await silenceTheProbe(page)
 
     // The shell paints before the services answer: navigation never waits
     // on a warm backend.
+    // A casca é o que se mede aqui: sem esperar a hidratação, senão o tempo
+    // medido é o da interface — que é outra promessa.
     const startedAt = Date.now()
-    await page.goto('/agenda?beneficiaryId=BEN-001')
+    await page.goto('/agenda?beneficiaryId=BEN-001', { hydrated: false } as never)
     await expect(page.getByRole('banner')).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible()
     expect(Date.now() - startedAt).toBeLessThan(1000)

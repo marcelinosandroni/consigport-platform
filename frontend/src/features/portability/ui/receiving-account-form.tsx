@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { ReactNode } from 'react'
@@ -95,6 +95,11 @@ export function ReceivingAccountForm({
 
   const wake = useWakeProbe()
   const [state, formAction, pending] = useActionState(submitPortabilityOperation, INITIAL_STATE)
+  // O envio sai do onSubmit, não do `action` do form: sem a transição o React
+  // avisa que a ação assíncrona foi chamada fora de uma, e o `pending` do
+  // useActionState deixa de refletir o envio (o botão podia ser clicado duas
+  // vezes durante a espera).
+  const [, startTransition] = useTransition()
 
   // Navigate to the operations page when the submission succeeds.
   // The server action returns a success state with the operationId, so we
@@ -127,7 +132,9 @@ export function ReceivingAccountForm({
 
     // Submit via the server action directly (bypasses native form submit).
     const formData = new FormData(form.current!)
-    formAction(formData)
+    startTransition(() => {
+      formAction(formData)
+    })
   }
 
   const fieldError = (field: string): string | undefined =>

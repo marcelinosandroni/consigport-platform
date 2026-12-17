@@ -16,4 +16,15 @@ export const home = {
   "guaranteeAuditNote": "Append-only on PostgreSQL",
   "systemState": "System state",
   "systemStateBody": "The Central de Convênios is queried on every operation. If it is waking up, the notice with the estimated time appears here."
+,
+  "previewTitle": "Operation at the Central",
+  "previewProtocol": "Protocol",
+  "previewStatus": "Completed",
+  "previewInstallment": "Current installment",
+  "previewNew": "New installment",
+  "previewSavings": "Monthly savings",
+  "previewCet": "APR",
+  "previewAccount": "Receiving account",
+  "previewIdem": "Idempotency key",
+  "previewNote": "Reference values from a completed operation — not production data."
 } as const

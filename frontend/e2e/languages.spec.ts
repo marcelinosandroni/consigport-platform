@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/test'
 
 import { HAPPY_AGREEMENT, HAPPY_BENEFICIARY, REVIEW_CTA } from './support/journey.ts'
 
@@ -18,13 +18,17 @@ test.describe('Os idiomas da interface', () => {
 
     // The default of the platform is Portuguese.
     await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR')
-    await expect(page.getByRole('link', { name: 'Portabilidade', exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Minhas operações' }),
+    ).toBeVisible()
 
-    await page.getByRole('combobox').selectOption('en')
+    await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en')
 
     // The client changes at once: the shell speaks the new language without a
     // request, and the choice is persisted for the next one.
-    await expect(page.getByRole('link', { name: 'Portability', exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My operations' }),
+    ).toBeVisible()
     await expect(page.getByRole('link', { name: 'Skip to content', exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.cookie)).toContain('consigport-locale=en')
 
@@ -32,16 +36,20 @@ test.describe('Os idiomas da interface', () => {
     // the English one, not the default.
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-    await expect(page.getByRole('link', { name: 'Portability', exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'My operations' }),
+    ).toBeVisible()
   })
 
   test('o espanhol percorre o fluxo e a API responde no mesmo idioma', async ({ page }) => {
     await page.goto('/autorizacao')
-    await page.getByRole('combobox').selectOption('es')
+    await page.getByRole('combobox', { name: 'Idioma' }).selectOption('es')
 
     // The consent, in Spanish, from the labels to the answer.
     await page.getByLabel('Beneficiario').fill(HAPPY_BENEFICIARY)
     await page.getByLabel('Convenio').fill(HAPPY_AGREEMENT)
+    // O opt-in é explícito em qualquer idioma: sem ele o botão não habilita.
+    await page.getByRole('checkbox').check()
     await page.getByRole('button', { name: 'Autorizar' }).click()
 
     await expect(page).toHaveURL(new RegExp(`/agenda\\?beneficiaryId=${HAPPY_BENEFICIARY}`))

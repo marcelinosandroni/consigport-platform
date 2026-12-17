@@ -30,7 +30,7 @@ export const operations = {
   "unavailable": "No se pudo consultar la operación.",
   "audit": "Ver la traza de auditoría",
   "backHome": "Volver al inicio",
-  "realtime": "Sincronización en tiempo real",
+  "realtime": "Actualización automática",
   "stepAuthorize": "Autorizar",
   "stepChoose": "Elegir cuotas",
   "stepAccount": "Cuenta de recepción",
@@ -57,4 +57,6 @@ export const operations = {
   "selectOperation": "Seleccionar operación",
   "selectOperationPlaceholder": "Elija una operación...",
   "selectHint": "Las operaciones de prueba vienen del mock de la Central."
+,
+  "processingWindow": "Procesando en la Central · tarda de 4 a 60 segundos"
 } as const

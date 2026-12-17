@@ -90,12 +90,19 @@ describe('HomePage', () => {
     }
   })
 
-  it('invents no metric anywhere on the page', () => {
+  it('invents no metric outside the block marked as demonstration', () => {
     const { container } = renderHome()
 
-    // The only digits on the screen belong to the steps of the flow (01–04)
-    // and to the HTTP code of the consent guarantee.
-    expect(container.textContent).not.toContain('%')
+    // A landing não afirma número que não consegue provar. A única exceção é
+    // o cartão de vitrine da operação, que carrega `data-demo` e diz, nele
+    // mesmo, que os valores são de referência.
+    const demo = container.querySelector('[data-demo="true"]')
+    expect(demo).not.toBeNull()
+
+    const copy = container.cloneNode(true) as HTMLElement
+    copy.querySelectorAll('[data-demo="true"]').forEach((node) => node.remove())
+
+    expect(copy.textContent).not.toContain('%')
   })
 
   it('shows the flow, with the consent as the step in progress', () => {

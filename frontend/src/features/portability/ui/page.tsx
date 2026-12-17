@@ -8,6 +8,7 @@ import { createTranslator } from '../../../shared/i18n/server.ts'
 import { DEFAULT_LOCALE, type SupportedLocale } from '../../../shared/i18n/locales.ts'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
+import { JourneyStepper } from '../../../shared/ui/journey-stepper.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { ReceivingAccountForm } from './receiving-account-form.tsx'
@@ -46,6 +47,7 @@ const agendaHref = (beneficiaryId: string): string =>
 function PortabilityShell({ t, children }: { t: (key: string, fallback?: string) => string; children: React.ReactNode }) {
   return (
     <section className='flex flex-col gap-space-lg'>
+      <JourneyStepper t={t} current={4} />
       <PageHeader
         eyebrow={t('portability.eyebrow')}
         title={t('portability.title')}

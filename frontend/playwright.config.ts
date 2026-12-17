@@ -77,6 +77,8 @@ export default defineConfig({
     ? undefined
     : {
         command: 'npm run preview -- --port 5173 --host 127.0.0.1 --strictPort',
+        // O aviso de despertar (Render free tier) só existe com a flag ligada.
+        env: { VITE_WAKE_ENABLED: 'true' },
         url: 'http://127.0.0.1:5173/',
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,
