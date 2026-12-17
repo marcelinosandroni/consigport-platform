@@ -3084,3 +3084,7 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 8. **7.9:** perfil `e2e` do mock (`application-e2e.yml`); o CI sobe o mock com
    `--spring.profiles.active=e2e`.
 9. **Evidência:** bloco novo em `SDD/docs/EVIDENCE.md`.
+10. **CD Develop (7.5):** o pipeline estava vermelho desde 07/12 porque as imagens
+    Java copiam `target/*.jar` e o workflow não rodava Maven. Adicionados
+    `setup-java` + `./mvnw -DskipTests package -pl <módulo> -am` para as duas
+    linhas Java da matriz.

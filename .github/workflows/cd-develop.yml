@@ -25,6 +25,7 @@ env:
   IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
   IMAGE_TAG: sha-${{ github.sha }}
   NODE_VERSION: '24'
+  JAVA_VERSION: '21'
 
 jobs:
   images:
@@ -38,18 +39,22 @@ jobs:
             dockerfile: backend/Dockerfile
             context: .
             web: ''
+            module: backend
           - image: central-convenios-mock-api
             dockerfile: central-convenios-mock-api/Dockerfile
             context: .
             web: ''
+            module: central-convenios-mock-api
           - image: frontend
             dockerfile: frontend/Dockerfile
             context: .
             web: frontend
+            module: ''
           - image: central-convenios-mock-web
             dockerfile: central-convenios-mock-web/Dockerfile
             context: ./central-convenios-mock-web
             web: central-convenios-mock-web
+            module: ''
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
@@ -63,6 +68,21 @@ jobs:
       - name: Install pnpm
         if: matrix.web != ''
         run: corepack enable && corepack prepare pnpm@12.15.0 --activate
+
+      - name: Set up Java
+        if: matrix.web == ''
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      # As duas imagens Java empacotam o jar construído no host: o Dockerfile
+      # só copia target/*.jar. Sem este passo o build da imagem falha com
+      # "not found" no jar — foi o que manteve o CD Develop vermelho desde 07/12.
+      - name: Build the jar
+        if: matrix.web == ''
+        run: ./mvnw -B -DskipTests package -pl ${{ matrix.module }} -am
 
       # The two web images ship the bundle built on the host: the CI builds it
       # with the DEV API base before docker sees the Dockerfile.
