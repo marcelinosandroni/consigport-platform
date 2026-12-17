@@ -12,7 +12,9 @@ import { test as base, expect } from '@playwright/test'
  * The specs import `test` and `expect` from here instead of `@playwright/test`.
  */
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  // O nome `use` do fixture do Playwright confunde a regra de hooks do ESLint;
+  // o parâmetro é livre, então aqui ele se chama `provide`.
+  page: async ({ page }, provide) => {
     const original = page.goto.bind(page)
     page.goto = (async (
       url: string,
@@ -29,7 +31,7 @@ export const test = base.extend({
       }
       return response
     }) as typeof page.goto
-    await use(page)
+    await provide(page)
   },
 })
 
