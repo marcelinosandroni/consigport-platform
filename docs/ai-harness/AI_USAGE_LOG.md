@@ -3105,3 +3105,18 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 2. Matriz ganhou `module` (backend, central-convenios-mock-api, vazio para os web).
 3. Novos passos condicionais a `matrix.web == ''`: `actions/setup-java@v6` (temurin,
    cache maven) e `./mvnw -B -DskipTests package -pl ${{ matrix.module }} -am`.
+
+---
+
+## Sessão #89 — Fase 7: fechamento do develop no CI/CD
+
+- **Data:** 2026-12-17
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `docs/phase-7-status` (PR → `develop`)
+- **Objetivo:** registrar o estado real das tasks da Fase 7 depois do merge dos PRs #136 e #137.
+
+### Resultado:
+1. **7.1** PR #136 mergeado; CI da `develop` verde nos quatro módulos (backend, mock, frontend, mock-web) e nos contratos.
+2. **7.2** E2E do `develop`: `183 passed` nos três projetos (chromium, firefox, mobile-390px) e `E2E — Central Mock Web` verde.
+3. **7.5** CD Develop verde nas imagens (4 publicadas com `sha-<full>`), mas o job de deploy é pulado: faltam a variável `DEV_DEPLOY_ENABLED=true` e os secrets `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`.
+4. **7.6** release `v1.1.0` continua aguardando decisão do owner.

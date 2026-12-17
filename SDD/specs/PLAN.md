@@ -301,11 +301,14 @@ aprovação (plano → design system → telas → homologação).
 > Nada em voo: a `develop` tem 10 commits (Fases 5 e 6 + lote de 17/12) sem push e sem
 > CI. O catálogo das tasks está em [`BACKLOG.md`](./BACKLOG.md) (§ Fase 7).
 
-- [ ] **7.1** — push do `develop` e CI verde nos quatro módulos (PR #136 aberto)
-- [ ] **7.2** — suíte E2E completa (3 projetos) no CI
+- [x] **7.1** — push do `develop` e CI verde nos quatro módulos (PR #136 mergeado)
+- [x] **7.2** — suíte E2E completa (3 projetos) no CI (183 testes verdes em `develop`)
 - [x] **7.3** — cobrir o Payroll Hub v2 com testes de comportamento (18 testes novos; 29 no total)
 - [x] **7.4** — documentar o stack local com aliases (`docs/process/LOCAL-STACK.md`)
-- [ ] **7.5** — deploy DEV e smoke em `consigport.dev`
+- [ ] **7.5** — deploy DEV e smoke em `consigport.dev` — **bloqueada:** o CD Develop
+      publica as 4 imagens (`success`), mas o job "Deploy the DEV stack" é pulado
+      porque `DEV_DEPLOY_ENABLED` e os secrets `EC2_HOST`/`EC2_USER`/`EC2_SSH_KEY`
+      não existem no repositório (decisão de infra do owner)
 - [ ] **7.6** — release `v1.1.0` (só com pedido do owner)
 - [x] **7.7** — decidir o destino dos artefatos pesados (`SDD/docs/PLANNING.md`)
 - [x] **7.8** — reconciliar `ROADMAP.md`/`BACKLOG.md` com o estado real
