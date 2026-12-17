@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/test'
 
 import { expectMobileGeometry, MOBILE_HEIGHT, MOBILE_WIDTH } from './support/geometric-audit.ts'
 import { authorize, HAPPY_AGREEMENT, HAPPY_BENEFICIARY } from './support/journey.ts'

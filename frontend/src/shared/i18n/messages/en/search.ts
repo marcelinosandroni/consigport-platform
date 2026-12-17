@@ -14,4 +14,8 @@ export const search = {
   "empty": "No beneficiaries found",
   "limitNotice": "Showing up to 20 results — refine the search",
   "error.retry": "Try again"
+,
+  "browseHint": "Available beneficiaries · alphabetical"
+,
+  "pageTitle": "Find your benefit"
 } as const;

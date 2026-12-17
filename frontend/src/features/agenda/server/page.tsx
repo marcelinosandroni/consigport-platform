@@ -6,6 +6,7 @@ import type { SupportedLocale } from '../../../shared/i18n/locales.ts'
 import type { Translator } from '../../../shared/i18n/server.ts'
 import { buttonClasses } from '../../../shared/ui/button.tsx'
 import { Card } from '../../../shared/ui/card.tsx'
+import { JourneyStepper } from '../../../shared/ui/journey-stepper.tsx'
 import { PageHeader } from '../../../shared/ui/page-header.tsx'
 import { StatusBadge, type StatusTone } from '../../../shared/ui/status-badge.tsx'
 import { HydratingAgenda } from '../ui/hydrating-agenda.tsx'
@@ -82,6 +83,7 @@ export const TEST_BENEFICIARIES = [
 function AgendaShell({ t, children }: { t: Translator; children: ReactNode }) {
   return (
     <section className='flex flex-col gap-space-lg'>
+      <JourneyStepper t={t} current={3} />
       <PageHeader
         eyebrow={t('agenda.eyebrow')}
         title={t('agenda.title')}

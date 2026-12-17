@@ -73,13 +73,18 @@ export function SearchForm() {
   })
   const [modalOpen, setModalOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  // O campo focado e vazio já mostra o que existe, em ordem alfabética: quem
+  // chega sem saber o código escolhe na lista em vez de adivinhar.
+  const [browsing, setBrowsing] = useState(false)
 
   const inputRef = useRef<HTMLInputElement | null>(null)
   const resultsRef = useRef<HTMLUListElement | null>(null)
 
+  const browsingAll = browsing && query.length === 0
+
   const params: SearchParams = useMemo(
     () => ({
-      query: query.length >= MIN_CHARS ? query : undefined,
+      query: query.length >= MIN_CHARS ? query : browsingAll ? '' : undefined,
       code: advanced.code || undefined,
       cpf: advanced.cpf || undefined,
       name: advanced.name || undefined,
@@ -89,7 +94,7 @@ export function SearchForm() {
       page: 0,
       size: PAGE_SIZE,
     }),
-    [query, advanced],
+    [query, advanced, browsingAll],
   )
 
   // The query travels to the API 300 ms after the last keystroke (FR-02).
@@ -101,6 +106,7 @@ export function SearchForm() {
 
   const canSearch =
     debounced.query !== undefined ||
+    browsingAll ||
     debounced.code !== undefined ||
     debounced.cpf !== undefined ||
     debounced.name !== undefined ||
@@ -119,7 +125,17 @@ export function SearchForm() {
   const failure = thrown?.kind === 'failure' ? thrown.failure : undefined
   const waking = thrown?.kind === 'silence'
   const showing = canSearch && page !== undefined && !waking && !failure
-  const items = showing ? page.items : []
+  // Navegando (campo vazio) a lista é alfabética; buscando, a ordem é a do
+  // servidor — relevância não se reordena no cliente.
+  const items = useMemo(
+    () =>
+      showing
+        ? browsingAll
+          ? [...page.items].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+          : page.items
+        : [],
+    [showing, browsingAll, page],
+  )
 
   // The region of the results exists only when it has something to say: a
   // result, the skeleton, the silence of the Central or its failure. Before
@@ -167,13 +183,11 @@ export function SearchForm() {
       }
       if (event.key === 'Enter') {
         event.preventDefault()
-        console.log('DEBUG enter activeIndex=', activeIndex, 'itemsLen=', items.length)
         selectBeneficiary(items[activeIndex]?.beneficiaryId)
         setActiveIndex(-1)
         return
       }
       if (event.key === 'Escape') {
-        console.log('DEBUG escape activeIndex before=', activeIndex)
         setActiveIndex(-1)
         return
       }
@@ -196,12 +210,18 @@ export function SearchForm() {
               ref={inputRef}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              onBlur={() => setTimeout(() => setActiveIndex(-1), 0)}
+              onFocus={() => setBrowsing(true)}
+              onBlur={() => setTimeout(() => {
+                setActiveIndex(-1)
+                setBrowsing(false)
+              }, 120)}
               onKeyDown={(event: React.KeyboardEvent<HTMLInputElement>) =>
                 onKeyDown(event)
               }
               placeholder={t('search.field.placeholder')}
-              className='font-mono text-text-primary'
+              // A mesma superfície dos demais campos: sem borda e sem fundo o
+              // input some no cartão e o que está digitado parece texto solto.
+              className='min-h-11 w-full rounded border border-border-prominent bg-surface-base px-space-sm font-mono text-text-primary placeholder:text-text-muted focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
               autoComplete='off'
               role='combobox'
               aria-expanded={items.length > 0 ? 'true' : 'false'}
@@ -250,7 +270,12 @@ export function SearchForm() {
             </div>
           ) : showing ? items.length > 0 ? (
             <>
-              <ul className='m-0 p-0 list-none'>
+              {browsingAll ? (
+              <p className='border-b border-border-subtle px-space-sm py-space-xs font-mono text-label-mono uppercase tracking-[0.06em] text-text-muted'>
+                {t('search.browseHint')}
+              </p>
+            ) : null}
+            <ul className='m-0 p-0 list-none'>
                 {items.map((beneficiary: BeneficiaryPage['items'][number], index: number) => (
                   <BeneficiaryRow
                     key={beneficiary.beneficiaryId}

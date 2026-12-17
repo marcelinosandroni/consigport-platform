@@ -7557,3 +7557,51 @@ Spectral (contracts/consigport-api.yaml + contracts/central-api.yaml):
 - `cd-production.yml` só por `workflow_dispatch` + aprovação do environment.
 - `compose.dev.yaml` criado com os quatro serviços.
 - `GITFLOW.md`, `RELEASE.md`, `DEPLOY.md`, `GATES.md`, `AGENTS.md` e `HARNESS_OVERVIEW.md` alinhados: agentes atuam apenas na `develop`; `main` só com pedido explícito do owner.
+
+---
+
+## Lote de 17/12/2026 — mock realista, Payroll Hub v2, jornada guiada e aliases locais
+
+- **Data de Conclusão:** 2026-12-17
+- **Branch:** `chore/phase-7-close-develop` (PR #136 → `develop`)
+- **Agente / Modelo:** Hermes — DeepSeek V4.1 Flash
+- **Objetivo:** fechar na `develop` o lote que estava sem commit desde 07/12 e abrir a Fase 7.
+
+### Comandos de Verificação e Saídas:
+
+1. **Central mock (unitário + integração):**
+```bash
+./mvnw -pl central-convenios-mock-api test
+```
+*snapshot:* `Tests run: 195, Failures: 0, Errors: 0, Skipped: 0` — inclui `RandomProcessingPlannerTests` (5), `TransitionSchedulerTests` (2), `ChaosPolicyTests` (9).
+
+2. **Frontend (unitário):**
+```bash
+pnpm --dir frontend run test:unit
+```
+*snapshot:* `Test Files 73 passed (73)` · `Tests 535 passed (535)`.
+
+3. **Payroll Hub (unitário, após 7.3):**
+```bash
+pnpm --dir central-convenios-mock-web run test:unit
+```
+*snapshot:* `Test Files 6 passed (6)` · `Tests 29 passed (29)` (eram 11 antes dos testes de Dashboard, Log e Chaos).
+
+4. **E2E contra o stack dos aliases (chromium):**
+```bash
+cd frontend && E2E_BASE_URL=http://consigport.localhost npx playwright test --project=chromium e2e/happy-path
+```
+*snapshot:* `10 passed (12.4s)` — inclui `authorization.spec.ts` e os sete specs do happy path.
+
+5. **Aliases (gateway na porta 80):**
+```bash
+for h in consigport payrollhub consigportapi payrollhubapi; do curl -s -o /dev/null -w "%{http_code} $h\n" http://$h.localhost/; done
+```
+*snapshot:* `200 consigport`, `200 payrollhub`, `302 consigportapi` (→ `/swagger-ui.html`), `302 payrollhubapi` (→ `/swagger-ui.html`).
+
+6. **Portões de specs e docs:**
+```bash
+node scripts/check-specs.mjs
+node SDD/SKILLS/check-docs/check-docs.mjs
+```
+*snapshot:* `SDD specifications valid` (1 task em voo) · `50 documents, every relative link resolves`.

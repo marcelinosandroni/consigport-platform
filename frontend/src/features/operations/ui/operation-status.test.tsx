@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -260,19 +260,18 @@ describe('OperationStatus', () => {
     expect(screen.getByText(/próxima verificação em 10 s/)).toBeInTheDocument()
   })
 
-  it('marks the concluded steps and names the current one', async () => {
+  it('does not repeat the journey stepper inside the panel', async () => {
     server.use(http.get(URL_OPERATION, () => HttpResponse.json(detail('PENDING'))))
 
     renderPanel()
     await advance(0)
     await settle()
 
-    const steps = screen.getByRole('list', { name: 'Etapas da portabilidade' })
-    expect(within(steps).getByText('Acompanhar')).toBeInTheDocument()
-    expect(within(steps).getByText('Atual')).toBeInTheDocument()
-    expect(within(steps).getByText('Autorizar')).toBeInTheDocument()
-    // The concluded steps carry a check, not a second announcement of the state.
-    expect(within(steps).queryByText('Concluída')).not.toBeInTheDocument()
+    // A jornada tem um stepper só, e ele vive na página (JourneyStepper). Um
+    // segundo desenho das etapas aqui dentro era a duplicação que confundia a
+    // leitura: dois "passos" diferentes na mesma tela.
+    expect(screen.queryByRole('list', { name: 'Etapas da portabilidade' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Resultado')).not.toBeInTheDocument()
   })
 
   it('shows the result and the next step when the operation ends', async () => {

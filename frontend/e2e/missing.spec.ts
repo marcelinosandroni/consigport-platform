@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/test'
 
 /**
  * The screens that name what the address did not carry.
@@ -33,17 +33,23 @@ test.describe('As telas que pedem o que falta', () => {
     await expect(page.getByRole('link', { name: 'Solicitar portabilidade' })).toBeVisible()
   })
 
-  test('a navegação leva a essas telas sem sair do aplicativo', async ({ page }) => {
+  test('a navegação do shell leva às telas da jornada', async ({ page }) => {
     await page.goto('/')
 
-    // The links of the shell are part of the journey: each one opens the
-    // screen it names, and the screen says what it needs.
-    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Agenda' }).click()
-    await expect(page).toHaveURL('/agenda')
-    await expect(page.getByText('Informe o beneficiário para ver a agenda.')).toBeVisible()
+    // A navegação é a da jornada — BUSCAR · MINHAS OPERAÇÕES — e cada destino
+    // abre a tela que nomeia.
+    const nav = page.getByRole('navigation', { name: 'Navegação principal' })
 
-    await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Auditoria' }).click()
-    await expect(page).toHaveURL('/auditoria')
-    await expect(page.getByText('Informe a operação para ver a trilha de auditoria.')).toBeVisible()
+    await nav.getByRole('link', { name: 'Buscar' }).click()
+    await expect(page).toHaveURL('/busca')
+
+    await nav.getByRole('link', { name: 'Minhas operações' }).click()
+    await expect(page).toHaveURL('/minhas-operacoes')
+
+    // E a tela que recebe uma URL sem o que precisa não fica muda: diz o que
+    // falta e oferece a saída.
+    await page.goto('/operacoes')
+    await expect(page.getByText('Informe a operação para acompanhar o status.')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Solicitar portabilidade' })).toBeVisible()
   })
 })

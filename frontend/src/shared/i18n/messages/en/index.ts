@@ -22,6 +22,7 @@ import { errors } from './errors.ts'
 import { myOperations } from './myOperations.ts'
 import { search } from './search.ts'
 import { wake } from './wake.ts'
+import { journey } from './journey.ts'
 
 export const en = {
   common,
@@ -39,6 +40,7 @@ export const en = {
   chat,
   errors,
   wake,
+  journey,
   myOperations,
   search,
 } as const

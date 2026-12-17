@@ -3,6 +3,7 @@ import { api, type EntradaDeLog } from "../api";
 import { t } from "../i18n";
 import { DataTable } from "../components/DataTable";
 import { useLive } from "../hooks/useLive";
+import { HeaderPill, PageHeader } from "../components/ui";
 
 export function Log() {
   const [filtros, setFiltros] = useState<{
@@ -34,7 +35,11 @@ export function Log() {
         </span>
       ),
     },
-    { key: "method", label: t("log.method"), cell: (l: EntradaDeLog) => l.method },
+    { key: "method", label: t("log.method"), cell: (l: EntradaDeLog) => (
+      <span className={`method-pill ${l.method === "GET" ? "method-get" : l.method === "POST" ? "method-post" : "method-other"}`}>
+        {l.method}
+      </span>
+    ) },
     {
       key: "path",
       label: t("log.path"),
@@ -46,10 +51,10 @@ export function Log() {
       cell: (l: EntradaDeLog) => {
         const cls =
           l.status >= 500
-            ? "text-[var(--color-error)]"
+            ? "text-error"
             : l.status >= 400
-              ? "text-[var(--color-primary)]"
-              : "text-[var(--color-secondary)]";
+              ? "text-tertiary"
+              : "text-primary";
         return (
           <span className={`font-mono mono font-bold ${cls}`}>{l.status}</span>
         );
@@ -66,29 +71,30 @@ export function Log() {
   ];
 
   return (
-    <div className="space-y-[var(--spacing-space-lg)]">
-      <div>
-        <h2 className="text-[var(--text-headline-md)] font-medium tracking-tight mb-[var(--spacing-space-xs)]">
-          {t("log.title")}
-        </h2>
-        <p className="text-[var(--text-body-sm)] text-[var(--color-text-secondary)]">
-          {t("log.subtitle")}
-        </p>
-      </div>
+    <div className="flex flex-col gap-space-lg">
+      <PageHeader
+        title={t("page.logTitle")}
+        subtitle={t("page.logSubtitle")}
+        actions={
+          <HeaderPill tone="primary" dot pulse>
+            {pausado ? t("log.paused") : "AO VIVO"}
+          </HeaderPill>
+        }
+      />
 
-      <div className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] p-[var(--spacing-space-md)]">
+      <div className="rounded-xl border border-outline-variant bg-surface-container p-space-md">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-[var(--spacing-space-sm)] mb-[var(--spacing-space-sm)]">
           <input
             type="text"
             placeholder="Método (GET, POST…)"
             value={filtros.method}
             onChange={(e) => setFiltros({ ...filtros, method: e.target.value })}
-            className="text-[var(--text-body-sm)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="rounded-lg border border-outline-variant bg-surface-container px-space-sm py-2 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary"
           />
           <select
             value={filtros.statusClass}
             onChange={(e) => setFiltros({ ...filtros, statusClass: e.target.value })}
-            className="text-[var(--text-body-sm)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="rounded-lg border border-outline-variant bg-surface-container px-space-sm py-2 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary"
           >
             <option value="">{t("log.method")}</option>
             <option value="2xx">2xx</option>
@@ -100,12 +106,12 @@ export function Log() {
             placeholder="Caminho"
             value={filtros.path}
             onChange={(e) => setFiltros({ ...filtros, path: e.target.value })}
-            className="text-[var(--text-body-sm)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="rounded-lg border border-outline-variant bg-surface-container px-space-sm py-2 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary"
           />
           <select
             value={filtros.origin}
             onChange={(e) => setFiltros({ ...filtros, origin: e.target.value })}
-            className="text-[var(--text-body-sm)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="rounded-lg border border-outline-variant bg-surface-container px-space-sm py-2 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary"
           >
             <option value="">{t("log.origin")}</option>
             <option value="backend">{t("log.originBackend")}</option>
@@ -115,7 +121,7 @@ export function Log() {
         <div className="flex items-center gap-[var(--spacing-space-sm)]">
           <button
             onClick={() => setPausado(!pausado)}
-            className="flex items-center gap-[var(--spacing-space-xs)] px-[var(--spacing-space-sm)] py-[var(--spacing-space-xs)] rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] text-[var(--color-text-secondary)] font-mono text-[var(--text-body-sm)]"
+            className="rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
             {pausado ? t("log.resume") : t("log.pause")}
           </button>

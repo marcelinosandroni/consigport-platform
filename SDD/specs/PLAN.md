@@ -296,6 +296,24 @@ aprovação (plano → design system → telas → homologação).
 
 ---
 
+## Fase 7 — Fechamento do develop: planejada (fila)
+
+> Nada em voo: a `develop` tem 10 commits (Fases 5 e 6 + lote de 17/12) sem push e sem
+> CI. O catálogo das tasks está em [`BACKLOG.md`](./BACKLOG.md) (§ Fase 7).
+
+- [ ] **7.1** — push do `develop` e CI verde nos quatro módulos (PR #136 aberto)
+- [ ] **7.2** — suíte E2E completa (3 projetos) no CI
+- [x] **7.3** — cobrir o Payroll Hub v2 com testes de comportamento (18 testes novos; 29 no total)
+- [x] **7.4** — documentar o stack local com aliases (`docs/process/LOCAL-STACK.md`)
+- [ ] **7.5** — deploy DEV e smoke em `consigport.dev`
+- [ ] **7.6** — release `v1.1.0` (só com pedido do owner)
+- [x] **7.7** — decidir o destino dos artefatos pesados (`SDD/docs/PLANNING.md`)
+- [x] **7.8** — reconciliar `ROADMAP.md`/`BACKLOG.md` com o estado real
+- [x] **7.9** — janela do mock determinística num só lugar (`application-e2e.yml`)
+- [x] **7.10** — evidência do lote de 17/12 em `SDD/docs/EVIDENCE.md`
+
+---
+
 ## 📋 Checklist de entrega (colar ao fim de cada task)
 
 ```markdown

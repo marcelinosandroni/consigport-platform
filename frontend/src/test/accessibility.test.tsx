@@ -92,12 +92,14 @@ describe('the landmarks of the platform', () => {
   })
 
   it('marks the current page in the navigation', () => {
-    renderShell('/autorizacao')
+    renderShell('/busca')
 
-    const navigation = screen.getByRole('navigation')
+    const navigation = screen.getByRole('navigation', { name: 'Navegação principal' })
     const current = within(navigation).getByRole('link', { current: 'page' })
 
-    expect(current).toHaveAttribute('href', '/autorizacao')
+    // A navegação carrega só o ponto de entrada e o histórico: a posição na
+    // jornada é do stepper, não do menu.
+    expect(current).toHaveAttribute('href', '/busca')
   })
 })
 
@@ -142,7 +144,7 @@ describe('the tab order', () => {
     expect(document.activeElement).toHaveTextContent('ConsigPort')
 
     await user.tab()
-    expect(document.activeElement).toHaveAttribute('href', '/')
+    expect(document.activeElement).toHaveAttribute('href', '/busca')
   })
 
   it('reaches the form controls of the consent page', async () => {

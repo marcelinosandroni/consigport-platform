@@ -1,0 +1,17 @@
+# Perfil das suítes de teste (E2E e smoke).
+#
+# O padrão de application.yml é realista de propósito: 4 a 60 s de processamento
+# e 25% de falha transitória. Um teste não pode depender de sorte, então o
+# perfil e2e fixa a janela curta, zera as falhas e mantém o protocolo
+# determinístico. É o único lugar com esses valores: o CI e o compose só dizem
+# `spring.profiles.active=e2e`.
+mock:
+  confirmation-delay-ms: 1000
+  processing:
+    min-ms: 300
+    max-ms: 600
+    retry-min-ms: 100
+    retry-max-ms: 200
+    error-rate: 0
+  protocol:
+    seed-from-clock: false

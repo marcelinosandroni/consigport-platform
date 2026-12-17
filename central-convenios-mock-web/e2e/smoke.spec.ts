@@ -7,7 +7,8 @@ test.describe('Payroll Hub panel', () => {
     )
     await page.goto('/')
     await metrics
-    await expect(page.getByRole('heading', { name: /Dashboard — Payroll Hub/ })).toBeVisible()
+    // O título da página é o do design: cada tela nomeia a si mesma no h1.
+    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible()
     await expect(page.getByText('Payroll Hub').first()).toBeVisible()
   })
 
@@ -22,6 +23,7 @@ test.describe('Payroll Hub panel', () => {
 
   test('opens the chaos console', async ({ page }) => {
     await page.goto('/#/caos')
-    await expect(page.getByRole('heading', { name: /Console de caos — Payroll Hub/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Simulação de falhas', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Impacto', exact: true })).toBeVisible()
   })
 })

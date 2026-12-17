@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './support/test'
 
 /**
  * The consent, repeated.
@@ -20,6 +20,9 @@ const AGREEMENT = 'AGR-005'
 const fillConsent = async (page: Page): Promise<void> => {
   await page.getByLabel('Beneficiário').fill(BENEFICIARY)
   await page.getByLabel('Convênio').fill(AGREEMENT)
+  // O opt-in é explícito: sem o visto o botão fica desabilitado e o clique
+  // espera para sempre — foi assim que este spec travou.
+  await page.getByRole('checkbox', { name: /autorizo a consulta/i }).check()
 }
 
 /**

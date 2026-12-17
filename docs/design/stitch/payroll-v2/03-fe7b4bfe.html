@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PAYROLL HUB — Convênios</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#005236",
+            "surface": "#0f131c",
+            "on-tertiary-fixed-variant": "#653e00",
+            "surface-dim": "#0f131c",
+            "inverse-surface": "#dfe2ee",
+            "outline-variant": "#3c4a42",
+            "primary-fixed": "#6ffbbe",
+            "error-container": "#93000a",
+            "secondary": "#7bd0ff",
+            "secondary-fixed-dim": "#7bd0ff",
+            "surface-bright": "#353942",
+            "tertiary-fixed-dim": "#ffb95f",
+            "error": "#ffb4ab",
+            "on-primary": "#003824",
+            "on-error-container": "#ffdad6",
+            "inverse-primary": "#006c49",
+            "on-surface": "#dfe2ee",
+            "on-background": "#dfe2ee",
+            "surface-container-highest": "#31353e",
+            "on-surface-variant": "#bbcabf",
+            "secondary-fixed": "#c4e7ff",
+            "on-tertiary-fixed": "#2a1700",
+            "surface-tint": "#4edea3",
+            "primary-fixed-dim": "#4edea3",
+            "tertiary-container": "#e29100",
+            "secondary-container": "#00a6e0",
+            "on-secondary-fixed-variant": "#004c69",
+            "tertiary-fixed": "#ffddb8",
+            "inverse-on-surface": "#2c3039",
+            "on-primary-fixed": "#002113",
+            "primary": "#4edea3",
+            "background": "#0f131c",
+            "surface-variant": "#31353e",
+            "tertiary": "#ffb95f",
+            "primary-container": "#10b981",
+            "surface-container-lowest": "#0a0e16",
+            "surface-container": "#1c2028",
+            "on-secondary-fixed": "#001e2c",
+            "on-secondary-container": "#00374d",
+            "on-tertiary-container": "#523200",
+            "on-tertiary": "#472a00",
+            "surface-container-low": "#181c24",
+            "surface-container-high": "#262a33",
+            "on-primary-container": "#00422b",
+            "outline": "#86948a",
+            "on-secondary": "#00354a",
+            "on-error": "#690005"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-sm": ["JetBrains Mono"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "label-lg": ["JetBrains Mono"],
+            "headline-md": ["Inter"],
+            "title-md": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-md": ["JetBrains Mono"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary/20 selection:text-primary">
+<!-- Persistent SideNavBar -->
+<aside class="fixed left-0 top-0 h-screen w-60 bg-surface-container-low dark:bg-surface-container-low border-r border-outline-variant dark:border-outline-variant flex flex-col justify-between px-space-sm py-space-md z-20">
+<div class="flex flex-col gap-space-lg">
+<!-- Brand Header -->
+<div class="px-space-sm pt-space-xs flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-primary-container/15 border border-primary/30 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[18px]">terminal</span>
+</div>
+<div class="min-w-0">
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface tracking-tight truncate">PAYROLL HUB</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant truncate">central de convênios · mock</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Navegação principal" class="flex flex-col gap-space-xs">
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">group</span>
+<span>Beneficiários</span>
+</a>
+<a aria-current="page" class="flex items-center gap-space-sm py-2 rounded-r-lg bg-surface-container-high/60 text-primary dark:text-primary font-label-md text-label-md border-l-2 border-primary dark:border-primary pl-3 hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">handshake</span>
+<span>Convênios</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+<span>Parcelas</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">verified_user</span>
+<span>Autorizações</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">bug_report</span>
+<span>Simulação de falhas</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+<span>Log de requisições</span>
+</a>
+</nav>
+</div>
+<!-- Environment Warning Footer -->
+<div class="px-space-sm py-space-sm rounded-lg bg-tertiary/10 border border-tertiary/30">
+<div class="flex items-start gap-space-xs">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary mt-1.5 shrink-0"></span>
+<p class="font-label-sm text-label-sm text-tertiary leading-relaxed">
+          AMBIENTE DEV · MOCK. Não afeta produção.
+        </p>
+</div>
+</div>
+</aside>
+<!-- Main Content Shell -->
+<div class="pl-60 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-10 w-full bg-surface dark:bg-surface px-space-lg py-space-sm flex justify-between items-center">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant">console</span>
+<span class="text-outline-variant">/</span>
+<span class="font-label-sm text-label-sm text-on-surface">convênios</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button aria-label="Notificações" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<button aria-label="Configurações" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+<div class="h-5 w-px bg-outline-variant mx-1"></div>
+<div class="flex items-center gap-space-sm pl-1">
+<img alt="Engineering team profile avatar" class="w-7 h-7 rounded-full object-cover border border-outline-variant" data-alt="Minimalist dark-mode developer avatar badge with subtle emerald green geometric circuit lines on an obsidian slate background, clean flat vector aesthetic, high contrast, precision engineering theme." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCbgWlagwCYU8SDBWdjn6sT2v7Io6CapxpNxSFRDaIsNwuScnlb1GVPQqKNSc8yWBbxCM_3ZU_M_mLj-FkRkWlaEQtVygUhYBn4Oi_EThEJsbA1XBlcYEBYqxg9KttEjQwkkgsTb90zTpgFVE6dXnf82S8RTfujqz-kTxhmhw7IJeODS8C5-oYtDkA7HbaN-h8LGpFXxxf2AIGFhW6G38pM3XrH6CPN9-iKpbDi1Jf3VGwieHuTrODXjggfhRJF0Jk"/>
+</div>
+</div>
+</header>
+<!-- Page Canvas -->
+<main class="flex-1 px-space-lg py-space-lg max-w-7xl w-full mx-auto flex flex-col gap-space-lg">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-md">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Convênios</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+            Gerencie órgãos públicos, taxas de CET, prazos máximos e regras de margem consignável.
+          </p>
+</div>
+<button class="inline-flex items-center justify-center gap-space-xs bg-primary-container text-on-primary-fixed font-label-md text-label-md px-space-md py-space-sm rounded-lg hover:bg-primary transition-colors duration-150 shrink-0 cursor-pointer" id="open-modal-btn" type="button">
+<span>+ Novo convênio</span>
+</button>
+</div>
+<!-- Guardrail Banner -->
+<div class="flex items-center gap-space-sm px-space-md py-3 rounded-xl bg-tertiary/10 border border-tertiary/30 text-tertiary">
+<span class="material-symbols-outlined text-[18px] shrink-0">info</span>
+<p class="font-body-sm text-body-sm text-tertiary">
+          Convênio com parcela vinculada não pode ser removido — exige desvincular ou arquivar.
+        </p>
+</div>
+<!-- Convênios Data Table -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-lowest/60">
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant tracking-wider" scope="col">CÓDIGO</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant tracking-wider" scope="col">NOME</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant tracking-wider" scope="col">CET</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant tracking-wider" scope="col">PRAZO</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant tracking-wider" scope="col">SITUAÇÃO</th>
+<th class="py-3 px-space-md font-label-sm text-label-sm text-on-surface-variant tracking-wider text-right" scope="col">AÇÕES</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60">
+<tr class="hover:bg-surface-container-high/50 transition-colors duration-150">
+<td class="py-3.5 px-space-md font-label-md text-label-md text-secondary whitespace-nowrap">CONV-001</td>
+<td class="py-3.5 px-space-md font-body-md text-body-md text-on-surface font-medium">Prefeitura Municipal de São Paulo</td>
+<td class="py-3.5 px-space-md font-label-md text-label-md text-on-surface whitespace-nowrap">1,85% a.m.</td>
+<td class="py-3.5 px-space-md font-label-md text-label-md text-on-surface-variant whitespace-nowrap">96 meses</td>
+<td class="py-3.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/30 font-label-sm text-label-sm text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    Ativo
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right whitespace-nowrap">
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface px-2.5 py-1 rounded-lg hover:bg-surface-container-high transition-colors duration-150" type="button">
+                    Editar
+                  </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-high/50 transition-colors duration-150">
+<td class="py-3.5 px-space-md font-label-md text-label-md text-secondary whitespace-nowrap">CONV-002</td>
+<td class="py-3.5 px-space-md font-body-md text-body-md text-on-surface font-medium">Governo do Estado de Minas Gerais</td>
+<td class="py-3.5 px-space-md font-label-md text-label-md text-on-surface whitespace-nowrap">2,10% a.m.</td>
+<td class="py-3.5 px-space-md font-label-md text-label-md text-on-surface-variant whitespace-nowrap">84 meses</td>
+<td class="py-3.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 border border-primary/30 font-label-sm text-label-sm text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                    Ativo
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right whitespace-nowrap">
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface px-2.5 py-1 rounded-lg hover:bg-surface-container-high transition-colors duration-150" type="button">
+                    Editar
+                  </button>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-high/50 transition-colors duration-150">
+<td class="py-3.5 px-space-md font-label-md text-label-md text-secondary whitespace-nowrap">CONV-003</td>
+<td class="py-3.5 px-space-md font-body-md text-body-md text-on-surface font-medium">Tribunal de Justiça de São Paulo</td>
+<td class="py-3.5 px-space-md font-label-md text-label-md text-on-surface whitespace-nowrap">1,75% a.m.</td>
+<td class="py-3.5 px-space-md font-label-md text-label-md text-on-surface-variant whitespace-nowrap">72 meses</td>
+<td class="py-3.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tertiary/10 border border-tertiary/30 font-label-sm text-label-sm text-tertiary">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                    Em revisão
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-right whitespace-nowrap">
+<button class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface px-2.5 py-1 rounded-lg hover:bg-surface-container-high transition-colors duration-150" type="button">
+                    Editar
+                  </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+<!-- Modal: Novo convênio -->
+<div aria-labelledby="modal-title" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-space-md bg-surface-container-lowest/80 backdrop-blur-sm" id="novo-convenio-modal" role="dialog">
+<div class="w-full max-w-lg bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
+<!-- Modal Header -->
+<div class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant">
+<h2 class="font-headline-sm text-headline-sm text-on-surface" id="modal-title">Novo convênio</h2>
+<button aria-label="Fechar modal" class="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-150 cursor-pointer" id="close-modal-icon" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Modal Form -->
+<form class="p-space-lg flex flex-col gap-space-md" onsubmit="event.preventDefault();">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="convenio-codigo">Código</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 font-label-md text-label-md text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary/30" id="convenio-codigo" placeholder="ex: CONV-004" type="text"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="convenio-nome">Nome</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary/30" id="convenio-nome" placeholder="Nome do órgão ou convênio" type="text"/>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="convenio-cet">CET</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 font-label-md text-label-md text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary/30" id="convenio-cet" placeholder="ex: 1,90% a.m." type="text"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="convenio-teto">Teto de parcela</label>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 font-label-md text-label-md text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary focus:ring-1 focus:ring-secondary/30" id="convenio-teto" placeholder="ex: R$ 2.500,00 ou 30% da margem" type="text"/>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="flex items-center justify-end gap-space-sm pt-space-md mt-space-xs border-t border-outline-variant">
+<button class="px-space-md py-space-sm rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors duration-150 cursor-pointer" id="cancel-modal-btn" type="button">
+            Cancelar
+          </button>
+<button class="px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary-fixed font-label-md text-label-md hover:bg-primary transition-colors duration-150 cursor-pointer" id="save-modal-btn" type="submit">
+            Salvar
+          </button>
+</div>
+</form>
+</div>
+</div>
+<script>
+    const modal = document.getElementById('novo-convenio-modal');
+    const openBtn = document.getElementById('open-modal-btn');
+    const closeIcon = document.getElementById('close-modal-icon');
+    const cancelBtn = document.getElementById('cancel-modal-btn');
+    const saveBtn = document.getElementById('save-modal-btn');
+
+    function openModal() {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeIcon.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+    saveBtn.addEventListener('click', closeModal);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+  </script>
+</body></html>

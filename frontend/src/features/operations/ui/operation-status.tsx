@@ -52,23 +52,6 @@ function Detail({ label, value }: { readonly label: string; readonly value: stri
 }
 
 /** The check of a concluded step: decoration, the label carries the meaning. */
-function CheckIcon({ className }: { readonly className?: string }) {
-  return (
-    <svg
-      aria-hidden='true'
-      focusable='false'
-      viewBox='0 0 24 24'
-      fill='none'
-      stroke='currentColor'
-      strokeWidth='2.5'
-      strokeLinecap='round'
-      strokeLinejoin='round'
-      className={className}
-    >
-      <path d='M20 6 9 17l-5-5' />
-    </svg>
-  )
-}
 
 /** The mark of the automated cycle: an aside, not an alarm. */
 function InfoIcon({ className }: { readonly className?: string }) {
@@ -126,62 +109,6 @@ const NOW_TEXT_KEYS: Record<string, string> = {
   PENDING: 'operations.nowPending',
   CONFIRMED: 'operations.nowConfirmed',
   INTEGRATION_ERROR: 'operations.nowIntegrationError',
-}
-
-/**
- * The four steps of the portability, read from the operation itself.
- *
- * Each step is concluded when the operation carries what the step produced:
- * the installments were chosen, the receiving account was given, the
- * operation reached its terminal state. Nothing here is a claim the data
- * cannot back — the first not-concluded step is the current one.
- */
-function StepStrip({ operation }: { readonly operation: OperationDetail }) {
-  const { t } = useTranslation()
-
-  const marks = [
-    { labelKey: 'operations.stepAuthorize', done: true },
-    { labelKey: 'operations.stepChoose', done: operation.installments.length > 0 },
-    { labelKey: 'operations.stepAccount', done: operation.receivingAccount !== null },
-    { labelKey: 'operations.stepFollow', done: isTerminalStatus(operation.status) },
-  ]
-  const currentIndex = marks.findIndex((mark) => !mark.done)
-
-  return (
-    <ol
-      aria-label={t('operations.stepsTitle')}
-      className='grid gap-space-sm md:grid-cols-2 lg:grid-cols-4'
-    >
-      {marks.map((mark, index) => {
-        const current = index === currentIndex
-
-        return (
-          <li
-            key={mark.labelKey}
-            className={[
-              'flex items-center gap-space-sm rounded border p-space-sm',
-              current
-                ? 'border-primary/40 bg-primary/8'
-                : 'border-border-subtle bg-surface-raised',
-            ].join(' ')}
-          >
-            <span className='font-mono text-label-mono text-text-muted'>
-              {String(index + 1).padStart(2, '0')}
-            </span>
-            <span className='text-body-sm text-text-primary'>{t(mark.labelKey)}</span>
-            <span className='ml-auto flex items-center'>
-              {mark.done ? <CheckIcon className='size-4 text-secondary' /> : null}
-              {current ? (
-                <StatusBadge tone='progress' withDot={false}>
-                  {t('operations.stepCurrent')}
-                </StatusBadge>
-              ) : null}
-            </span>
-          </li>
-        )
-      })}
-    </ol>
-  )
 }
 
 /** The load: bars where the facts will be, and the state said once. */
@@ -249,7 +176,6 @@ export function OperationStatus({ operationId, initialOperation }: OperationStat
 
   return (
     <div className='flex flex-col gap-space-md'>
-      <StepStrip operation={operation} />
 
       <Card className='flex flex-col gap-space-md p-space-lg'>
         {/* The live region speaks the state of the operation and nothing else:
@@ -303,6 +229,18 @@ export function OperationStatus({ operationId, initialOperation }: OperationStat
         <p className='text-body-sm text-text-secondary'>
           {terminal ? t('operations.terminal') : nowLine}
         </p>
+
+        {/* A Central simulada processa entre 4 e 60 segundos e pode reprocessar:
+            sem essa linha o silêncio de meio minuto parece um travamento. */}
+        {terminal ? null : (
+          <p className='font-mono text-label-mono uppercase tracking-[0.06em] text-text-muted'>
+            {t('operations.processingWindow')}
+            {typeof (operation as { retryCount?: unknown }).retryCount === 'number' &&
+            (operation as { retryCount: number }).retryCount > 0
+              ? ` · ${t('operations.retryCount')}: ${(operation as { retryCount: number }).retryCount}`
+              : ''}
+          </p>
+        )}
 
         {terminal ? (
           <div className='flex flex-col gap-space-md rounded border border-border-subtle bg-surface-container-low p-space-md'>

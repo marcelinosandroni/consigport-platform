@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulação de falhas · Payroll Hub</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<div class="console">
+<aside class="sidebar">
+  <a class="brand" href="../index.html" aria-label="Payroll Hub — início">
+    <span class="brand-mark" aria-hidden="true">PH</span>
+    <span>Payroll Hub</span>
+  </a>
+  <p class="brand-sub" style="margin-top:6px">Central de convênios · mock</p>
+  <nav class="side-group" aria-label="Seções do painel"><a class="side-link" href="dashboard.html">Dashboard<span class="side-key">visão geral</span></a><a class="side-link" href="beneficiarios.html">Beneficiários<span class="side-key">cadastro</span></a><a class="side-link" href="convenios.html">Convênios<span class="side-key">cadastro</span></a><a class="side-link" href="parcelas.html">Parcelas<span class="side-key">cadastro</span></a><a class="side-link" href="autorizacoes.html">Autorizações<span class="side-key">cadastro</span></a><a class="side-link" href="chaos.html" aria-current="page">Simulação de falhas<span class="side-key">chaos</span></a><a class="side-link" href="log.html">Log de requisições<span class="side-key">stream</span></a></nav>
+  <div class="side-group">
+    <a class="side-link" href="../consigport/index.html">ConsigPort (titular)<span class="side-key">↗</span></a>
+    <a class="side-link" href="../index.html">Voltar ao índice</a>
+  </div>
+  <div class="banner banner-warn" style="margin-top:var(--s-lg)">
+    <span class="mono" style="font-size:10px">AMBIENTE</span>
+    <span class="small">DEV · MOCK. Não afeta produção.</span>
+  </div>
+</aside>
+<div class="console-main"><nav class="mobile-nav" aria-label="Seções do painel"><a href="dashboard.html">Dashboard</a><a href="beneficiarios.html">Beneficiários</a><a href="convenios.html">Convênios</a><a href="parcelas.html">Parcelas</a><a href="autorizacoes.html">Autorizações</a><a href="chaos.html" aria-current="page">Simulação de falhas</a><a href="log.html">Log de requisições</a></nav>
+
+<header class="console-head">
+  <div class="wrap">
+    <div class="row-between">
+      <div class="stack">
+        <p class="label label-accent">Payroll Hub</p>
+        <h1 class="h2">Simulação de falhas</h1>
+        <p class="small">Cenários de caos aplicados em DEV. Nada disso existe em produção.</p>
+      </div>
+      <div class="row"><span class="badge badge-neutral" id="chaos-active">Nenhum cenário ativo</span><button class="btn btn-secondary btn-sm" type="button">Limpar todos</button></div>
+    </div>
+  </div>
+</header>
+<div class="wrap" style="padding-block:var(--s-lg)">
+  <div class="grid g-side" style="align-items:start">
+    <div class="card" style="padding-block:0">
+      <div class="toggle">
+        <div>
+          <p class="h3" style="font-size:15px">Latência artificial (+2 s)</p>
+          <p class="small">Atrasa toda resposta da Central em 2 s para exercitar timeout e backoff.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" data-chaos aria-label="Ativar cenário: Latência artificial (+2 s)">
+          <span></span>
+        </label>
+      </div>
+      <div class="toggle">
+        <div>
+          <p class="h3" style="font-size:15px">Erro 500 no envio</p>
+          <p class="small">Força 500 em POST /operacoes-portabilidade nas próximas 3 chamadas.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" data-chaos aria-label="Ativar cenário: Erro 500 no envio">
+          <span></span>
+        </label>
+      </div>
+      <div class="toggle">
+        <div>
+          <p class="h3" style="font-size:15px">204 eterno no polling</p>
+          <p class="small">A Central nunca confirma: o cliente precisa honrar Retry-After e desistir com estado pendente.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" data-chaos aria-label="Ativar cenário: 204 eterno no polling">
+          <span></span>
+        </label>
+      </div>
+      <div class="toggle">
+        <div>
+          <p class="h3" style="font-size:15px">Rejeição por margem</p>
+          <p class="small">Toda operação volta REJEITADA com motivo de margem insuficiente.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" data-chaos aria-label="Ativar cenário: Rejeição por margem">
+          <span></span>
+        </label>
+      </div>
+      <div class="toggle">
+        <div>
+          <p class="h3" style="font-size:15px">Assinatura inválida</p>
+          <p class="small">Recusa requisições cuja assinatura não confere (401), simulando relógio fora da janela.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" data-chaos aria-label="Ativar cenário: Assinatura inválida">
+          <span></span>
+        </label>
+      </div>
+    </div>
+    <aside class="stack">
+      <div class="card">
+        <p class="label">Impacto</p>
+        <div class="stack" style="margin-top:var(--s-sm)">
+          <div class="row-between"><span class="small">Endpoint afetado</span><span class="mono">/operacoes-portabilidade</span></div>
+          <div class="row-between"><span class="small">Operações em voo</span><span class="mono">3</span></div>
+          <div class="row-between"><span class="small">Expira em</span><span class="mono">até limpar</span></div>
+        </div>
+      </div>
+      <div class="banner banner-warn"><span class="mono" style="font-size:11px">PRODUÇÃO</span>
+        <span class="small">Com MOCK_PANEL_ENABLED=false o painel responde 404 — não há risco de caos em produção.</span></div>
+      <a class="btn btn-secondary btn-block" href="log.html">Ver o efeito no log →</a>
+    </aside>
+  </div>
+</div>
+</div></div>
+<div class="demo-bar" role="group" aria-label="Simulação">
+  <span>protótipo · payroll hub</span>
+  <span class="sep"></span>
+  <a class="chip" href="chaos.html">cenários de falha</a>
+  <a class="chip" href="log.html">log ao vivo</a>
+  <span class="sep"></span>
+  <a class="chip" href="../consigport/index.html">consigport</a>
+  <a class="chip" href="../index.html">índice</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

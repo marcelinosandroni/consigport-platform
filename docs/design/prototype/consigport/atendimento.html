@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atendimento · ConsigPort</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — apresentação">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Navegação do sistema"><a href="busca.html">Buscar</a><a href="minhas-operacoes.html">Minhas operações</a><a href="atendimento.html" aria-current="page">Atendimento</a></nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="index.html">Apresentação</a>
+      <a class="btn btn-secondary btn-sm" href="busca.html">Trocar beneficiário</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap" style="padding-block:var(--s-xl)">
+  <div class="grid g-side" style="align-items:start">
+    <section class="stack-lg">
+      <div class="stack">
+        <p class="label label-accent">Suporte</p>
+        <h1 class="h1">Atendimento</h1>
+        <p class="body">Assistente do ConsigPort. Ele consulta o estado real da operação — não inventa número.</p>
+      </div>
+
+      <div class="card stack" style="min-height:340px">
+        <div class="stack" id="chat-log">
+          <div class="banner"><span class="mono" style="font-size:11px">IA</span>
+            <span>Olá, Maria. Sua operação PRT-20261207-0031 foi concluída hoje às 14:32 e a conta de recebimento já foi atualizada. Quer ver a trilha?</span></div>
+          <div class="banner" style="justify-content:flex-end"><span>Quero o comprovante.</span></div>
+          <div class="banner"><span class="mono" style="font-size:11px">IA</span>
+            <span>O comprovante em PDF é gerado a partir da trilha de auditoria. Posso abrir a trilha agora.</span></div>
+        </div>
+        <form class="row" style="gap:var(--s-sm);margin-top:auto" onsubmit="return false">
+          <input class="input" placeholder="Escreva sua mensagem" aria-label="Mensagem">
+          <button class="btn btn-primary" type="submit">Enviar</button>
+        </form>
+      </div>
+    </section>
+
+    <aside class="stack">
+      <div class="card">
+        <p class="label">Atalhos</p>
+        <div class="stack" style="margin-top:var(--s-sm)">
+          <a class="btn btn-secondary btn-block btn-sm" href="status.html?state=completed">Status da última operação</a>
+          <a class="btn btn-secondary btn-block btn-sm" href="auditoria.html?operation=PRT-20261207-0031">Trilha de auditoria</a>
+          <a class="btn btn-secondary btn-block btn-sm" href="minhas-operacoes.html">Minhas operações</a>
+        </div>
+      </div>
+      <div class="banner"><span class="mono" style="font-size:11px">LIMITE</span>
+        <span class="small">O assistente não altera operação: ele lê o estado e encaminha para o humano.</span></div>
+    </aside>
+  </div>
+</main>
+
+<div class="demo-bar" role="group" aria-label="Simulação de estados">
+  <span>protótipo · simular estado</span>
+  <span class="sep"></span>
+  <a class="chip" href="status.html?state=pending">em andamento</a>
+  <a class="chip" href="status.html?state=completed">concluída</a>
+  <a class="chip" href="status.html?state=rejected">rejeitada</a>
+  <a class="chip" href="status.html?state=forbidden">403 sem autorização</a>
+  <a class="chip" href="status.html?state=unavailable">503 central fora</a>
+  <span class="sep"></span>
+  <a class="chip" href="index.html">apresentação</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

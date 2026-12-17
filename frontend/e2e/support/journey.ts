@@ -9,6 +9,19 @@ import { expect, type Page } from '@playwright/test'
  * test that knows the markup breaks the day the design changes.
  */
 
+/**
+ * Opens a page and waits for hydration.
+ *
+ * `page.goto` resolves on load, which is still the server HTML: filling a field
+ * then changes the DOM without React noticing, and the screen stays mute for a
+ * reason that never happens to a person (who cannot type that fast). Every
+ * step of the journey starts here.
+ */
+export async function gotoHydrated(page: Page, path: string): Promise<void> {
+  await page.goto(path)
+  await page.waitForSelector('html[data-hydrated="true"]', { state: 'attached' })
+}
+
 /** The beneficiary of the happy path: three eligible installments. */
 export const HAPPY_BENEFICIARY = 'BEN-001'
 
@@ -68,6 +81,10 @@ export async function authorize(
 
   await page.getByLabel('Beneficiário').fill(beneficiaryId)
   await page.getByLabel('Convênio').fill(agreementId)
+
+  // O opt-in é explícito: o botão só habilita depois que o titular marca.
+  await page.getByRole('checkbox', { name: /autorizo a consulta/i }).check()
+
   await page.getByRole('button', { name: 'Autorizar' }).click()
 
   // The consent carries the reader to the agenda of the beneficiary.

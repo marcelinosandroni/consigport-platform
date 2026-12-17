@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './support/test'
 
 import { expectAttempt, watchAttempts } from './support/attempt.ts'
 import {

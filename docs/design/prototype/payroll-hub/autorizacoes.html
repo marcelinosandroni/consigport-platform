@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autorizações · Payroll Hub</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<div class="console">
+<aside class="sidebar">
+  <a class="brand" href="../index.html" aria-label="Payroll Hub — início">
+    <span class="brand-mark" aria-hidden="true">PH</span>
+    <span>Payroll Hub</span>
+  </a>
+  <p class="brand-sub" style="margin-top:6px">Central de convênios · mock</p>
+  <nav class="side-group" aria-label="Seções do painel"><a class="side-link" href="dashboard.html">Dashboard<span class="side-key">visão geral</span></a><a class="side-link" href="beneficiarios.html">Beneficiários<span class="side-key">cadastro</span></a><a class="side-link" href="convenios.html">Convênios<span class="side-key">cadastro</span></a><a class="side-link" href="parcelas.html">Parcelas<span class="side-key">cadastro</span></a><a class="side-link" href="autorizacoes.html" aria-current="page">Autorizações<span class="side-key">cadastro</span></a><a class="side-link" href="chaos.html">Simulação de falhas<span class="side-key">chaos</span></a><a class="side-link" href="log.html">Log de requisições<span class="side-key">stream</span></a></nav>
+  <div class="side-group">
+    <a class="side-link" href="../consigport/index.html">ConsigPort (titular)<span class="side-key">↗</span></a>
+    <a class="side-link" href="../index.html">Voltar ao índice</a>
+  </div>
+  <div class="banner banner-warn" style="margin-top:var(--s-lg)">
+    <span class="mono" style="font-size:10px">AMBIENTE</span>
+    <span class="small">DEV · MOCK. Não afeta produção.</span>
+  </div>
+</aside>
+<div class="console-main"><nav class="mobile-nav" aria-label="Seções do painel"><a href="dashboard.html">Dashboard</a><a href="beneficiarios.html">Beneficiários</a><a href="convenios.html">Convênios</a><a href="parcelas.html">Parcelas</a><a href="autorizacoes.html" aria-current="page">Autorizações</a><a href="chaos.html">Simulação de falhas</a><a href="log.html">Log de requisições</a></nav>
+
+<header class="console-head">
+  <div class="wrap">
+    <div class="row-between">
+      <div class="stack">
+        <p class="label label-accent">Payroll Hub</p>
+        <h1 class="h2">Autorizações</h1>
+        <p class="small">Opt-in registrado por beneficiário e convênio. Revogar bloqueia a consulta da agenda.</p>
+      </div>
+      <div class="row"><button class="btn btn-primary btn-sm" type="button" data-open-modal="modal-nova">+ Nova autorização</button></div>
+    </div>
+  </div>
+</header>
+<div class="wrap" style="padding-block:var(--s-lg)">
+  <div class="stack">
+    
+<div class="card card-flush">
+  <div class="table-scroll">
+    <table class="table">
+      <caption class="sr-only">Autorizações registradas</caption>
+      <thead><tr><th scope="col">Beneficiário</th><th scope="col">Convênio</th><th scope="col">Registrada em</th><th scope="col">Status</th><th scope="col">Ação</th></tr></thead>
+      <tbody><tr><td class="mono">BEN-001</td><td class="mono">AGR-001</td><td class="">05/12/2026 09:12</td><td class=""><span class="badge badge-ok">Ativa</span></td><td class=""><button class="btn btn-ghost btn-sm danger">Revogar</button></td></tr><tr><td class="mono">BEN-REJ</td><td class="mono">AGR-002</td><td class="">03/12/2026 16:40</td><td class=""><span class="badge badge-ok">Ativa</span></td><td class=""><button class="btn btn-ghost btn-sm danger">Revogar</button></td></tr><tr><td class="mono">BEN-REJ</td><td class="mono">AGR-001</td><td class="">28/11/2026 11:02</td><td class=""><span class="badge badge-neutral">Revogada</span></td><td class="">—</td></tr></tbody>
+    </table>
+  </div>
+</div>
+    <div class="banner banner-warn"><span class="mono" style="font-size:11px">LGPD</span>
+      <span class="small">A revogação é um evento novo na trilha — o consentimento original nunca é apagado.</span></div>
+  </div>
+</div>
+
+<dialog class="modal" id="modal-nova" aria-labelledby="nova-title">
+  <div class="modal-head"><h2 class="h3" id="nova-title">Nova autorização</h2>
+    <button class="icon-btn" type="button" data-close-modal aria-label="Fechar">✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label for="na-ben">Beneficiário</label><input class="input input-mono" id="na-ben" placeholder="BEN-001"></div>
+    <div class="field"><label for="na-agr">Convênio</label><input class="input input-mono" id="na-agr" placeholder="AGR-001"></div>
+    <p class="hint">A criação é assinada com HMAC-SHA256 pelo mock, igual à Central real.</p>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" type="button" data-close-modal>Cancelar</button>
+    <button class="btn btn-primary" type="button" data-close-modal>Registrar</button>
+  </div>
+</dialog>
+</div></div>
+<div class="demo-bar" role="group" aria-label="Simulação">
+  <span>protótipo · payroll hub</span>
+  <span class="sep"></span>
+  <a class="chip" href="chaos.html">cenários de falha</a>
+  <a class="chip" href="log.html">log ao vivo</a>
+  <span class="sep"></span>
+  <a class="chip" href="../consigport/index.html">consigport</a>
+  <a class="chip" href="../index.html">índice</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

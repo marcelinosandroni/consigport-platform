@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
     properties = {
       "mock.hmac.enabled=false",
       "mock.confirmation-delay-ms=50",
+      "mock.processing.min-ms=50", "mock.processing.max-ms=50", "mock.processing.error-rate=0",
       "mock.timeout-delay-ms=400"
     })
 @AutoConfigureMockMvc

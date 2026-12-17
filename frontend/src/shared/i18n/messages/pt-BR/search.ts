@@ -14,4 +14,8 @@ export const search = {
   "empty": "Nenhum beneficiário encontrado",
   "limitNotice": "Mostrando até 20 resultados — refine a busca",
   "error.retry": "Tentar novamente"
+,
+  "browseHint": "Beneficiários disponíveis · ordem alfabética"
+,
+  "pageTitle": "Encontre seu benefício"
 } as const;

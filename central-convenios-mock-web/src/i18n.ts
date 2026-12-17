@@ -4,6 +4,32 @@
  * continuam em inglês (vide spec §8).
  */
 export const MESSAGES: Record<string, Record<string, string>> = {
+  app: {
+    subtitle: "central de convênios · mock",
+    devBanner: "AMBIENTE DEV · MOCK. Não afeta produção.",
+  },
+  page: {
+    dashboardTitle: "Dashboard",
+    dashboardSubtitle:
+      "Monitoramento em tempo real da central de convenios simulada, latência de endpoints e saúde dos serviços.",
+    beneficiariesTitle: "Beneficiários",
+    beneficiariesSubtitle:
+      "Cadastro e gestão de beneficiários elegíveis para averbação em folha",
+    agreementsTitle: "Convênios",
+    agreementsSubtitle:
+      "Gerencie órgãos públicos, taxas de CET, prazos máximos e regras de margem consignável.",
+    installmentsTitle: "Parcelas",
+    installmentsSubtitle:
+      "Gerenciamento de competências e parcelas consignáveis vinculadas aos convênios ativos.",
+    authorizationsTitle: "Autorizações",
+    authorizationsSubtitle: "Gestão de consentimentos e autorizações consignáveis",
+    chaosTitle: "Simulação de falhas",
+    chaosSubtitle:
+      "Injete falhas controladas nos endpoints mock para validar resiliência, timeouts e fluxos de retentativa no cliente.",
+    logTitle: "Log de requisições",
+    logSubtitle:
+      "Stream em tempo real das chamadas recebidas pelo gateway mock de convênios.",
+  },
   common: {
     appName: "Payroll Hub",
     envWarning:
@@ -29,7 +55,7 @@ export const MESSAGES: Record<string, Record<string, string>> = {
   },
   nav: {
     dashboard: "Dashboard",
-    chaos: "Console de caos",
+    chaos: "Simulação de falhas",
     beneficiaries: "Beneficiários",
     agreements: "Convênios",
     installments: "Parcelas",
@@ -37,6 +63,24 @@ export const MESSAGES: Record<string, Record<string, string>> = {
     log: "Log de requisições",
   },
   dashboard: {
+    requestsTotal: "requisições hoje",
+    errorsBadge: "{0} erros",
+    noErrors: "sem erros",
+    windowFoot: "janela de {0} minutos",
+    p50: "latência p50",
+    p95: "latência p95",
+    confidentFoot: "amostra suficiente para o p95",
+    p95Foot: "p95 sobre as requisições da janela",
+    stableActive: "estável · ativo",
+    chartTitle: "Requisições por minuto",
+    chartAria: "Requisições por minuto na janela atual",
+    requestsShort: "requisições",
+    noHealth: "Nenhum serviço reportado.",
+    eventsStream: "Últimos eventos · stream HTTP",
+    active: "ativo(s)",
+    none: "nenhum",
+    scenarios: "Cenários ativos",
+    noScenarios: "Nenhuma falha injetada: a Central responde como em produção.",
     title: "Dashboard — Payroll Hub",
     requestsPerMinute: "Requisições por minuto",
     latency: "Latência",
@@ -55,10 +99,23 @@ export const MESSAGES: Record<string, Record<string, string>> = {
     actorTest: "teste",
   },
   chaos: {
+    noScenariosHeader: "nenhum cenário ativo",
+    activeCount: "cenário(s) ativo(s)",
+    clearAllButton: "Limpar todos",
+    activeSinceLabel: "ativo há",
+    impact: "Impacto",
+    impactNone: "Nenhum endpoint afetado: a Central responde como em produção.",
+    inFlight: "Operações em voo",
+    noExpiry: "Sem expiração: o cenário fica ativo até você desligar.",
+    prodTitle: "PRODUÇÃO",
+    prodBody: "Com MOCK_PANEL_ENABLED=false o painel responde 404 — este console não existe em produção.",
+    seeLog: "Ver o efeito no log",
     title: "Console de caos — Payroll Hub",
+    processingNote:
+      "Processamento padrão: 4 a 60 segundos por operação, com ~25% de chance de falhar e reprocessar. O atraso aplicado abaixo substitui esse tempo.",
     intro: "Toggle que injeta falhas determinísticas no mock da Central. Substitui os cabeçalhos X-Mock-* dos testes manuais.",
     agendaForceError: "Forçar 500 na agenda",
-    agendaForceErrorDesc: "Toda GET /beneficiarios/{id}/agenda responde 500.",
+    agendaForceErrorDesc: "Toda requisição GET /beneficiarios/{id}/agenda responde 500.",
     statusForceTimeout: "Forçar timeout no status",
     statusForceTimeoutDesc: "Toda leitura de status dorme o atraso de confirmação antes de responder.",
     rejectByMargin: "Rejeição por margem",
@@ -88,6 +145,8 @@ export const MESSAGES: Record<string, Record<string, string>> = {
     dueDate: "Data do desconto",
     status: "Status",
     createdAt: "Criado em",
+    actions: "Ações",
+    create: "Novo",
     open: "Aberta",
     closed: "Fechada",
     authorized: "Autorizado",

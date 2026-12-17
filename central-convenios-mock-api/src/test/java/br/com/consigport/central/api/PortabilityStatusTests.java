@@ -29,7 +29,13 @@ import org.springframework.test.web.servlet.MvcResult;
  * protocol. The delay is shortened to 200 ms to keep the test fast.
  */
 @SpringBootTest(
-    properties = {"mock.confirmation-delay-ms=200", "mock.hmac.enabled=false"})
+    properties = {
+      "mock.confirmation-delay-ms=200",
+      "mock.hmac.enabled=false",
+      "mock.processing.min-ms=50",
+      "mock.processing.max-ms=50",
+      "mock.processing.error-rate=0"
+    })
 @AutoConfigureMockMvc
 class PortabilityStatusTests {
 
