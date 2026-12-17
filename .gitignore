@@ -100,3 +100,6 @@ docker-compose.override.yml
 *.sock
 postgres-data/
 .vercel
+
+# instaladores e binarios grandes: nunca no repo
+*.dmg
