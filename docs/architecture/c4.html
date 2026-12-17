@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsigPort — modelo C4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0d12; --card:#111319; --line:#1e2633; --line-2:#2d384b;
+    --text:#f4f1ea; --text-2:#94a3b8; --muted:#7c8ba1;
+    --primary:#baf336; --mint:#45dfa4; --cyan:#67e8f9; --violet:#c4b5fd; --amber:#fcd34d; --rose:#fda4af;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif;padding:40px 32px 64px}
+  .wrap{max-width:1380px;margin:0 auto}
+  header{display:flex;align-items:baseline;gap:14px}
+  .dot{width:8px;height:8px;border-radius:999px;background:var(--primary);box-shadow:0 0 0 4px rgba(186,243,54,.12)}
+  h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0}
+  .sub{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:6px 0 30px 22px}
+  section{margin-top:38px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+  .lvl{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;color:#0a0d12;background:var(--primary);padding:3px 8px;border-radius:4px;font-weight:700}
+  h2{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
+  .sec-note{font-size:13px;color:var(--text-2);margin:0 0 14px;max-width:95ch}
+  .frame{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px}
+  svg{display:block;width:100%;height:auto}
+  .lbl{font-family:'JetBrains Mono',monospace}
+  footer{margin-top:28px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="dot"></span><h1>ConsigPort — modelo C4</h1></header>
+  <p class="sub">contexto · containers · componentes · derivado do código</p>
+
+  <!-- ══════════════ NÍVEL 1 ══════════════ -->
+  <section id="l1">
+    <div class="sec-head"><span class="lvl">NÍVEL 1</span><h2>Contexto do sistema</h2></div>
+    <p class="sec-note">Quem usa, o que é a plataforma e de que sistema externo ela depende. Nada aqui é interno: só fronteiras.</p>
+    <div class="frame">
+      <svg viewBox="0 0 1340 470" role="img" aria-label="C4 nível 1: contexto do ConsigPort">
+        <defs>
+          <pattern id="g1" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#12181f" stroke-width="0.5"/>
+          </pattern>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>
+          <marker id="a1r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fda4af"/></marker>
+        </defs>
+        <rect width="1340" height="470" fill="url(#g1)"/>
+
+        <!-- setas -->
+        <line x1="230" y1="205" x2="430" y2="205" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a1)"/>
+        <text x="330" y="195" text-anchor="middle" class="lbl" font-size="9.5" fill="#94a3b8">usa no navegador</text>
+        <text x="330" y="222" text-anchor="middle" class="lbl" font-size="9" fill="#7c8ba1">HTTPS · sem login</text>
+
+        <line x1="905" y1="205" x2="1080" y2="205" stroke="#fda4af" stroke-width="1.6" stroke-dasharray="6,4" marker-end="url(#a1r)"/>
+        <text x="992" y="195" text-anchor="middle" class="lbl" font-size="9.5" fill="#fda4af">consulta e envia</text>
+        <text x="992" y="222" text-anchor="middle" class="lbl" font-size="9" fill="#7c8ba1">HTTPS/JSON · HMAC</text>
+
+        <line x1="230" y1="345" x2="1080" y2="300" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,4" marker-end="url(#a1)"/>
+        <text x="640" y="345" text-anchor="middle" class="lbl" font-size="9" fill="#7c8ba1">monitora e simula falhas (painel · DEV)</text>
+
+        <!-- pessoa: titular -->
+        <circle cx="150" cy="150" r="16" fill="#0f172a" stroke="#67e8f9" stroke-width="1.5"/>
+        <path d="M 132 208 q 18 -30 36 0 z" fill="rgba(8,51,68,0.5)" stroke="#67e8f9" stroke-width="1.5"/>
+        <text x="150" y="238" text-anchor="middle" font-size="13" font-weight="600" fill="#f4f1ea">Titular do benefício</text>
+        <text x="150" y="256" text-anchor="middle" font-size="11" fill="#94a3b8">[pessoa]</text>
+        <text x="150" y="276" text-anchor="middle" font-size="10.5" fill="#94a3b8">sem cadastro, sem senha</text>
+
+        <!-- sistema: consigport -->
+        <rect x="430" y="120" width="475" height="170" rx="10" fill="#0f172a"/>
+        <rect x="430" y="120" width="475" height="170" rx="10" fill="rgba(6,78,59,0.30)" stroke="#34d399" stroke-width="1.8"/>
+        <text x="452" y="148" class="lbl" font-size="10" letter-spacing="1.2" fill="#45dfa4">SISTEMA</text>
+        <text x="452" y="180" font-size="17" font-weight="700" fill="#f4f1ea">ConsigPort</text>
+        <text x="452" y="206" font-size="12" fill="#94a3b8">Portabilidade de convênios consignados: consentimento,</text>
+        <text x="452" y="226" font-size="12" fill="#94a3b8">escolha de parcelas, envio e acompanhamento da operação</text>
+        <text x="452" y="246" font-size="12" fill="#94a3b8">com trilha de auditoria imutável.</text>
+        <text x="452" y="272" class="lbl" font-size="9" fill="#7c8ba1">[software system] · escopo deste case</text>
+
+        <!-- externo: central -->
+        <rect x="1080" y="128" width="220" height="156" rx="10" fill="#0f172a"/>
+        <rect x="1080" y="128" width="220" height="156" rx="10" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="7,4"/>
+        <text x="1100" y="154" class="lbl" font-size="10" letter-spacing="1.2" fill="#cbd5e1">EXTERNO</text>
+        <text x="1100" y="182" font-size="13.5" font-weight="600" fill="#f4f1ea">Central de Convênios</text>
+        <text x="1100" y="206" font-size="11" fill="#94a3b8">agenda, autorizações</text>
+        <text x="1100" y="224" font-size="11" fill="#94a3b8">e operações de portabilidade</text>
+        <text x="1100" y="252" class="lbl" font-size="9" fill="#7c8ba1">simulada neste case</text>
+        <text x="1100" y="270" class="lbl" font-size="9" fill="#7c8ba1">[software system]</text>
+
+        <!-- pessoa: operador -->
+        <circle cx="150" cy="300" r="16" fill="#0f172a" stroke="#67e8f9" stroke-width="1.5"/>
+        <path d="M 132 358 q 18 -30 36 0 z" fill="rgba(8,51,68,0.5)" stroke="#67e8f9" stroke-width="1.5"/>
+        <text x="150" y="388" text-anchor="middle" font-size="13" font-weight="600" fill="#f4f1ea">Operador da Central</text>
+        <text x="150" y="406" text-anchor="middle" font-size="11" fill="#94a3b8">[pessoa · DEV]</text>
+
+        <text x="40" y="445" class="lbl" font-size="9" fill="#7c8ba1">Ler: o ConsigPort é o único que conversa com a Central; o titular nunca fala com ela diretamente.</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ══════════════ NÍVEL 2 ══════════════ -->
+  <section id="l2">
+    <div class="sec-head"><span class="lvl">NÍVEL 2</span><h2>Containers</h2></div>
+    <p class="sec-note">O que executa, onde executa e como conversa. Cada caixa é um processo ou um banco — não um pacote de código.</p>
+    <div class="frame">
+      <svg viewBox="0 0 1340 620" role="img" aria-label="C4 nível 2: containers do ConsigPort">
+        <defs>
+          <pattern id="g2" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#12181f" stroke-width="0.5"/>
+          </pattern>
+          <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>
+          <marker id="a2r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fda4af"/></marker>
+          <marker id="a2l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#baf336"/></marker>
+        </defs>
+        <rect width="1340" height="620" fill="url(#g2)"/>
+
+        <!-- fronteira consigport -->
+        <rect x="30" y="60" width="880" height="330" rx="12" fill="none" stroke="#34d399" stroke-width="1.2" stroke-dasharray="8,4"/>
+        <text x="48" y="84" class="lbl" font-size="9.5" letter-spacing="1.1" fill="#45dfa4">FRONTEIRA · CONSIGPORT</text>
+
+        <!-- fronteira central -->
+        <rect x="940" y="60" width="370" height="330" rx="12" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="8,4"/>
+        <text x="958" y="84" class="lbl" font-size="9.5" letter-spacing="1.1" fill="#cbd5e1">FRONTEIRA · CENTRAL SIMULADA</text>
+
+        <!-- setas -->
+        <line x1="200" y1="196" x2="300" y2="196" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a2)"/>
+        <text x="250" y="186" text-anchor="middle" class="lbl" font-size="9" fill="#94a3b8">HTTPS</text>
+        <line x1="560" y1="196" x2="650" y2="196" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a2)"/>
+        <text x="605" y="186" text-anchor="middle" class="lbl" font-size="9" fill="#94a3b8">JSON /api/v1</text>
+        <line x1="900" y1="196" x2="1000" y2="196" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#a2r)"/>
+        <text x="950" y="186" text-anchor="middle" class="lbl" font-size="9" fill="#fda4af">HMAC</text>
+        <line x1="790" y1="268" x2="790" y2="410" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a2)"/>
+        <text x="800" y="344" class="lbl" font-size="9" fill="#94a3b8">JDBC</text>
+        <path d="M 1150 268 L 1150 330 L 1105 330" fill="none" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#a2)"/>
+        <text x="1162" y="352" class="lbl" font-size="9" fill="#94a3b8">mesma origem</text>
+        <line x1="670" y1="470" x2="670" y2="418" stroke="#baf336" stroke-width="1.3" stroke-dasharray="4,4" marker-end="url(#a2l)"/>
+        <text x="682" y="452" class="lbl" font-size="9" fill="#baf336">entrega</text>
+
+        <!-- navegador -->
+        <rect x="60" y="120" width="140" height="150" rx="8" fill="#0f172a"/>
+        <rect x="60" y="120" width="140" height="150" rx="8" fill="rgba(8,51,68,0.35)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="130" y="146" text-anchor="middle" class="lbl" font-size="9" fill="#67e8f9">CONTAINER</text>
+        <text x="130" y="172" text-anchor="middle" font-size="12" font-weight="600" fill="#f4f1ea">Navegador</text>
+        <text x="130" y="194" text-anchor="middle" font-size="10" fill="#94a3b8">Chrome/Safari</text>
+        <text x="130" y="214" text-anchor="middle" font-size="10" fill="#94a3b8">HTML + ilhas</text>
+        <text x="130" y="234" text-anchor="middle" font-size="10" fill="#94a3b8">de cliente</text>
+
+        <!-- frontend -->
+        <rect x="300" y="110" width="260" height="170" rx="8" fill="#0f172a"/>
+        <rect x="300" y="110" width="260" height="170" rx="8" fill="rgba(8,51,68,0.35)" stroke="#22d3ee" stroke-width="1.5"/>
+        <text x="322" y="136" class="lbl" font-size="9" fill="#67e8f9">CONTAINER · :5173</text>
+        <text x="322" y="162" font-size="12.5" font-weight="600" fill="#f4f1ea">Frontend (React 19 + RSC)</text>
+        <text x="322" y="184" font-size="10.5" fill="#94a3b8">Vite · TypeScript</text>
+        <text x="322" y="204" font-size="10.5" fill="#94a3b8">jornada em 5 etapas, i18n</text>
+        <text x="322" y="224" font-size="10.5" fill="#94a3b8">consome só o contrato OpenAPI</text>
+        <rect x="322" y="240" width="100" height="20" rx="4" fill="rgba(186,243,54,0.10)" stroke="#baf336"/>
+        <text x="372" y="254" text-anchor="middle" class="lbl" font-size="8.5" fill="#baf336">Deploy: Vercel</text>
+
+        <!-- backend -->
+        <rect x="650" y="110" width="250" height="170" rx="8" fill="#0f172a"/>
+        <rect x="650" y="110" width="250" height="170" rx="8" fill="rgba(6,78,59,0.35)" stroke="#34d399" stroke-width="1.5"/>
+        <text x="672" y="136" class="lbl" font-size="9" fill="#45dfa4">CONTAINER · :8080</text>
+        <text x="672" y="162" font-size="12.5" font-weight="600" fill="#f4f1ea">API Backend</text>
+        <text x="672" y="184" font-size="10.5" fill="#94a3b8">Java 21 · Spring Boot</text>
+        <text x="672" y="204" font-size="10.5" fill="#94a3b8">hexagonal · único que fala</text>
+        <text x="672" y="222" font-size="10.5" fill="#94a3b8">com a Central (ACL + HMAC)</text>
+        <rect x="672" y="240" width="110" height="20" rx="4" fill="rgba(186,243,54,0.10)" stroke="#baf336"/>
+        <text x="727" y="254" text-anchor="middle" class="lbl" font-size="8.5" fill="#baf336">Deploy: Render</text>
+
+        <!-- banco -->
+        <rect x="650" y="410" width="250" height="120" rx="8" fill="#0f172a"/>
+        <rect x="650" y="410" width="250" height="120" rx="8" fill="rgba(76,29,149,0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="672" y="436" class="lbl" font-size="9" fill="#c4b5fd">CONTAINER · :5432</text>
+        <text x="672" y="462" font-size="12.5" font-weight="600" fill="#f4f1ea">Banco de dados</text>
+        <text x="672" y="484" font-size="10.5" fill="#94a3b8">PostgreSQL 16 · Flyway</text>
+        <text x="672" y="504" font-size="10.5" fill="#94a3b8">autorizações, operações e eventos</text>
+
+        <!-- central api -->
+        <rect x="1000" y="110" width="280" height="158" rx="8" fill="#0f172a"/>
+        <rect x="1000" y="110" width="280" height="158" rx="8" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <text x="1022" y="136" class="lbl" font-size="9" fill="#cbd5e1">CONTAINER · :8081</text>
+        <text x="1022" y="162" font-size="12.5" font-weight="600" fill="#f4f1ea">Central simulada (API)</text>
+        <text x="1022" y="184" font-size="10.5" fill="#94a3b8">Spring MVC · memória</text>
+        <text x="1022" y="204" font-size="10.5" fill="#94a3b8">verifica assinatura HMAC</text>
+        <text x="1022" y="224" font-size="10.5" fill="#94a3b8">cenários de falha (chaos)</text>
+        <text x="1022" y="252" class="lbl" font-size="8.5" fill="#fda4af">DEV · MOCK</text>
+
+        <!-- painel -->
+        <rect x="1000" y="330" width="280" height="86" rx="8" fill="#0f172a"/>
+        <rect x="1000" y="330" width="280" height="86" rx="8" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <text x="1022" y="356" class="lbl" font-size="9" fill="#cbd5e1">CONTAINER · :5174</text>
+        <text x="1022" y="380" font-size="12.5" font-weight="600" fill="#f4f1ea">Painel do operador</text>
+        <text x="1022" y="400" font-size="10.5" fill="#94a3b8">telemetria, cadastros, caos e log</text>
+
+        <!-- ci/cd -->
+        <rect x="380" y="470" width="330" height="78" rx="8" fill="#0f172a"/>
+        <rect x="380" y="470" width="330" height="78" rx="8" fill="rgba(120,53,15,0.28)" stroke="#fbbf24" stroke-width="1.3"/>
+        <text x="402" y="494" class="lbl" font-size="9" fill="#fcd34d">PIPELINE · CI/CD</text>
+        <text x="402" y="516" font-size="11" fill="#cbd5e1">gate de contrato · Schemathesis · Playwright · k6</text>
+        <text x="402" y="534" class="lbl" font-size="9" fill="#94a3b8">OWASP · Gitleaks · Trivy · GHCR por digest</text>
+
+        <text x="40" y="592" class="lbl" font-size="9" fill="#7c8ba1">Ler: cinco processos. O banco não é acessível de fora; o painel do operador só existe em DEV.</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ══════════════ NÍVEL 3 ══════════════ -->
+  <section id="l3">
+    <div class="sec-head"><span class="lvl">NÍVEL 3</span><h2>Componentes — dentro da API backend</h2></div>
+    <p class="sec-note">Os componentes do container mais interessante: o que entra, o que decide e por onde sai. As portas ficam na borda do domínio.</p>
+    <div class="frame">
+      <svg viewBox="0 0 1340 640" role="img" aria-label="C4 nível 3: componentes do backend">
+        <defs>
+          <pattern id="g3" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#12181f" stroke-width="0.5"/>
+          </pattern>
+          <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>
+          <marker id="a3l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#baf336"/></marker>
+          <marker id="a3r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fda4af"/></marker>
+        </defs>
+        <rect width="1340" height="640" fill="url(#g3)"/>
+
+        <rect x="28" y="46" width="1284" height="520" rx="12" fill="none" stroke="#34d399" stroke-width="1.2" stroke-dasharray="8,4"/>
+        <text x="46" y="70" class="lbl" font-size="9.5" letter-spacing="1.1" fill="#45dfa4">CONTAINER · API BACKEND (:8080)</text>
+
+        <!-- setas -->
+        <line x1="300" y1="200" x2="360" y2="200" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a3)"/>
+        <line x1="600" y1="200" x2="660" y2="200" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a3)"/>
+        <line x1="900" y1="200" x2="960" y2="200" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#a3)"/>
+        <line x1="830" y1="300" x2="830" y2="380" stroke="#baf336" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#a3l)"/>
+        <text x="842" y="344" class="lbl" font-size="8.5" fill="#baf336">implementa a porta</text>
+        <line x1="1200" y1="240" x2="1268" y2="240" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#a3r)"/>
+        <text x="1234" y="230" text-anchor="middle" class="lbl" font-size="8" fill="#fda4af">HMAC</text>
+
+        <!-- navegador (externo ao container) -->
+        <rect x="70" y="150" width="150" height="100" rx="8" fill="#0f172a"/>
+        <rect x="70" y="150" width="150" height="100" rx="8" fill="rgba(8,51,68,0.30)" stroke="#22d3ee" stroke-width="1.4"/>
+        <text x="145" y="176" text-anchor="middle" class="lbl" font-size="8.5" fill="#67e8f9">EXTERNO</text>
+        <text x="145" y="200" text-anchor="middle" font-size="11.5" font-weight="600" fill="#f4f1ea">Frontend</text>
+        <text x="145" y="220" text-anchor="middle" font-size="9.5" fill="#94a3b8">HTTP/JSON /api/v1</text>
+
+        <!-- componentes: in -->
+        <rect x="360" y="140" width="240" height="120" rx="8" fill="#0f172a"/>
+        <rect x="360" y="140" width="240" height="120" rx="8" fill="rgba(6,78,59,0.30)" stroke="#34d399" stroke-width="1.4"/>
+        <text x="380" y="164" class="lbl" font-size="8.5" fill="#45dfa4">COMPONENTE</text>
+        <text x="380" y="188" font-size="12" font-weight="600" fill="#f4f1ea">Controllers REST</text>
+        <text x="380" y="208" font-size="10" fill="#94a3b8">authorization · agenda · portability</text>
+        <text x="380" y="224" font-size="10" fill="#94a3b8">audit · beneficiary</text>
+        <text x="380" y="244" class="lbl" font-size="8.5" fill="#7c8ba1">validação + mapeamento DTO</text>
+
+        <!-- use cases -->
+        <rect x="660" y="140" width="240" height="120" rx="8" fill="#0f172a"/>
+        <rect x="660" y="140" width="240" height="120" rx="8" fill="rgba(6,78,59,0.30)" stroke="#34d399" stroke-width="1.4"/>
+        <text x="680" y="164" class="lbl" font-size="8.5" fill="#45dfa4">COMPONENTE</text>
+        <text x="680" y="188" font-size="12" font-weight="600" fill="#f4f1ea">Casos de uso</text>
+        <text x="680" y="208" font-size="10" fill="#94a3b8">registrar consentimento, ler agenda,</text>
+        <text x="680" y="224" font-size="10" fill="#94a3b8">enviar operação, acompanhar, auditar</text>
+        <text x="680" y="244" class="lbl" font-size="8.5" fill="#7c8ba1">transação + idempotência</text>
+
+        <!-- domínio -->
+        <rect x="960" y="140" width="240" height="120" rx="8" fill="#0f172a"/>
+        <rect x="960" y="140" width="240" height="120" rx="8" fill="rgba(186,243,54,0.08)" stroke="#baf336" stroke-width="1.6"/>
+        <text x="980" y="164" class="lbl" font-size="8.5" fill="#baf336">COMPONENTE</text>
+        <text x="980" y="188" font-size="12" font-weight="600" fill="#f4f1ea">Domínio + invariantes</text>
+        <text x="980" y="208" font-size="10" fill="#94a3b8">Authorization · BeneficiaryAgenda</text>
+        <text x="980" y="224" font-size="10" fill="#94a3b8">PortabilityOperation · OperationEvent</text>
+        <text x="980" y="244" class="lbl" font-size="8.5" fill="#7c8ba1">sem framework, testado por regra</text>
+
+        <!-- portas -->
+        <rect x="700" y="300" width="260" height="70" rx="8" fill="#0f172a"/>
+        <rect x="700" y="300" width="260" height="70" rx="8" fill="none" stroke="#baf336" stroke-width="1.3" stroke-dasharray="4,3"/>
+        <text x="720" y="324" class="lbl" font-size="8.5" fill="#baf336">PORTAS (no domínio)</text>
+        <text x="720" y="346" font-size="9.5" fill="#94a3b8">CentralPortabilityPort · CentralStatusPort</text>
+        <text x="720" y="362" font-size="9.5" fill="#94a3b8">*Repository · AgendaGateway</text>
+
+        <!-- adapters out -->
+        <rect x="360" y="380" width="240" height="140" rx="8" fill="#0f172a"/>
+        <rect x="360" y="380" width="240" height="140" rx="8" fill="rgba(76,29,149,0.30)" stroke="#a78bfa" stroke-width="1.4"/>
+        <text x="380" y="404" class="lbl" font-size="8.5" fill="#c4b5fd">ADAPTADOR OUT</text>
+        <text x="380" y="428" font-size="12" font-weight="600" fill="#f4f1ea">Persistência JPA</text>
+        <text x="380" y="450" font-size="10" fill="#94a3b8">authorizations (unique)</text>
+        <text x="380" y="466" font-size="10" fill="#94a3b8">portability_operations (idempotency)</text>
+        <text x="380" y="482" font-size="10" fill="#94a3b8">operation_events (append-only)</text>
+        <text x="380" y="504" class="lbl" font-size="8.5" fill="#7c8ba1">→ PostgreSQL</text>
+
+        <!-- adapters central -->
+        <rect x="700" y="380" width="260" height="140" rx="8" fill="#0f172a"/>
+        <rect x="700" y="380" width="260" height="140" rx="8" fill="rgba(136,19,55,0.28)" stroke="#fb7185" stroke-width="1.4"/>
+        <text x="720" y="404" class="lbl" font-size="8.5" fill="#fda4af">ADAPTADOR OUT</text>
+        <text x="720" y="428" font-size="12" font-weight="600" fill="#f4f1ea">Cliente da Central + ACL</text>
+        <text x="720" y="450" font-size="10" fill="#94a3b8">assinatura HMAC-SHA256 (±300 s)</text>
+        <text x="720" y="466" font-size="10" fill="#94a3b8">tradução PT ↔ EN na borda</text>
+        <text x="720" y="482" font-size="10" fill="#94a3b8">timeout, retry e disjuntor</text>
+        <text x="720" y="504" class="lbl" font-size="8.5" fill="#7c8ba1">→ Central simulada</text>
+
+        <!-- banco e central -->
+        <rect x="360" y="556" width="240" height="52" rx="8" fill="#0f172a"/>
+        <rect x="360" y="556" width="240" height="52" rx="8" fill="rgba(76,29,149,0.30)" stroke="#a78bfa" stroke-width="1.3"/>
+        <text x="480" y="580" text-anchor="middle" font-size="11" font-weight="600" fill="#f4f1ea">PostgreSQL</text>
+        <text x="480" y="598" text-anchor="middle" class="lbl" font-size="8.5" fill="#94a3b8">[container]</text>
+
+        <rect x="1030" y="380" width="250" height="140" rx="8" fill="#0f172a"/>
+        <rect x="1030" y="380" width="250" height="140" rx="8" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="6,4"/>
+        <text x="1050" y="404" class="lbl" font-size="8.5" fill="#cbd5e1">EXTERNO</text>
+        <text x="1050" y="428" font-size="12" font-weight="600" fill="#f4f1ea">Central simulada</text>
+        <text x="1050" y="450" font-size="10" fill="#94a3b8">lê agenda e autorizações</text>
+        <text x="1050" y="466" font-size="10" fill="#94a3b8">aceita operação, devolve protocolo</text>
+        <text x="1050" y="482" font-size="10" fill="#94a3b8">confirma no acompanhamento</text>
+        <text x="1050" y="504" class="lbl" font-size="8.5" fill="#7c8ba1">[container · mock]</text>
+
+        <text x="46" y="612" class="lbl" font-size="9" fill="#7c8ba1">Ler: as setas apontam para dentro do domínio; nada no domínio aponta para fora. A dependência é invertida nas portas.</text>
+      </svg>
+    </div>
+  </section>
+
+
+  <!-- ══════════════ NÍVEL 4 ══════════════ -->
+  <section id="l4">
+    <div class="sec-head"><span class="lvl">NÍVEL 4</span><h2>Código — o agregado PortabilityOperation</h2></div>
+    <p class="sec-note">Só o que carrega regra: o agregado que governa o ciclo de vida da operação, seus objetos de valor, as portas que ele usa e a máquina de estados que ele garante.</p>
+    <div class="frame">
+      <svg viewBox="0 0 1340 660" role="img" aria-label="C4 nível 4: agregado PortabilityOperation">
+        <defs>
+          <pattern id="g4" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#12181f" stroke-width="0.5"/>
+          </pattern>
+          <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>
+          <marker id="a4l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#baf336"/></marker>
+          <marker id="a4r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fda4af"/></marker>
+        </defs>
+        <rect width="1340" height="660" fill="url(#g4)"/>
+
+        <!-- agregado -->
+        <rect x="470" y="70" width="400" height="252" rx="10" fill="#0f172a"/>
+        <rect x="470" y="70" width="400" height="252" rx="10" fill="rgba(186,243,54,0.07)" stroke="#baf336" stroke-width="1.8"/>
+        <text x="492" y="96" class="lbl" font-size="9" letter-spacing="1.1" fill="#baf336">AGREGADO · record</text>
+        <text x="492" y="122" font-size="15" font-weight="700" fill="#f4f1ea">PortabilityOperation</text>
+        <text x="492" y="148" class="lbl" font-size="9.5" fill="#94a3b8">OperationId · IdempotencyKey · BeneficiaryId</text>
+        <text x="492" y="166" class="lbl" font-size="9.5" fill="#94a3b8">AgreementId · List&lt;InstallmentSnapshot&gt;</text>
+        <text x="492" y="184" class="lbl" font-size="9.5" fill="#94a3b8">ReceivingAccount · Money totalAmount</text>
+        <text x="492" y="202" class="lbl" font-size="9.5" fill="#94a3b8">OperationStatus · protocol · rejectionReason</text>
+        <text x="492" y="220" class="lbl" font-size="9.5" fill="#94a3b8">retryCount · nextPollAt · accountUpdatedAt</text>
+        <line x1="492" y1="234" x2="848" y2="234" stroke="#2d384b" stroke-width="1"/>
+        <text x="492" y="254" class="lbl" font-size="9" fill="#7c8ba1">TRANSIÇÕES (cada uma devolve nova instância)</text>
+        <text x="492" y="274" class="lbl" font-size="9.5" fill="#e1e2ea">submit(protocol) · pollAttempt(nextPollAt)</text>
+        <text x="492" y="292" class="lbl" font-size="9.5" fill="#e1e2ea">confirm() · complete(accountUpdatedAt) · reject(reason)</text>
+        <text x="492" y="310" class="lbl" font-size="9.5" fill="#fda4af">registerIntegrationFailure(nextPollAt)</text>
+
+        <!-- objetos de valor -->
+        <rect x="60" y="70" width="330" height="252" rx="10" fill="#0f172a"/>
+        <rect x="60" y="70" width="330" height="252" rx="10" fill="rgba(8,51,68,0.26)" stroke="#22d3ee" stroke-width="1.4"/>
+        <text x="80" y="96" class="lbl" font-size="9" letter-spacing="1.1" fill="#67e8f9">OBJETOS DE VALOR</text>
+        <text x="80" y="124" font-size="11.5" font-weight="600" fill="#f4f1ea">IdempotencyKey</text>
+        <text x="80" y="142" font-size="10" fill="#94a3b8">não vazia; identifica a tentativa</text>
+        <text x="80" y="168" font-size="11.5" font-weight="600" fill="#f4f1ea">Money</text>
+        <text x="80" y="186" font-size="10" fill="#94a3b8">centavos, sem float</text>
+        <text x="80" y="212" font-size="11.5" font-weight="600" fill="#f4f1ea">ReceivingAccount</text>
+        <text x="80" y="230" font-size="10" fill="#94a3b8">banco, agência e conta validados</text>
+        <text x="80" y="256" font-size="11.5" font-weight="600" fill="#f4f1ea">InstallmentSnapshot</text>
+        <text x="80" y="274" font-size="10" fill="#94a3b8">congelado na criação — a agenda muda, a operação não</text>
+        <text x="80" y="300" font-size="11.5" font-weight="600" fill="#f4f1ea">RejectionReason</text>
+        <text x="80" y="318" font-size="10" fill="#94a3b8">obrigatório quando REJECTED</text>
+
+        <!-- portas -->
+        <rect x="950" y="70" width="330" height="252" rx="10" fill="#0f172a"/>
+        <rect x="950" y="70" width="330" height="252" rx="10" fill="rgba(136,19,55,0.22)" stroke="#fb7185" stroke-width="1.4"/>
+        <text x="970" y="96" class="lbl" font-size="9" letter-spacing="1.1" fill="#fda4af">PORTAS USADAS</text>
+        <text x="970" y="124" font-size="11.5" font-weight="600" fill="#f4f1ea">PortabilityOperationRepository</text>
+        <text x="970" y="142" font-size="10" fill="#94a3b8">save / findById / findByIdempotencyKey</text>
+        <text x="970" y="170" font-size="11.5" font-weight="600" fill="#f4f1ea">OperationEventRepository</text>
+        <text x="970" y="188" font-size="10" fill="#94a3b8">append do evento de cada transição</text>
+        <text x="970" y="216" font-size="11.5" font-weight="600" fill="#f4f1ea">CentralPortabilityPort</text>
+        <text x="970" y="234" font-size="10" fill="#94a3b8">envia a operação; devolve protocolo</text>
+        <text x="970" y="262" font-size="11.5" font-weight="600" fill="#f4f1ea">CentralStatusPort</text>
+        <text x="970" y="280" font-size="10" fill="#94a3b8">204 / 200 · confirma ou rejeita</text>
+
+        <!-- setas agregado <-> vizinhos -->
+        <line x1="400" y1="196" x2="462" y2="196" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a4)"/>
+        <line x1="878" y1="196" x2="942" y2="196" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a4)"/>
+        <text x="418" y="186" class="lbl" font-size="8.5" fill="#94a3b8">compõe</text>
+        <text x="900" y="186" class="lbl" font-size="8.5" fill="#94a3b8">depende de</text>
+
+        <!-- máquina de estados -->
+        <text x="60" y="372" class="lbl" font-size="9.5" letter-spacing="1.1" fill="#7c8ba1">MÁQUINA DE ESTADOS · estado terminal não tem saída</text>
+
+        <rect x="60" y="392" width="150" height="44" rx="6" fill="#0f172a"/><rect x="60" y="392" width="150" height="44" rx="6" fill="rgba(30,41,59,0.6)" stroke="#94a3b8"/>
+        <text x="135" y="419" text-anchor="middle" class="lbl" font-size="10.5" fill="#e1e2ea">CREATED</text>
+
+        <rect x="290" y="392" width="150" height="44" rx="6" fill="#0f172a"/><rect x="290" y="392" width="150" height="44" rx="6" fill="rgba(30,41,59,0.6)" stroke="#94a3b8"/>
+        <text x="365" y="419" text-anchor="middle" class="lbl" font-size="10.5" fill="#e1e2ea">PENDING</text>
+
+        <rect x="520" y="392" width="150" height="44" rx="6" fill="#0f172a"/><rect x="520" y="392" width="150" height="44" rx="6" fill="rgba(69,223,164,0.12)" stroke="#45dfa4"/>
+        <text x="595" y="419" text-anchor="middle" class="lbl" font-size="10.5" fill="#45dfa4">CONFIRMED</text>
+
+        <rect x="750" y="392" width="150" height="44" rx="6" fill="#0f172a"/><rect x="750" y="392" width="150" height="44" rx="6" fill="rgba(69,223,164,0.20)" stroke="#45dfa4" stroke-width="1.8"/>
+        <text x="825" y="419" text-anchor="middle" class="lbl" font-size="10.5" fill="#f4f1ea">COMPLETED</text>
+
+        <rect x="520" y="490" width="150" height="44" rx="6" fill="#0f172a"/><rect x="520" y="490" width="150" height="44" rx="6" fill="rgba(255,180,171,0.12)" stroke="#ffb4ab"/>
+        <text x="595" y="517" text-anchor="middle" class="lbl" font-size="10.5" fill="#ffb4ab">REJECTED</text>
+
+        <rect x="290" y="490" width="150" height="44" rx="6" fill="#0f172a"/><rect x="290" y="490" width="150" height="44" rx="6" fill="rgba(255,216,146,0.12)" stroke="#ffd892"/>
+        <text x="365" y="517" text-anchor="middle" class="lbl" font-size="9.5" fill="#ffd892">INTEGRATION_ERROR</text>
+
+        <line x1="212" y1="414" x2="284" y2="414" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#a4)"/>
+        <text x="248" y="404" text-anchor="middle" class="lbl" font-size="8" fill="#94a3b8">submit</text>
+
+        <path d="M 365 392 q 0 -30 -0 -30" fill="none"/>
+        <line x1="378" y1="392" x2="378" y2="440" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"/>
+        <path d="M 378 440 q -13 0 -13 -12" fill="none" stroke="#94a3b8" stroke-width="1.2" marker-end="url(#a4)"/>
+        <text x="398" y="446" class="lbl" font-size="8" fill="#94a3b8">pollAttempt</text>
+
+        <line x1="442" y1="414" x2="514" y2="414" stroke="#45dfa4" stroke-width="1.3" marker-end="url(#a4l)"/>
+        <text x="478" y="404" text-anchor="middle" class="lbl" font-size="8" fill="#45dfa4">confirm</text>
+
+        <line x1="672" y1="414" x2="744" y2="414" stroke="#45dfa4" stroke-width="1.3" marker-end="url(#a4l)"/>
+        <text x="708" y="404" text-anchor="middle" class="lbl" font-size="8" fill="#45dfa4">complete</text>
+
+        <path d="M 470 392 q -0 44 -80 60" fill="none" stroke="#ffb4ab" stroke-width="1.3" marker-end="url(#a4r)"/>
+        <text x="452" y="486" class="lbl" font-size="8" fill="#ffb4ab">reject</text>
+
+        <path d="M 320 436 q 0 26 30 50" fill="none" stroke="#ffd892" stroke-width="1.3" marker-end="url(#a4)"/>
+        <text x="228" y="470" class="lbl" font-size="8" fill="#ffd892">falha de integração</text>
+
+        <text x="960" y="410" class="lbl" font-size="9" fill="#7c8ba1">INVARIANTES</text>
+        <text x="960" y="430" font-size="10" fill="#94a3b8">· ≥ 1 parcela congelada na criação</text>
+        <text x="960" y="448" font-size="10" fill="#94a3b8">· REJECTED exige motivo; os demais proíbem</text>
+        <text x="960" y="466" font-size="10" fill="#94a3b8">· COMPLETED exige accountUpdatedAt</text>
+        <text x="960" y="484" font-size="10" fill="#94a3b8">· chave de idempotência única por operação</text>
+        <text x="960" y="502" font-size="10" fill="#94a3b8">· transição ilegal lança InvalidTransition</text>
+
+        <text x="60" y="580" class="lbl" font-size="9" fill="#7c8ba1">Ler: cada transição é um método que devolve uma nova instância — não existe setter, então não existe estado inconsistente.</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ══════════════ SEQUÊNCIA ══════════════ -->
+  <section id="seq">
+    <div class="sec-head"><span class="lvl">SEQUÊNCIA</span><h2>Uma portabilidade, do clique ao estado terminal</h2></div>
+    <p class="sec-note">O caminho completo com os códigos HTTP de cada salto — o que a banca pergunta depois do desenho.</p>
+    <div class="frame">
+      <svg viewBox="0 0 1340 620" role="img" aria-label="Diagrama de sequência de uma portabilidade">
+        <defs>
+          <pattern id="g5" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#12181f" stroke-width="0.5"/>
+          </pattern>
+          <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>
+          <marker id="a5l" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#baf336"/></marker>
+          <marker id="a5r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#fda4af"/></marker>
+        </defs>
+        <rect width="1340" height="620" fill="url(#g5)"/>
+
+        <!-- lifelines -->
+        <g class="lbl" font-size="10">
+          <rect x="70" y="40" width="200" height="40" rx="6" fill="rgba(8,51,68,0.35)" stroke="#22d3ee"/><text x="170" y="65" text-anchor="middle" fill="#67e8f9">TITULAR · navegador</text>
+          <rect x="340" y="40" width="200" height="40" rx="6" fill="rgba(8,51,68,0.35)" stroke="#22d3ee"/><text x="440" y="65" text-anchor="middle" fill="#67e8f9">FRONTEND · RSC</text>
+          <rect x="610" y="40" width="200" height="40" rx="6" fill="rgba(6,78,59,0.35)" stroke="#34d399"/><text x="710" y="65" text-anchor="middle" fill="#45dfa4">API · hexagonal</text>
+          <rect x="880" y="40" width="180" height="40" rx="6" fill="rgba(76,29,149,0.35)" stroke="#a78bfa"/><text x="970" y="65" text-anchor="middle" fill="#c4b5fd">POSTGRES</text>
+          <rect x="1120" y="40" width="180" height="40" rx="6" fill="rgba(30,41,59,0.6)" stroke="#94a3b8" stroke-dasharray="6,4"/><text x="1210" y="65" text-anchor="middle" fill="#cbd5e1">CENTRAL · mock</text>
+        </g>
+        <g stroke="#1e2633" stroke-dasharray="4,6">
+          <line x1="170" y1="80" x2="170" y2="580"/>
+          <line x1="440" y1="80" x2="440" y2="580"/>
+          <line x1="710" y1="80" x2="710" y2="580"/>
+          <line x1="970" y1="80" x2="970" y2="580"/>
+          <line x1="1210" y1="80" x2="1210" y2="580"/>
+        </g>
+
+        <!-- mensagens -->
+        <g class="lbl" font-size="9.5">
+          <!-- 1 busca -->
+          <line x1="170" y1="112" x2="432" y2="112" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a5)"/>
+          <text x="300" y="104" text-anchor="middle" fill="#94a3b8">digita "BEN-001"</text>
+          <line x1="440" y1="136" x2="702" y2="136" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a5)"/>
+          <text x="571" y="128" text-anchor="middle" fill="#94a3b8">GET /beneficiaries?q= · 200</text>
+
+          <!-- 2 autorização -->
+          <line x1="170" y1="176" x2="432" y2="176" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a5)"/>
+          <text x="300" y="168" text-anchor="middle" fill="#94a3b8">marca o opt-in · autoriza</text>
+          <line x1="440" y1="200" x2="702" y2="200" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a5)"/>
+          <text x="571" y="192" text-anchor="middle" fill="#94a3b8">POST /authorizations · 201</text>
+          <line x1="710" y1="222" x2="962" y2="222" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#a5)"/>
+          <text x="836" y="214" text-anchor="middle" fill="#94a3b8">insert (unique B+AGR)</text>
+
+          <!-- 3 agenda -->
+          <line x1="440" y1="254" x2="702" y2="254" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a5)"/>
+          <text x="571" y="246" text-anchor="middle" fill="#94a3b8">GET /agenda · 200</text>
+          <line x1="710" y1="276" x2="1202" y2="276" stroke="#fda4af" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#a5r)"/>
+          <text x="956" y="268" text-anchor="middle" fill="#fda4af">GET agenda · HMAC · 200</text>
+
+          <!-- 4 envio -->
+          <line x1="170" y1="312" x2="432" y2="312" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a5)"/>
+          <text x="300" y="304" text-anchor="middle" fill="#94a3b8">seleciona parcelas · envia</text>
+          <line x1="440" y1="336" x2="702" y2="336" stroke="#baf336" stroke-width="1.6" marker-end="url(#a5l)"/>
+          <text x="571" y="328" text-anchor="middle" fill="#baf336">POST /portability-operations · 202</text>
+          <text x="571" y="352" text-anchor="middle" fill="#7c8ba1">Idempotency-Key + protocolo</text>
+          <line x1="710" y1="374" x2="1202" y2="374" stroke="#fda4af" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#a5r)"/>
+          <text x="956" y="366" text-anchor="middle" fill="#fda4af">POST operação · 202 + protocolo</text>
+
+          <!-- 5 polling -->
+          <line x1="710" y1="408" x2="1202" y2="408" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,4" marker-end="url(#a5)"/>
+          <text x="956" y="400" text-anchor="middle" fill="#94a3b8">GET status · 204 Retry-After: 5</text>
+          <line x1="1202" y1="432" x2="718" y2="432" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,4" marker-end="url(#a5)"/>
+          <text x="956" y="424" text-anchor="middle" fill="#94a3b8">204 (pendente) · 503 (transitória)</text>
+          <text x="956" y="452" text-anchor="middle" fill="#7c8ba1">reprocessamento: 4–60 s, com falhas</text>
+
+          <!-- 6 terminal -->
+          <line x1="1202" y1="480" x2="718" y2="480" stroke="#45dfa4" stroke-width="1.5" marker-end="url(#a5l)"/>
+          <text x="956" y="472" text-anchor="middle" fill="#45dfa4">200 CONFIRMADA · conta atualizada</text>
+          <line x1="710" y1="504" x2="962" y2="504" stroke="#94a3b8" stroke-width="1.3" marker-end="url(#a5)"/>
+          <text x="836" y="496" text-anchor="middle" fill="#94a3b8">update + evento append-only</text>
+
+          <!-- 7 volta -->
+          <line x1="702" y1="536" x2="448" y2="536" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a5)"/>
+          <text x="571" y="528" text-anchor="middle" fill="#94a3b8">200 COMPLETED · 200 /events</text>
+          <line x1="432" y1="560" x2="178" y2="560" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a5)"/>
+          <text x="300" y="552" text-anchor="middle" fill="#94a3b8">status + trilha na tela</text>
+        </g>
+
+        <text x="60" y="600" class="lbl" font-size="9" fill="#7c8ba1">Ler: o 202 só promete o protocolo. O estado terminal chega pelo polling — o 204 não é erro, é "ainda processando".</text>
+      </svg>
+    </div>
+  </section>
+
+  <footer>
+    <span>ConsigPort · C4 níveis 1–3 · fonte: SDD/ARCHITECTURE.md + código</span>
+    <span>dark only · v2</span>
+  </footer>
+</div>
+</body>
+</html>
