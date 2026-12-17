@@ -3088,3 +3088,20 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
     Java copiam `target/*.jar` e o workflow não rodava Maven. Adicionados
     `setup-java` + `./mvnw -DskipTests package -pl <módulo> -am` para as duas
     linhas Java da matriz.
+
+---
+
+## Sessão #88 — CD Develop: build do jar antes das imagens Java
+
+- **Data:** 2026-12-17
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/cd-develop-java-images` (PR #137)
+- **Objetivo:** o CD Develop estava vermelho desde 07/12 porque as imagens
+  `backend` e `central-convenios-mock-api` copiam `target/*.jar` e o workflow
+  não rodava Maven.
+
+### Atividades Realizadas:
+1. `JAVA_VERSION: '21'` no env do workflow.
+2. Matriz ganhou `module` (backend, central-convenios-mock-api, vazio para os web).
+3. Novos passos condicionais a `matrix.web == ''`: `actions/setup-java@v6` (temurin,
+   cache maven) e `./mvnw -B -DskipTests package -pl ${{ matrix.module }} -am`.
