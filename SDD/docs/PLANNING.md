@@ -17,6 +17,18 @@ PLAN.md             becomes a task, with micro-steps
 tasks/TASK-N.M.md   becomes an executable checklist
 ```
 
+## Decisão — artefatos pesados no git (17/12/2026)
+
+| Artefato | Tamanho | Fica no git? |
+|---|---|---|
+| `docs/presentation` (deck HTML + PDF 3 MB + assets) | 4,9 MB | Sim: é a fonte do roteiro da apresentação e versiona com o produto |
+| `docs/architecture` (HTML + PNGs C4) | 1,7 MB | Sim: os PNGs são gerados por script e recriáveis, mas pequenos o bastante |
+| `docs/design/prototype` (HTML + scripts python) | 304 KB | Sim |
+| `*.dmg` (instalador do Open Design) | 432 MB | **Não**: apagado e coberto por `*.dmg` no `.gitignore` |
+
+Regra: nenhum binário acima de 5 MB versionado. Se um artefato passar disso,
+vai para o LFS ou sai do repositório.
+
 ## 📄 Refinement template
 
 Create `docs/planning/AAAA-MM-DD-<slug>.md` with:

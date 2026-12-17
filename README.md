@@ -192,6 +192,25 @@ docker compose down -v
 ```
 
 ### URLs e Endpoints
+
+Com o gateway de aliases (`docker/gateway/nginx.conf`, porta 80):
+
+| Alias | Serve |
+|---|---|
+| `http://consigport.localhost` | app ConsigPort (frontend) |
+| `http://payrollhub.localhost` | painel Payroll Hub |
+| `http://consigportapi.localhost` | API do backend — a raiz cai no Swagger UI |
+| `http://payrollhubapi.localhost` | mock da Central — a raiz cai no Swagger UI |
+
+Os nomes com sufixo `.localhost` resolvem para 127.0.0.1 no macOS e no Chrome sem
+tocar no `/etc/hosts`. Para usar os nomes pelados (`consigport`, `payrollhub`,
+`consigportapi`, `payrollhubapi`):
+
+```bash
+sudo sh -c 'printf "127.0.0.1 consigport payrollhub consigportapi payrollhubapi\n" >> /etc/hosts'
+```
+
+Por porta, sem o gateway:
 * **Frontend Web:** `http://localhost:5173`
 * **Backend API Swagger:** `http://localhost:8080/swagger-ui.html`
 * **Contrato publicado (OpenAPI 3.1):** `http://localhost:8080/v3/api-docs`

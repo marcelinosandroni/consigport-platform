@@ -3057,3 +3057,30 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    margem) e `audit` (trilha de uma operação rejeitada).
 5. **Evidência local:** `playwright test e2e/exception-paths --project=chromium`
    → **2/2** contra a stack real.
+
+---
+
+## Sessão #87 — Lote de 17/12: mock realista, Payroll Hub v2, jornada guiada, aliases locais e Fase 7
+
+- **Data:** 2026-12-17
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `chore/phase-7-close-develop` (PR #136)
+- **Objetivo:** commitar em blocos o lote que estava sujo desde 07/12, limpar o
+  instalador de 432 MB, colocar o stack em Docker com aliases locais, provar tudo
+  com teste e abrir a Fase 7 no PLAN.
+
+### Atividades Realizadas:
+1. **Higiene:** `open-design-0.27.3-mac-arm64.dmg` (432 MB) apagado; `*.dmg` no `.gitignore`.
+2. **Nove commits em bloco:** infra (gateway), mock, Payroll Hub v2, frontend, C4,
+   apresentação, protótipo, fix de lint do helper de hidratação e specs.
+3. **Gateway de aliases** (`docker/gateway/nginx.conf`): `consigport.localhost`,
+   `payrollhub.localhost`, `consigportapi.localhost`, `payrollhubapi.localhost` na
+   porta 80; o frontend passou a usar o `frontend/Dockerfile` (o `node_modules` do
+   macOS montado no container quebrava o binding nativo do rolldown).
+4. **Fase 7** criada em `PLAN.md`/`BACKLOG.md`, `ROADMAP.md` reconciliado.
+5. **7.3:** dezoito testes novos no Payroll Hub (Dashboard, Log, Chaos).
+6. **7.4:** `docs/process/LOCAL-STACK.md` + README.
+7. **7.7:** decisão sobre artefatos pesados em `SDD/docs/PLANNING.md`.
+8. **7.9:** perfil `e2e` do mock (`application-e2e.yml`); o CI sobe o mock com
+   `--spring.profiles.active=e2e`.
+9. **Evidência:** bloco novo em `SDD/docs/EVIDENCE.md`.
