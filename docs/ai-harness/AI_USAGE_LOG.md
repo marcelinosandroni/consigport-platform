@@ -3115,7 +3115,7 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 - **Branch:** `docs/phase-7-status` (PR → `develop`)
 - **Objetivo:** registrar o estado real das tasks da Fase 7 depois do merge dos PRs #136 e #137.
 
-### Resultado:
+### Atividades Realizadas:
 1. **7.1** PR #136 mergeado; CI da `develop` verde nos quatro módulos (backend, mock, frontend, mock-web) e nos contratos.
 2. **7.2** E2E do `develop`: `183 passed` nos três projetos (chromium, firefox, mobile-390px) e `E2E — Central Mock Web` verde.
 3. **7.5** CD Develop verde nas imagens (4 publicadas com `sha-<full>`), mas o job de deploy é pulado: faltam a variável `DEV_DEPLOY_ENABLED=true` e os secrets `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`.
