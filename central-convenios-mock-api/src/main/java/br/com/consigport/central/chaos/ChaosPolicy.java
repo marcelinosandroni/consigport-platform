@@ -85,6 +85,16 @@ public class ChaosPolicy {
   }
 
   /** Delay de confirmação (ms) que o escalonador usa no lugar do fixo da aplicação. */
+  /**
+   * Se o operador fixou um atraso no console.
+   *
+   * <p>Quando fixa, o processamento deixa de ser aleatório: o console é uma ferramenta de
+   * inspeção e o atraso pedido vale como pedido.
+   */
+  public boolean delayIsOverridden() {
+    return confirmationDelaySeconds != defaultConfirmationDelaySeconds;
+  }
+
   public long confirmationDelayMillis() {
     return confirmationDelaySeconds * 1000L;
   }

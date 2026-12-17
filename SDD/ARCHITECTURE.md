@@ -202,7 +202,29 @@ Datas de desconto entre `2026-12-05` e `2027-05-05`, todas `ABERTA`.
 | Header `X-Mock-Force-Error: 503` | responde `503` somente àquela requisição |
 | `POST /_admin/reset` | restaura fixtures e zera operações/contadores |
 
-Sem aleatoriedade. O mesmo estado produz a mesma sequência.
+Os gatilhos acima são determinísticos: o mesmo estado produz a mesma sequência.
+
+### Processamento da operação aceita (aleatório, de propósito)
+
+Uma Central real não confirma no mesmo segundo. Ao aceitar uma operação (`202` + protocolo), o
+`TransitionScheduler` executa o plano de um `ProcessingPlanner`:
+
+| Parâmetro | Padrão | Efeito |
+|---|---|---|
+| `mock.processing.min-ms` | `4000` | piso do tempo de processamento |
+| `mock.processing.max-ms` | `60000` | teto do tempo de processamento |
+| `mock.processing.error-rate` | `0.25` | chance de falhar de forma transitória antes de concluir |
+| `mock.processing.retry-min-ms` / `retry-max-ms` | `2000` / `8000` | intervalo entre a falha e a reprocessagem |
+
+- O tempo é sorteado no aceite e fica estável: acompanhar o status não muda o plano.
+- A falha transitória **não** vira `REJEITADA`: ela reprocessa e entra no log do painel como
+  `POST /operacoes-portabilidade/{protocolo} (reprocessamento N)` com `503`, para o operador ver a
+  tentativa que falhou e a que concluiu.
+- O atraso fixado no console de caos (`confirmationDelaySeconds`) **sobrescreve** o sorteio e zera
+  as falhas: ferramenta de inspeção não deve ser aleatória.
+- `MOCK_PROTOCOL_SEED_FROM_CLOCK=true` (padrão no Docker Compose) faz a semente do sufixo do
+  protocolo nascer do relógio: reiniciar o mock não recicla um `PRT-…-0001` que o backend já gravou
+  (colisão com a unique constraint do Postgres vira `500` na criação).
 
 ---
 

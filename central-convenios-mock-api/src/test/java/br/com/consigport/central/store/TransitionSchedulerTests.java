@@ -47,4 +47,29 @@ class TransitionSchedulerTests {
 
     scheduler.encerrar();
   }
+
+  @Test
+  @DisplayName("Uma falha transitória reprocessa e conclui, deixando rastro no log")
+  void reprocessaDepoisDeFalhar() throws Exception {
+    RequestLogStore log = new RequestLogStore();
+    ProcessingPlanner comFalha = operacao -> new ProcessingPlan(10L, 1, 10L);
+    TransitionScheduler scheduler = new TransitionScheduler(store, comFalha, log);
+    Operation operacao = store.criarOperacao("BEN-001", List.of("PAR-001"), Instant.now());
+
+    scheduler.agendar(operacao);
+
+    for (int tentativa = 0; tentativa < 120; tentativa++) {
+      if (store.operacao(operacao.protocolo()).orElseThrow().status() != OperationStatus.PENDENTE) {
+        break;
+      }
+      Thread.sleep(10);
+    }
+
+    assertThat(store.operacao(operacao.protocolo()).orElseThrow().status())
+        .isEqualTo(OperationStatus.CONFIRMADA);
+    assertThat(log.findAll(null, null, null, null))
+        .anyMatch(entrada -> entrada.path().contains("reprocessamento 1"));
+
+    scheduler.encerrar();
+  }
 }

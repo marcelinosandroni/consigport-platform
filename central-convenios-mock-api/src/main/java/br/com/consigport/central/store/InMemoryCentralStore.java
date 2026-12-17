@@ -20,6 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -54,7 +56,16 @@ public class InMemoryCentralStore {
   /* Última leitura de status de cada operação — base do contador de polls ativos. */
   private final ConcurrentMap<String, Instant> ultimaLeituraDeStatus = new ConcurrentHashMap<>();
   private final AtomicLong sequenciaAutorizacao = new AtomicLong();
-  private final AtomicLong sequenciaOperacao = new AtomicLong();
+  /**
+   * Contador do sufixo do protocolo.
+   *
+   * <p>Zero em teste, para o primeiro protocolo ser previsível. Em Docker ele nasce do relógio
+   * ({@code mock.protocol.seed-from-clock=true}): reiniciar o mock não recicla protocolos que o
+   * backend já gravou — colidir com a tabela dele viraria 500 na criação da operação.
+   */
+  private final AtomicLong sequenciaOperacao;
+
+  private final boolean sementeDoRelogio;
   private final IdempotencyRegistry idempotencia;
   private final ChaosPolicy chaos;
 
@@ -66,13 +77,35 @@ public class InMemoryCentralStore {
   private final ConcurrentLinkedDeque<Evento> eventos = new ConcurrentLinkedDeque<>();
   private final ConcurrentLinkedDeque<EntradaDeLog> logDeRequisicoes = new ConcurrentLinkedDeque<>();
 
-  public InMemoryCentralStore(IdempotencyRegistry idempotencia, ChaosPolicy chaos) {
+  /** Construtor de produção: a semente do protocolo vem do relógio. */
+  @Autowired
+  public InMemoryCentralStore(
+      IdempotencyRegistry idempotencia,
+      ChaosPolicy chaos,
+      @Value("${mock.protocol.seed-from-clock:false}") boolean sementeDoRelogio) {
     this.idempotencia = idempotencia;
     this.chaos = chaos;
+    this.sementeDoRelogio = sementeDoRelogio;
+    this.sequenciaOperacao = new AtomicLong(sementeAtual());
     reset();
   }
 
+  /** Construtor determinístico: o primeiro protocolo do dia é sempre {@code 0001}. */
+  public InMemoryCentralStore(IdempotencyRegistry idempotencia, ChaosPolicy chaos) {
+    this(idempotencia, chaos, false);
+  }
+
   /** Restores the fixtures and clears every operation, counter and idempotency key. */
+  /**
+   * Semente do contador de protocolo.
+   *
+   * <p>Fora do relógio: zero (testes). Com o relógio: segundos do dia em módulo 9000, que cabe
+   * nos quatro dígitos do contrato sem depender de estado persistido.
+   */
+  private long sementeAtual() {
+    return sementeDoRelogio ? (System.currentTimeMillis() / 1000L) % 9_000L : 0L;
+  }
+
   public synchronized void reset() {
     agenda.clear();
     beneficiarios.clear();
@@ -84,7 +117,7 @@ public class InMemoryCentralStore {
     operacoes.clear();
     ultimaLeituraDeStatus.clear();
     sequenciaAutorizacao.set(0);
-    sequenciaOperacao.set(0);
+    sequenciaOperacao.set(sementeAtual());
     amostrasLatencia.clear();
     contagemPorMinuto.clear();
     totalRequisicoes.set(0);
