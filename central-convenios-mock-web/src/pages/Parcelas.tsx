@@ -3,6 +3,7 @@ import { api, mensagemDoErro, type InstallmentSummary } from "../api";
 import { t } from "../i18n";
 import { DataTable } from "../components/DataTable";
 import { Modal } from "../components/Modal";
+import { PageHeader, PrimaryButton } from "../components/ui";
 
 function valorFormatado(v: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
@@ -115,15 +116,17 @@ export function Parcelas() {
   };
 
   return (
-    <div className="space-y-[var(--spacing-space-lg)]">
-      <div>
-        <h2 className="text-[var(--text-headline-md)] font-medium tracking-tight mb-[var(--spacing-space-xs)]">
-          Cadastros — Parcelas
-        </h2>
-        <p className="text-[var(--text-body-sm)] text-[var(--color-text-secondary)]">
-          Cadastro de parcelas do Payroll Hub (registros em memória do mock).
-        </p>
-      </div>
+    <div className="flex flex-col gap-space-lg">
+      <PageHeader
+        title={t("page.installmentsTitle")}
+        subtitle={t("page.installmentsSubtitle")}
+        actions={
+          <PrimaryButton onClick={abrirCriar}>
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">plus</span>
+            Nova parcela
+          </PrimaryButton>
+        }
+      />
 
       <div className="flex gap-[var(--spacing-space-sm)]">
         <input
@@ -131,14 +134,8 @@ export function Parcelas() {
           placeholder={t("registries.filterPlaceholder")}
           value={filtro}
           onChange={(e) => setFiltro(e.target.value)}
-          className="flex-1 text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+          className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
         />
-        <button
-          onClick={abrirCriar}
-          className="flex items-center gap-[var(--spacing-space-xs)] px-[var(--spacing-space-sm)] py-[var(--spacing-space-xs)] rounded-[var(--radius-sm)] border border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-mono text-[var(--text-body-sm)]"
-        >
-          {t("registries.create")} parcela
-        </button>
       </div>
 
       {erro && (
@@ -195,56 +192,56 @@ export function Parcelas() {
 
       <Modal open={aberto} onClose={() => setAberto(false)} title={modo === "criar" ? "Nova parcela" : "Editar parcela"}>
         <div className="space-y-[var(--spacing-space-sm)]">
-          <label className="block text-[var(--text-label-mono)] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)]">
+          <label className="mb-1 block font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
             Id da parcela
           </label>
           <input
             disabled={modo === "editar"}
             value={item.parcelaId}
             onChange={(e) => setItem({ ...item, parcelaId: e.target.value })}
-            className="w-full text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface focus:border-primary"
           />
-          <label className="block text-[var(--text-label-mono)] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)] mt-[var(--spacing-space-xs)]">
+          <label className="mb-1 mt-space-sm block font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
             Beneficiário
           </label>
           <input
             value={item.beneficiarioId}
             onChange={(e) => setItem({ ...item, beneficiarioId: e.target.value })}
-            className="w-full text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface focus:border-primary"
           />
-          <label className="block text-[var(--text-label-mono)] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)] mt-[var(--spacing-space-xs)]">
+          <label className="mb-1 mt-space-sm block font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
             Convênio
           </label>
           <input
             value={item.convenioId}
             onChange={(e) => setItem({ ...item, convenioId: e.target.value })}
-            className="w-full text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface focus:border-primary"
           />
-          <label className="block text-[var(--text-label-mono)] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)] mt-[var(--spacing-space-xs)]">
+          <label className="mb-1 mt-space-sm block font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
             Valor
           </label>
           <input
             type="text"
             value={item.valor}
             onChange={(e) => setItem({ ...item, valor: e.target.value })}
-            className="w-full text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface focus:border-primary"
           />
-          <label className="block text-[var(--text-label-mono)] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)] mt-[var(--spacing-space-xs)]">
+          <label className="mb-1 mt-space-sm block font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
             Data do desconto
           </label>
           <input
             type="date"
             value={item.dataDesconto}
             onChange={(e) => setItem({ ...item, dataDesconto: e.target.value })}
-            className="w-full text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface focus:border-primary"
           />
-          <label className="block text-[var(--text-label-mono)] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)] mt-[var(--spacing-space-xs)]">
+          <label className="mb-1 mt-space-sm block font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
             Status
           </label>
           <select
             value={item.status}
             onChange={(e) => setItem({ ...item, status: e.target.value as "ABERTA" | "FECHADA" })}
-            className="w-full text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface focus:border-primary"
           >
             <option value="ABERTA">{t("registries.open")}</option>
             <option value="FECHADA">{t("registries.closed")}</option>
@@ -253,13 +250,13 @@ export function Parcelas() {
         <div className="mt-[var(--spacing-space-lg)] flex justify-end gap-[var(--spacing-space-sm)]">
           <button
             onClick={() => setAberto(false)}
-            className="px-[var(--spacing-space-sm)] py-[var(--spacing-space-xs)] rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] text-[var(--color-text-secondary)] font-mono text-[var(--text-body-sm)]"
+            className="rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
             {t("common.cancel")}
           </button>
           <button
             onClick={salvar}
-            className="px-[var(--spacing-space-sm)] py-[var(--spacing-space-xs)] rounded-[var(--radius-sm)] border border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-mono text-[var(--text-body-sm)]"
+            className="rounded-lg bg-primary px-space-md py-2 font-label-md text-label-md text-on-primary transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             {t("common.save")}
           </button>

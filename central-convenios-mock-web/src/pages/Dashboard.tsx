@@ -1,128 +1,236 @@
-import { MetricsChart } from "../components/MetricsChart";
-import { HealthCard } from "../components/HealthCard";
+import { RequestsChart } from "../components/RequestsChart";
 import { api } from "../api";
 import { t } from "../i18n";
 import { useLive } from "../hooks/useLive";
-import { MetricsResponse, HealthResponse, Evento } from "../api";
+import type { MetricsResponse, HealthResponse, ChaosState, EntradaDeLog } from "../api";
+import { Card, CardTitle, HeaderPill, KpiCard, PageHeader, Pill } from "../components/ui";
 
 const BAIXA_CONFIANCA = 30;
+
+/** O rótulo do cenário, do estado do console de caos. */
+const CENARIOS: { chave: keyof ChaosState; label: string }[] = [
+  { chave: "agendaForceError", label: t("chaos.agendaForceError") },
+  { chave: "statusForceTimeout", label: t("chaos.statusForceTimeout") },
+  { chave: "rejectByMargin", label: t("chaos.rejectByMargin") },
+  { chave: "sleeping", label: t("chaos.sleeping") },
+];
+
+const TONE_STATUS: Record<string, "primary" | "tertiary" | "error"> = {
+  UP: "primary",
+  DEGRADED: "tertiary",
+  DOWN: "error",
+};
+
+const LABEL_STATUS: Record<string, string> = {
+  UP: t("common.statusUp"),
+  DEGRADED: t("common.statusDegraded"),
+  DOWN: t("common.statusDown"),
+};
+
+const hora = (iso: string) =>
+  new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export function Dashboard() {
   const [metrics] = useLive<MetricsResponse>("metrics", api.metrics);
   const [health] = useLive<HealthResponse>("health", api.health);
-  const [events] = useLive<Evento[]>("events", api.events);
+  const [chaos] = useLive<ChaosState>("chaos", api.chaos);
+  const [logs] = useLive<EntradaDeLog[]>("log", () => api.logs());
+
+  const janela = metrics?.windowMinutes ?? 15;
+  const p50 = metrics?.latencyMs.p50 ?? 0;
+  const p95 = metrics?.latencyMs.p95 ?? 0;
+  const amostras = metrics?.latencyMs.samples ?? 0;
+  const total = metrics?.totals.requests ?? 0;
+  const erros = metrics?.totals.errors ?? 0;
+
+  const ativos = CENARIOS.filter((c) => chaos?.[c.chave] === true);
+  const checks = health?.checks ?? [];
+  const up = checks.filter((c) => c.status === "UP").length;
 
   return (
-    <div className="space-y-[var(--spacing-space-lg)]">
-      <div>
-        <h2 className="text-[var(--text-headline-md)] font-medium tracking-tight mb-[var(--spacing-space-xs)]">
-          {t("dashboard.title")}
-        </h2>
-        <p className="text-[var(--text-body-sm)] text-[var(--color-text-secondary)]">
-          Visão operacional ao vivo do Payroll Hub (simulado). Todos os números vêm de
-          <code className="font-mono">GET /_panel/metrics</code>,{" "}
-          <code className="font-mono">GET /_panel/health</code> e{" "}
-          <code className="font-mono">GET /_panel/events</code>.
-        </p>
+    <div className="flex flex-col gap-space-lg">
+      <PageHeader
+        title={t("page.dashboardTitle")}
+        subtitle={t("page.dashboardSubtitle")}
+        actions={
+          <>
+            <HeaderPill tone="primary" dot>
+              TELEMETRIA ATIVA
+            </HeaderPill>
+            <HeaderPill tone="neutral" icon="schedule">
+              janela {janela} min
+            </HeaderPill>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-space-md md:grid-cols-2 lg:grid-cols-4">
+        <KpiCard
+          label={t("dashboard.requestsTotal")}
+          icon="swap_vert"
+          value={total.toLocaleString("pt-BR")}
+          trend={erros > 0 ? t("dashboard.errorsBadge").replace("{0}", String(erros)) : t("dashboard.noErrors")}
+          trendTone={erros > 0 ? "tertiary" : "primary"}
+          foot={t("dashboard.windowFoot").replace("{0}", String(janela))}
+        />
+        <KpiCard
+          label={t("dashboard.p50")}
+          icon="speed"
+          value={`${p50} ms`}
+          trend={`${amostras} ${t("dashboard.samples")}`}
+          trendTone={amostras < BAIXA_CONFIANCA ? "tertiary" : "primary"}
+          foot={amostras < BAIXA_CONFIANCA ? t("dashboard.lowConfidence") : t("dashboard.confidentFoot")}
+        />
+        <KpiCard
+          label={t("dashboard.p95")}
+          icon="monitoring"
+          value={`${p95} ms`}
+          trend={`${janela} min`}
+          trendTone="primary"
+          foot={t("dashboard.p95Foot")}
+        />
+        <KpiCard
+          label={t("dashboard.activePolls")}
+          icon="sync"
+          value={String(metrics?.activePolls ?? 0)}
+          trend={t("dashboard.stableActive")}
+          trendTone="primary"
+          foot={t("dashboard.activePollsDesc")}
+        />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-[var(--spacing-space-md)]">
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] p-[var(--spacing-space-md)]">
-          <div className="font-mono text-[var(--text-label-mono)] uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)]">
-            {t("dashboard.requestsPerMinute")}
-          </div>
-          <MetricsChart
-            buckets={(metrics?.requestsPerMinute ?? []).map((b) => ({
-              minuto: b.minuto,
-              count: b.count,
-            }))}
+      <div className="grid grid-cols-1 gap-gutter lg:grid-cols-12">
+        <Card className="lg:col-span-8">
+          <CardTitle
+            aside={<Pill tone="secondary">{t("dashboard.requestsPerMinute")}</Pill>}
+          >
+            {t("dashboard.chartTitle")}
+          </CardTitle>
+          <RequestsChart
+            buckets={metrics?.requestsPerMinute ?? []}
+            label={t("dashboard.chartAria")}
+            legend={`${t("dashboard.requestsPerMinute")} · ${total.toLocaleString("pt-BR")} ${t("dashboard.requestsShort")}`}
           />
-          <div className="mt-[var(--spacing-space-xs)] flex gap-[var(--spacing-space-md)] text-[var(--text-body-sm)]">
-            <span className="font-mono mono">
-              {metrics?.totals.requests ?? 0}{" "}
-              <span className="text-[var(--color-text-muted)]">requisicoes</span>
-            </span>
-            <span className="font-mono mono">
-              {metrics?.totals.errors ?? 0}{" "}
-              <span className="text-[var(--color-text-muted)]">erros</span>
-            </span>
-          </div>
-        </div>
+        </Card>
 
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] p-[var(--spacing-space-md)]">
-          <div className="font-mono text-[var(--text-label-mono)] uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)]">
-            {t("dashboard.latency")}
-          </div>
-          <div className="text-[var(--text-metric-stat-mobile)] font-mono mono mb-[var(--spacing-space-xs)]">
-            {metrics?.latencyMs.p50 ?? 0} / {metrics?.latencyMs.p95 ?? 0} ms
-          </div>
-          <span className="font-mono text-[var(--text-body-sm)]">
-            {metrics?.latencyMs.samples ?? 0} {t("dashboard.samples")}
-            {metrics != null && metrics.latencyMs.samples < BAIXA_CONFIANCA ? (
-              <span className="ml-[var(--spacing-space-xs)] text-[var(--color-error)] font-medium">
-                {t("dashboard.lowConfidence")}
-              </span>
-            ) : null}
-          </span>
-          <div className="mt-[var(--spacing-space-xs)] text-[var(--text-body-sm)] text-[var(--color-text-muted)]">
-            p50 / p95 da janela atual
-          </div>
-        </div>
-
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] p-[var(--spacing-space-md)]">
-          <div className="font-mono text-[var(--text-label-mono)] uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)]">
-            {t("dashboard.activePolls")}
-          </div>
-          <div className="text-[var(--text-metric-stat-mobile)] font-mono mono">
-            {metrics?.activePolls ?? 0}
-          </div>
-          <div className="mt-[var(--spacing-space-xs)] text-[var(--text-body-sm)] text-[var(--color-text-muted)]">
-            {t("dashboard.activePollsDesc")}
-          </div>
-        </div>
-
-        {(health?.checks ?? []).map((check) => (
-          <HealthCard
-            key={check.name}
-            name={check.name}
-            status={check.status}
-            detail={check.detail}
-          />
-        ))}
-      </div>
-
-      <div className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-raised)] p-[var(--spacing-space-md)]">
-        <div className="flex items-center gap-[var(--spacing-space-sm)] mb-[var(--spacing-space-sm)]">
-          <h3 className="font-mono text-[var(--text-label-mono)] uppercase tracking-wider text-[var(--color-text-muted)]">
-            {t("dashboard.events")}
-          </h3>
-        </div>
-        <div className="max-h-[300px] overflow-y-auto space-y-[var(--spacing-space-xs)] text-[var(--text-body-sm)]">
-          {(events ?? []).map((evento) => (
-            <div
-              key={evento.timestamp + evento.tipo}
-              className="flex gap-[var(--spacing-space-sm)] text-[var(--text-code-inline)] mono"
-            >
-              <span className="text-[var(--color-text-muted)] w-[64px]">
-                {new Date(evento.timestamp).toLocaleString("pt-BR", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  second: "2-digit",
-                })}
-              </span>
-              <span className="font-mono text-[var(--color-text-secondary)] w-[40px] shrink-0">
-                {evento.tipo}
-              </span>
-              <span className="text-[var(--color-text-secondary)] w-[20px] shrink-0 font-mono text-[var(--text-label-mono)] uppercase tracking-wider">
-                {evento.ator === "panel" ? t("dashboard.actorPanel") : evento.ator === "system" ? t("dashboard.actorSystem") : t("dashboard.actorTest")}
-              </span>
-              <span>{evento.detalhe}</span>
+        <div className="flex flex-col gap-gutter lg:col-span-4">
+          <Card>
+            <CardTitle aside={<Pill tone={up === checks.length ? "primary" : "tertiary"}>{`${up}/${checks.length || 0}`}</Pill>}>
+              {t("dashboard.health")}
+            </CardTitle>
+            <div className="flex flex-col divide-y divide-outline-variant">
+              {checks.map((check) => (
+                <div key={check.name} className="flex items-center justify-between py-2.5">
+                  <span className="font-body-md text-body-md text-on-surface">{check.name}</span>
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-label-sm text-label-sm text-on-surface-variant">{check.detail}</span>
+                    <Pill tone={TONE_STATUS[check.status] ?? "error"} dot>
+                      {LABEL_STATUS[check.status] ?? check.status}
+                    </Pill>
+                  </div>
+                </div>
+              ))}
+              {checks.length === 0 ? (
+                <p className="py-2.5 font-body-sm text-body-sm text-on-surface-variant">
+                  {t("dashboard.noHealth")}
+                </p>
+              ) : null}
             </div>
-          ))}
-          {(events ?? []).length === 0 && (
-            <div className="text-[var(--color-text-muted)]">{t("dashboard.noEvents")}</div>
-          )}
+          </Card>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-gutter lg:grid-cols-12">
+        <Card className="lg:col-span-8">
+          <CardTitle
+            aside={
+              <Pill tone="primary" dot pulse>
+                AO VIVO
+              </Pill>
+            }
+          >
+            {t("dashboard.eventsStream")}
+          </CardTitle>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-outline-variant">
+                  {[t("log.timestamp"), t("log.method"), t("log.path"), t("log.status"), t("log.latencyMs")].map((h, i) => (
+                    <th
+                      key={h}
+                      className={`px-2 py-2 font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant ${i === 0 ? "w-24" : ""} ${i === 4 ? "text-right" : ""}`}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(logs ?? []).slice(0, 8).map((linha) => (
+                  <tr
+                    key={`${linha.timestamp}-${linha.method}-${linha.path}-${linha.status}`}
+                    className="border-b border-outline-variant/60 last:border-0"
+                  >
+                    <td className="px-2 py-2 font-mono text-label-sm text-on-surface-variant">
+                      {hora(linha.timestamp)}
+                    </td>
+                    <td className="px-2 py-2">
+                      <span className={`method-pill ${linha.method === "GET" ? "method-get" : linha.method === "POST" ? "method-post" : "method-other"}`}>
+                        {linha.method}
+                      </span>
+                    </td>
+                    <td className="max-w-[280px] truncate px-2 py-2 font-mono text-body-sm text-on-surface">
+                      {linha.path}
+                    </td>
+                    <td className="px-2 py-2 font-mono text-body-sm">
+                      <span className={linha.status >= 400 ? "text-error" : "text-primary"}>{linha.status}</span>
+                    </td>
+                    <td className="px-2 py-2 text-right font-mono text-body-sm text-on-surface-variant">
+                      {linha.latencyMs} ms
+                    </td>
+                  </tr>
+                ))}
+                {(logs ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-2 py-4 font-body-sm text-body-sm text-on-surface-variant">
+                      {t("log.noEntries")}
+                    </td>
+                  </tr>
+                ) : null}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-4">
+          <CardTitle
+            aside={
+              <Pill tone={ativos.length > 0 ? "tertiary" : "primary"}>
+                {ativos.length > 0 ? `${ativos.length} ${t("dashboard.active")}` : t("dashboard.none")}
+              </Pill>
+            }
+          >
+            {t("dashboard.scenarios")}
+          </CardTitle>
+          <div className="flex flex-col gap-2">
+            {ativos.length > 0 ? (
+              ativos.map((c) => (
+                <div
+                  key={String(c.chave)}
+                  className="flex items-start gap-2 rounded-lg border border-tertiary/30 bg-tertiary/10 px-3 py-2"
+                >
+                  <span aria-hidden="true" className="material-symbols-outlined text-[16px] text-tertiary">
+                    bug_report
+                  </span>
+                  <span className="font-label-sm text-label-sm leading-relaxed text-tertiary">{c.label}</span>
+                </div>
+              ))
+            ) : (
+              <p className="font-body-sm text-body-sm text-on-surface-variant">{t("dashboard.noScenarios")}</p>
+            )}
+          </div>
+        </Card>
       </div>
     </div>
   );

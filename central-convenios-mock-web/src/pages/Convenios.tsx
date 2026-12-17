@@ -3,6 +3,7 @@ import { api, mensagemDoErro, type Convenio } from "../api";
 import { t } from "../i18n";
 import { DataTable } from "../components/DataTable";
 import { Modal } from "../components/Modal";
+import { PageHeader, PrimaryButton } from "../components/ui";
 
 export function Convenios() {
   const [dados, setDados] = useState<Convenio[]>([]);
@@ -68,15 +69,17 @@ export function Convenios() {
   };
 
   return (
-    <div className="space-y-[var(--spacing-space-lg)]">
-      <div>
-        <h2 className="text-[var(--text-headline-md)] font-medium tracking-tight mb-[var(--spacing-space-xs)]">
-          Cadastros — Convênios
-        </h2>
-        <p className="text-[var(--text-body-sm)] text-[var(--color-text-secondary)]">
-          Cadastro de convênios do Payroll Hub (registros em memória do mock).
-        </p>
-      </div>
+    <div className="flex flex-col gap-space-lg">
+      <PageHeader
+        title={t("page.agreementsTitle")}
+        subtitle={t("page.agreementsSubtitle")}
+        actions={
+          <PrimaryButton onClick={abrirCriar}>
+            <span aria-hidden="true" className="material-symbols-outlined text-[16px]">plus</span>
+            Novo convênio
+          </PrimaryButton>
+        }
+      />
 
       <div className="flex gap-[var(--spacing-space-sm)]">
         <input
@@ -84,14 +87,8 @@ export function Convenios() {
           placeholder={t("registries.filterPlaceholder")}
           value={filtro}
           onChange={(e) => setFiltro(e.target.value)}
-          className="flex-1 text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+          className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary"
         />
-        <button
-          onClick={abrirCriar}
-          className="flex items-center gap-[var(--spacing-space-xs)] px-[var(--spacing-space-sm)] py-[var(--spacing-space-xs)] rounded-[var(--radius-sm)] border border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-mono text-[var(--text-body-sm)]"
-        >
-          {t("registries.create")} convênio
-        </button>
       </div>
 
       {erro && (
@@ -136,34 +133,34 @@ export function Convenios() {
 
       <Modal open={aberto} onClose={() => setAberto(false)} title={modo === "criar" ? "Novo convênio" : "Editar convênio"}>
         <div className="space-y-[var(--spacing-space-sm)]">
-          <label className="block text-[var(--text-label-mono)] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)]">
+          <label className="mb-1 block font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
             Id
           </label>
           <input
             disabled={modo === "editar"}
             value={item.id}
             onChange={(e) => setItem({ ...item, id: e.target.value })}
-            className="w-full text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface focus:border-primary"
           />
-          <label className="block text-[var(--text-label-mono)] font-mono uppercase tracking-wider text-[var(--color-text-muted)] mb-[var(--spacing-space-xs)] mt-[var(--spacing-space-xs)]">
+          <label className="mb-1 mt-space-sm block font-label-sm text-label-sm uppercase tracking-wide text-on-surface-variant">
             Nome
           </label>
           <input
             value={item.name}
             onChange={(e) => setItem({ ...item, name: e.target.value })}
-            className="w-full text-[var(--text-body-md)] font-mono rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] p-[var(--spacing-space-xs)]"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-body-md text-body-md text-on-surface focus:border-primary"
           />
         </div>
         <div className="mt-[var(--spacing-space-lg)] flex justify-end gap-[var(--spacing-space-sm)]">
           <button
             onClick={() => setAberto(false)}
-            className="px-[var(--spacing-space-sm)] py-[var(--spacing-space-xs)] rounded-[var(--radius-sm)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-container)] text-[var(--color-text-secondary)] font-mono text-[var(--text-body-sm)]"
+            className="rounded-lg border border-outline-variant bg-surface-container px-space-md py-2 font-label-md text-label-md text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
             {t("common.cancel")}
           </button>
           <button
             onClick={salvar}
-            className="px-[var(--spacing-space-sm)] py-[var(--spacing-space-xs)] rounded-[var(--radius-sm)] border border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-on-primary)] font-mono text-[var(--text-body-sm)]"
+            className="rounded-lg bg-primary px-space-md py-2 font-label-md text-label-md text-on-primary transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             {t("common.save")}
           </button>

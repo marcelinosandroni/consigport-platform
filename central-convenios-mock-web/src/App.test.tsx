@@ -6,22 +6,16 @@ import { DevBanner } from "./components/DevBanner";
 import "@testing-library/jest-dom/vitest";
 
 describe("Payroll Hub panel", () => {
-  test("renderiza o banner DEV/MOCK, não dispensável", () => {
+  test("avisa o ambiente DEV/MOCK no trilho, sem poder dispensar", () => {
     render(
       <MemoryRouter initialEntries={["/"]}>
         <Layout />
       </MemoryRouter>
     );
-    const banner = screen.getByText(/^DEV\/MOCK$/);
-    expect(banner).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        (_node, elemento) =>
-          (elemento as HTMLElement).textContent?.startsWith(
-            "DEV/MOCK — Afeta apenas o ambiente DEV/MOCK",
-          ) ?? false,
-      )
-    ).toBeInTheDocument();
+    // O aviso vive no rodapé do trilho: visível em toda tela, sem botão de fechar.
+    const aviso = screen.getByText("AMBIENTE DEV · MOCK. Não afeta produção.");
+    expect(aviso).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /fechar|dispensar/i })).not.toBeInTheDocument();
   });
 
   test("DevBanner renderiza isoladamente", () => {
