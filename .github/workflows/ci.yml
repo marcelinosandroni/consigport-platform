@@ -555,9 +555,9 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup env MOCK_CONFIRMATION_DELAY_MS=1000 \
-            java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
-            --server.port=8081 > mock.log 2>&1 &
+          # Perfil e2e: processamento curto e determinístico (application-e2e.yml).
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
+            --server.port=8081 --spring.profiles.active=e2e > mock.log 2>&1 &
           mock_pid=$!
           # The suite runs the browser and the two JVMs on the same runner: the
           # Central takes longer to answer under that load. The timeout of the

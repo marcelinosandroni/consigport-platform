@@ -46,6 +46,7 @@ services:
       MOCK_PROTOCOL_SEED_FROM_CLOCK: ${MOCK_PROTOCOL_SEED_FROM_CLOCK:-true}
       # Processamento da operação aceita: 4 a 60 s com ~25% de falha transitória,
       # reprocessando. Para a suíte E2E ser determinística, suba com
+      # SPRING_PROFILES_ACTIVE=e2e (perfil em application-e2e.yml) ou passe
       # MOCK_PROCESSING_MIN_MS=300 MOCK_PROCESSING_MAX_MS=600 MOCK_PROCESSING_ERROR_RATE=0.
       MOCK_PROCESSING_MIN_MS: ${MOCK_PROCESSING_MIN_MS:-4000}
       MOCK_PROCESSING_MAX_MS: ${MOCK_PROCESSING_MAX_MS:-60000}
