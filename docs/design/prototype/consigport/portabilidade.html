@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solicitar portabilidade · ConsigPort</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — apresentação">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Navegação do sistema"><a href="busca.html">Buscar</a><a href="minhas-operacoes.html">Minhas operações</a><a href="atendimento.html">Atendimento</a></nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="index.html">Apresentação</a>
+      <a class="btn btn-secondary btn-sm" href="busca.html">Trocar beneficiário</a>
+    </div>
+  </div>
+</header>
+
+<div class="stepper"><div class="wrap"><ol class="stepper-list"><li class="stepper-item" data-state="done"><span class="stepper-num">1</span><span class="stepper-label">Buscar</span></li><li class="stepper-item" data-state="done"><span class="stepper-num">2</span><span class="stepper-label">Autorizar</span></li><li class="stepper-item" data-state="done"><span class="stepper-num">3</span><span class="stepper-label">Parcelas</span></li><li class="stepper-item" data-state="current"><span class="stepper-num">4</span><span class="stepper-label">Enviar</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">5</span><span class="stepper-label">Acompanhar</span></li></ol></div></div>
+
+<main id="main" class="wrap" style="padding-block:var(--s-xl)">
+  <div class="grid g-side" style="align-items:start">
+    <section class="stack-lg">
+      <div class="stack">
+        <p class="label label-accent">Etapa 4 de 5</p>
+        <h1 class="h1">Solicitar portabilidade</h1>
+        <p class="body">Confirme a conta de recebimento e envie. A Central confirma em alguns segundos.</p>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:var(--s-md)">
+          <p class="label">Parcelas selecionadas</p>
+          <a class="btn btn-ghost btn-sm" href="agenda.html?beneficiary=BEN-001">Alterar parcelas</a>
+        </div>
+        <div class="stack">
+          <div class="row-between"><span class="mono">PAR-001 · AGR-001</span><span class="mono">R$ 375,00</span></div>
+          <div class="row-between"><span class="mono">PAR-002 · AGR-001</span><span class="mono">R$ 375,00</span></div>
+          <div class="row-between"><span class="mono">PAR-005 · AGR-001</span><span class="mono">R$ 375,00</span></div>
+          <hr class="divider">
+          <div class="row-between"><strong>Total</strong><strong class="mono">R$ 1.125,00 /mês</strong></div>
+        </div>
+      </div>
+
+      <form class="card stack" onsubmit="return false">
+        <p class="label">Conta de recebimento</p>
+        <div class="grid g3">
+          <div class="field"><label for="bank">Banco</label>
+            <select class="select" id="bank">
+              <option>Itaú Unibanco</option><option>Banco do Brasil</option>
+              <option>Caixa Econômica</option><option>Bradesco</option><option>Santander</option>
+            </select></div>
+          <div class="field"><label for="branch">Agência</label>
+            <input class="input input-mono" id="branch" value="1234" inputmode="numeric" maxlength="6"></div>
+          <div class="field"><label for="account">Conta</label>
+            <input class="input input-mono" id="account" value="55678-9" inputmode="numeric" maxlength="14"></div>
+        </div>
+        <div class="field"><label for="holder">Credor cessionário</label>
+          <input class="input" id="holder" value="ConsigPort" readonly></div>
+        <p class="hint">A conta é atualizada pela Central só depois da confirmação. Nada é movimentado no envio.</p>
+      </form>
+
+      <div class="row">
+        <button class="btn btn-primary btn-lg" type="button"
+                onclick="location.href='status.html?state=pending'">Enviar operação</button>
+        <a class="btn btn-ghost" href="agenda.html?beneficiary=BEN-001">Cancelar</a>
+      </div>
+    </section>
+
+    <aside class="stack">
+      <div class="card">
+        <p class="label">Chave de idempotência</p>
+        <p class="mono" style="margin-top:6px">k10-3313274-0</p>
+        <p class="small" style="margin-top:var(--s-sm)">Gerada a cada tentativa. Reenviar não duplica a operação.</p>
+      </div>
+      <div class="stack">
+        <div class="banner"><span class="mono" style="font-size:11px">PROTOCOLO</span>
+          <span class="small">Resposta imediata 202 com protocolo; o estado terminal chega por acompanhamento.</span></div>
+        <div class="banner"><span class="mono" style="font-size:11px">INTEGRIDADE</span>
+          <span class="small">Requisição assinada com HMAC-SHA256 e janela de ±300 s contra replay.</span></div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<div class="demo-bar" role="group" aria-label="Simulação de estados">
+  <span>protótipo · simular estado</span>
+  <span class="sep"></span>
+  <a class="chip" href="status.html?state=pending">em andamento</a>
+  <a class="chip" href="status.html?state=completed">concluída</a>
+  <a class="chip" href="status.html?state=rejected">rejeitada</a>
+  <a class="chip" href="status.html?state=forbidden">403 sem autorização</a>
+  <a class="chip" href="status.html?state=unavailable">503 central fora</a>
+  <span class="sep"></span>
+  <a class="chip" href="index.html">apresentação</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buscar beneficiário · ConsigPort</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — apresentação">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Navegação do sistema"><a href="busca.html" aria-current="page">Buscar</a><a href="minhas-operacoes.html">Minhas operações</a><a href="atendimento.html">Atendimento</a></nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="index.html">Apresentação</a>
+      <a class="btn btn-secondary btn-sm" href="busca.html">Trocar beneficiário</a>
+    </div>
+  </div>
+</header>
+
+<div class="stepper"><div class="wrap"><ol class="stepper-list"><li class="stepper-item" data-state="current"><span class="stepper-num">1</span><span class="stepper-label">Buscar</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">2</span><span class="stepper-label">Autorizar</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">3</span><span class="stepper-label">Parcelas</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">4</span><span class="stepper-label">Enviar</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">5</span><span class="stepper-label">Acompanhar</span></li></ol></div></div>
+
+<main id="main" class="wrap" style="padding-block:var(--s-2xl)">
+  <div class="stack-lg" style="max-width:760px">
+    <div class="stack">
+      <p class="label label-accent">Jornada do titular</p>
+      <h1 class="h1">Encontre seu benefício</h1>
+      <p class="body">Busque pelo código do beneficiário, CPF ou nome. Sem cadastro, sem senha.</p>
+    </div>
+
+    <form class="stack" role="search" onsubmit="return false">
+      <div class="field">
+        <label for="search-input">Código do beneficiário, CPF ou nome</label>
+        <div class="row" style="gap:var(--s-sm)">
+          <input class="input" id="search-input" name="q" type="search" autocomplete="off"
+                 placeholder="BEN-001, 123.456.789-00 ou Maria Aparecida"
+                 aria-describedby="search-status" aria-controls="search-results">
+          <button class="btn btn-primary" type="submit">Pesquisar</button>
+        </div>
+        <p class="hint" id="search-status" role="status" aria-live="polite">Digite ao menos 2 caracteres para buscar.</p>
+      </div>
+      <ul id="search-results" role="listbox" aria-label="Beneficiários encontrados" hidden
+          style="border:1px solid var(--border-subtle);border-radius:var(--r-lg);overflow:hidden;background:var(--surface)"></ul>
+    </form>
+
+    <div class="row-between">
+      <button class="btn btn-secondary btn-sm" type="button" data-open-modal="modal-avancada">Pesquisa avançada</button>
+      <a class="btn btn-ghost btn-sm" href="../payroll-hub/dashboard.html">Sou operador da Central</a>
+    </div>
+
+    <div class="card">
+      <p class="label" style="margin-bottom:var(--s-sm)">Beneficiários de demonstração</p>
+      <div class="row" style="gap:var(--s-sm)">
+        <span class="badge">BEN-001 · caminho feliz</span>
+        <span class="badge">BEN-REJ · rejeitado por margem</span>
+        <span class="badge">BEN-MARGIN · acima do limite</span>
+        <span class="badge">BEN-TIMEOUT · timeout da Central</span>
+      </div>
+      <p class="small" style="margin-top:var(--s-md)">Use um deles para percorrer o fluxo inteiro no protótipo.</p>
+    </div>
+  </div>
+</main>
+
+<dialog class="modal" id="modal-avancada" aria-labelledby="avancada-title">
+  <div class="modal-head">
+    <h2 class="h3" id="avancada-title">Pesquisa avançada</h2>
+    <button class="icon-btn" type="button" data-close-modal aria-label="Fechar">✕</button>
+  </div>
+  <form class="modal-body" onsubmit="return false">
+    <div class="field"><label for="adv-code">Código do beneficiário</label>
+      <input class="input input-mono" id="adv-code" placeholder="BEN-001"></div>
+    <div class="field"><label for="adv-cpf">CPF</label>
+      <input class="input input-mono" id="adv-cpf" placeholder="000.000.000-00" inputmode="numeric"></div>
+    <div class="field"><label for="adv-name">Nome completo</label>
+      <input class="input" id="adv-name" placeholder="Maria Aparecida"></div>
+    <label class="check"><input type="checkbox" id="adv-consent"> Apenas com autorização ativa</label>
+  </form>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" type="button" data-close-modal>Cancelar</button>
+    <button class="btn btn-primary" type="button" data-close-modal>Pesquisar</button>
+  </div>
+</dialog>
+
+<div class="demo-bar" role="group" aria-label="Simulação de estados">
+  <span>protótipo · simular estado</span>
+  <span class="sep"></span>
+  <a class="chip" href="status.html?state=pending">em andamento</a>
+  <a class="chip" href="status.html?state=completed">concluída</a>
+  <a class="chip" href="status.html?state=rejected">rejeitada</a>
+  <a class="chip" href="status.html?state=forbidden">403 sem autorização</a>
+  <a class="chip" href="status.html?state=unavailable">503 central fora</a>
+  <span class="sep"></span>
+  <a class="chip" href="index.html">apresentação</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

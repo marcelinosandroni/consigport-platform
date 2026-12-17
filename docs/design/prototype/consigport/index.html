@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsigPort — portabilidade de convênios</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — início">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Seções">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#seguranca">Segurança</a>
+      <a href="#operadores">Para operadores</a>
+    </nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="../payroll-hub/dashboard.html">Payroll Hub</a>
+      <a class="btn btn-primary btn-sm" href="busca.html">Entrar no sistema</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="stack-lg">
+        <p class="eyebrow label label-accent">Portabilidade de convênios consignados</p>
+        <h1 class="display">Do consentimento à conclusão, sem papelada.</h1>
+        <p class="lead">O titular encontra o benefício, autoriza a consulta, escolhe as parcelas e acompanha
+          a portabilidade até a conta de recebimento ser atualizada — com trilha de auditoria imutável.</p>
+        <div class="row">
+          <a class="btn btn-primary btn-lg" href="busca.html">Encontrar meu benefício</a>
+          <a class="btn btn-secondary btn-lg" href="#como-funciona">Ver como funciona</a>
+        </div>
+        <ul class="row" style="gap:var(--s-lg);list-style:none;padding:0">
+          <li class="label">Sem senha</li>
+          <li class="label">Sem cadastro</li>
+          <li class="label">Aceite digital registrado</li>
+        </ul>
+      </div>
+
+      <div class="panel" style="padding:var(--s-lg)">
+        <div class="row-between" style="margin-bottom:var(--s-md)">
+          <span class="label">Operação · PRT-20261207-0031</span>
+          <span class="badge badge-ok"><span class="dot"></span>Concluída</span>
+        </div>
+        <div class="stack">
+          <div class="row-between"><span class="small">Beneficiário</span><span class="mono">BEN-001 · INSS</span></div>
+          <hr class="divider">
+          <div class="row-between"><span class="small">Parcela atual</span><span class="mono">R$ 1.480,00</span></div>
+          <div class="row-between"><span class="small">Nova parcela</span><span class="mono mint">R$ 1.137,20</span></div>
+          <div class="row-between"><span class="small">Economia mensal</span><span class="mono mint">R$ 342,80</span></div>
+          <hr class="divider">
+          <div class="row-between"><span class="small">CET</span><span class="mono">1,85% → 1,19%</span></div>
+          <div class="row-between"><span class="small">Conta de recebimento</span><span class="mono">Itaú · 1234 · 55678-9</span></div>
+        </div>
+        <div class="banner banner-accent" style="margin-top:var(--s-md)">
+          <span class="mono" style="font-size:11px">IDEMPOTENCY-KEY</span>
+          <span class="mono" style="font-size:11px;margin-left:auto">k10-3313274-0</span>
+        </div>
+        <p class="small" style="margin-top:var(--s-md)">Tela de demonstração com dados fictícios.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="como-funciona">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="label label-accent">Fluxo</p>
+        <h2 class="h2">Três etapas até a conclusão</h2>
+        <p class="body">Sem formulário em papel: o consentimento é digital e cada evento da operação fica registrado.</p>
+      </div>
+      <div class="grid g3">
+        <article class="step-card">
+          <span class="step-num">01</span>
+          <h3 class="h3">Autorizar</h3>
+          <p class="body">O opt-in digital libera a consulta da agenda de descontos do beneficiário.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">02</span>
+          <h3 class="h3">Escolher parcelas</h3>
+          <p class="body">Apenas parcelas elegíveis entram na seleção, com simulação de economia antes de enviar.</p>
+        </article>
+        <article class="step-card">
+          <span class="step-num">03</span>
+          <h3 class="h3">Acompanhar</h3>
+          <p class="body">Protocolo imediato, acompanhamento assíncrono e trilha de auditoria consultável.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="seguranca">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="label label-accent">Garantias</p>
+        <h2 class="h2">O que sustenta a operação</h2>
+      </div>
+      <div class="grid g4">
+        <article class="card">
+          <p class="label">Integridade</p>
+          <h3 class="h3" style="margin:6px 0">Assinatura HMAC-SHA256</h3>
+          <p class="body">Toda requisição à Central é assinada e verificada, com janela de ±300 s contra replay.</p>
+        </article>
+        <article class="card">
+          <p class="label">Idempotência</p>
+          <h3 class="h3" style="margin:6px 0">Nenhum envio duplicado</h3>
+          <p class="body">Reenviar não cria uma segunda operação: a chave é validada por constraint no banco.</p>
+        </article>
+        <article class="card">
+          <p class="label">Auditoria</p>
+          <h3 class="h3" style="margin:6px 0">Trilha append-only</h3>
+          <p class="body">Eventos não podem ser reescritos nem apagados — nem por um bug da aplicação.</p>
+        </article>
+        <article class="card">
+          <p class="label">Transparência</p>
+          <h3 class="h3" style="margin:6px 0">Protocolo desde o primeiro segundo</h3>
+          <p class="body">A resposta é 202 com protocolo; o estado terminal chega por acompanhamento.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="operadores">
+    <div class="wrap row-between">
+      <div class="stack" style="max-width:640px">
+        <p class="label label-accent">Payroll Hub</p>
+        <h2 class="h2">Para quem opera a Central</h2>
+        <p class="body">O painel da Central de Convênios simulada: telemetria, cadastros, simulação de falhas e log de requisições em tempo real.</p>
+      </div>
+      <a class="btn btn-secondary btn-lg" href="../payroll-hub/dashboard.html">Abrir Payroll Hub</a>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap row-between">
+      <span>ConsigPort · plataforma de portabilidade de convênios</span>
+      <span class="mono">v2 · protótipo</span>
+    </div>
+  </footer>
+</main>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

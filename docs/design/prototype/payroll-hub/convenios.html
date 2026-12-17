@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convênios · Payroll Hub</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<div class="console">
+<aside class="sidebar">
+  <a class="brand" href="../index.html" aria-label="Payroll Hub — início">
+    <span class="brand-mark" aria-hidden="true">PH</span>
+    <span>Payroll Hub</span>
+  </a>
+  <p class="brand-sub" style="margin-top:6px">Central de convênios · mock</p>
+  <nav class="side-group" aria-label="Seções do painel"><a class="side-link" href="dashboard.html">Dashboard<span class="side-key">visão geral</span></a><a class="side-link" href="beneficiarios.html">Beneficiários<span class="side-key">cadastro</span></a><a class="side-link" href="convenios.html" aria-current="page">Convênios<span class="side-key">cadastro</span></a><a class="side-link" href="parcelas.html">Parcelas<span class="side-key">cadastro</span></a><a class="side-link" href="autorizacoes.html">Autorizações<span class="side-key">cadastro</span></a><a class="side-link" href="chaos.html">Simulação de falhas<span class="side-key">chaos</span></a><a class="side-link" href="log.html">Log de requisições<span class="side-key">stream</span></a></nav>
+  <div class="side-group">
+    <a class="side-link" href="../consigport/index.html">ConsigPort (titular)<span class="side-key">↗</span></a>
+    <a class="side-link" href="../index.html">Voltar ao índice</a>
+  </div>
+  <div class="banner banner-warn" style="margin-top:var(--s-lg)">
+    <span class="mono" style="font-size:10px">AMBIENTE</span>
+    <span class="small">DEV · MOCK. Não afeta produção.</span>
+  </div>
+</aside>
+<div class="console-main"><nav class="mobile-nav" aria-label="Seções do painel"><a href="dashboard.html">Dashboard</a><a href="beneficiarios.html">Beneficiários</a><a href="convenios.html" aria-current="page">Convênios</a><a href="parcelas.html">Parcelas</a><a href="autorizacoes.html">Autorizações</a><a href="chaos.html">Simulação de falhas</a><a href="log.html">Log de requisições</a></nav>
+
+<header class="console-head">
+  <div class="wrap">
+    <div class="row-between">
+      <div class="stack">
+        <p class="label label-accent">Payroll Hub</p>
+        <h1 class="h2">Convênios</h1>
+        <p class="small">Convênios disponíveis para portabilidade e o teto de parcela por convênio.</p>
+      </div>
+      <div class="row"><button class="btn btn-primary btn-sm" type="button" data-open-modal="modal-novo">+ Novo convênio</button></div>
+    </div>
+  </div>
+</header>
+<div class="wrap" style="padding-block:var(--s-lg)">
+  <div class="stack">
+    
+<div class="card card-flush">
+  <div class="table-scroll">
+    <table class="table">
+      <caption class="sr-only">Convênios cadastrados</caption>
+      <thead><tr><th scope="col">Código</th><th scope="col">Nome</th><th scope="col">CET</th><th scope="col">Prazo</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+      <tbody><tr><td class="mono">AGR-001</td><td class="">INSS</td><td class="mono">1,85%</td><td class="">48</td><td class=""><span class="badge badge-ok">Ativo</span></td><td class=""><button class="btn btn-ghost btn-sm">Editar</button></td></tr><tr><td class="mono">AGR-002</td><td class="">GOVERNO</td><td class="mono">2,10%</td><td class="">36</td><td class=""><span class="badge badge-ok">Ativo</span></td><td class=""><button class="btn btn-ghost btn-sm">Editar</button></td></tr><tr><td class="mono">AGR-003</td><td class="">FORÇAS ARMADAS</td><td class="mono">1,95%</td><td class="">60</td><td class=""><span class="badge badge-warn">Em revisão</span></td><td class=""><button class="btn btn-ghost btn-sm">Editar</button></td></tr></tbody>
+    </table>
+  </div>
+</div>
+    <div class="banner banner-warn"><span class="mono" style="font-size:11px">GUARDA</span>
+      <span class="small">Convênio com parcela vinculada não pode ser removido: a remoção exige desvincular ou arquivar.</span></div>
+  </div>
+</div>
+
+<dialog class="modal" id="modal-novo" aria-labelledby="novo-title">
+  <div class="modal-head"><h2 class="h3" id="novo-title">Novo convênio</h2>
+    <button class="icon-btn" type="button" data-close-modal aria-label="Fechar">✕</button></div>
+  <div class="modal-body">
+    <div class="field"><label for="nc-code">Código</label><input class="input input-mono" id="nc-code" placeholder="AGR-004"></div>
+    <div class="field"><label for="nc-name">Nome</label><input class="input" id="nc-name" placeholder="Nome do convênio"></div>
+    <div class="field"><label for="nc-cet">CET (%)</label><input class="input input-mono" id="nc-cet" placeholder="1,85"></div>
+    <div class="field"><label for="nc-limit">Teto de parcela (R$)</label><input class="input input-mono" id="nc-limit" placeholder="5000,00"></div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-ghost" type="button" data-close-modal>Cancelar</button>
+    <button class="btn btn-primary" type="button" data-close-modal>Salvar</button>
+  </div>
+</dialog>
+</div></div>
+<div class="demo-bar" role="group" aria-label="Simulação">
+  <span>protótipo · payroll hub</span>
+  <span class="sep"></span>
+  <a class="chip" href="chaos.html">cenários de falha</a>
+  <a class="chip" href="log.html">log ao vivo</a>
+  <span class="sep"></span>
+  <a class="chip" href="../consigport/index.html">consigport</a>
+  <a class="chip" href="../index.html">índice</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

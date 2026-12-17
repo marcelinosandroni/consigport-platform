@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trilha de eventos · ConsigPort</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — apresentação">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Navegação do sistema"><a href="busca.html">Buscar</a><a href="minhas-operacoes.html">Minhas operações</a><a href="atendimento.html">Atendimento</a></nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="index.html">Apresentação</a>
+      <a class="btn btn-secondary btn-sm" href="busca.html">Trocar beneficiário</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap" style="padding-block:var(--s-xl)">
+  <div class="stack-lg">
+    <div class="row-between">
+      <div class="stack">
+        <p class="label label-accent">Auditoria</p>
+        <h1 class="h1">Trilha de eventos</h1>
+        <p class="body mono" style="font-size:13px">PRT-20261207-0031</p>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary btn-sm" type="button">Exportar JSON</button>
+        <a class="btn btn-ghost btn-sm" href="status.html?state=completed">Voltar ao status</a>
+      </div>
+    </div>
+
+    <div class="grid g-side" style="align-items:start">
+      <div class="card">
+        <ol class="timeline">
+        <li class="tl-item">
+          <div class="tl-head">
+            <span class="tl-seq">#1 · 14:31:02</span>
+            <span class="mono" style="font-size:12px">AUTHORIZATION_REGISTERED</span>
+          </div>
+          <p class="tl-body">Consentimento registrado · BEN-001 / AGR-001</p>
+        </li>
+        <li class="tl-item">
+          <div class="tl-head">
+            <span class="tl-seq">#2 · 14:31:03</span>
+            <span class="mono" style="font-size:12px">AGENDA_QUERIED</span>
+          </div>
+          <p class="tl-body">Agenda consultada na Central · 5 parcelas, 4 elegíveis</p>
+        </li>
+        <li class="tl-item">
+          <div class="tl-head">
+            <span class="tl-seq">#3 · 14:31:40</span>
+            <span class="mono" style="font-size:12px">OPERATION_CREATED</span>
+          </div>
+          <p class="tl-body">Operação criada · 3 parcelas · R$ 1.125,00</p>
+        </li>
+        <li class="tl-item">
+          <div class="tl-head">
+            <span class="tl-seq">#4 · 14:31:41</span>
+            <span class="mono" style="font-size:12px">CENTRAL_ACCEPTED</span>
+          </div>
+          <p class="tl-body">202 Accepted · protocolo PRT-20261207-0031</p>
+        </li>
+        <li class="tl-item">
+          <div class="tl-head">
+            <span class="tl-seq">#5 · 14:31:47</span>
+            <span class="mono" style="font-size:12px">STATUS_PENDING</span>
+          </div>
+          <p class="tl-body">204 No Content · Retry-After: 2</p>
+        </li>
+        <li class="tl-item">
+          <div class="tl-head">
+            <span class="tl-seq">#6 · 14:32:04</span>
+            <span class="mono" style="font-size:12px">OPERATION_COMPLETED</span>
+          </div>
+          <p class="tl-body">CONFIRMADA · conta de recebimento atualizada</p>
+        </li>
+        </ol>
+      </div>
+      <aside class="stack">
+        <div class="card">
+          <p class="label">Integridade</p>
+          <p class="small" style="margin-top:6px">Cada evento guarda o hash do anterior. A tabela recusa UPDATE e DELETE.</p>
+          <p class="hash" style="margin-top:var(--s-sm)">0x9f4a…c812</p>
+        </div>
+        <div class="card">
+          <p class="label">Resumo</p>
+          <div class="stack" style="margin-top:var(--s-sm)">
+            <div class="row-between"><span class="small">Eventos</span><span class="mono">6</span></div>
+            <div class="row-between"><span class="small">Duração</span><span class="mono">62 s</span></div>
+            <div class="row-between"><span class="small">Estado final</span><span class="badge badge-ok">Concluída</span></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<div class="demo-bar" role="group" aria-label="Simulação de estados">
+  <span>protótipo · simular estado</span>
+  <span class="sep"></span>
+  <a class="chip" href="status.html?state=pending">em andamento</a>
+  <a class="chip" href="status.html?state=completed">concluída</a>
+  <a class="chip" href="status.html?state=rejected">rejeitada</a>
+  <a class="chip" href="status.html?state=forbidden">403 sem autorização</a>
+  <a class="chip" href="status.html?state=unavailable">503 central fora</a>
+  <span class="sep"></span>
+  <a class="chip" href="index.html">apresentação</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

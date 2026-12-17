@@ -1,0 +1,28 @@
+{"index": 10, "title": "10 Atendimento", "seconds": 50, "size": "2560x2048"}
+{"index": 1, "title": "01 Dashboard", "seconds": 84, "size": "2560x2048"}
+{"index": 2, "title": "02 Beneficiários", "seconds": 51, "size": "2560x2048"}
+{"index": 3, "title": "03 Convênios", "seconds": 56, "size": "2560x2048"}
+{"index": 4, "title": "04 Parcelas", "seconds": 47, "size": "2560x2048"}
+{"index": 5, "title": "05 Autorizações", "seconds": 48, "size": "2560x2048"}
+{"index": 6, "title": "06 Simulação de falhas", "seconds": 48, "size": "2560x2048"}
+{"index": 7, "title": "07 Log de requisições", "seconds": 64, "size": "2560x2048"}
+FIM
+consigport: 10/10 telas · projeto 12742251956939141916
+  - 01 Apresentação
+  - 02 Busca de beneficiário
+  - 03 Autorizar convênio
+  - 04 Agenda de descontos
+  - 05 Simulador de economia
+  - 06 Solicitar portabilidade
+  - 07 Status da operação
+  - 08 Trilha de eventos
+  - 09 Minhas operações
+  - 10 Atendimento
+payroll: 7/7 telas · projeto 10693093574356571289
+  - 01 Dashboard
+  - 02 Beneficiários
+  - 03 Convênios
+  - 04 Parcelas
+  - 05 Autorizações
+  - 06 Simulação de falhas
+  - 07 Log de requisições

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simular economia · ConsigPort</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — apresentação">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Navegação do sistema"><a href="busca.html">Buscar</a><a href="minhas-operacoes.html">Minhas operações</a><a href="atendimento.html">Atendimento</a></nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="index.html">Apresentação</a>
+      <a class="btn btn-secondary btn-sm" href="busca.html">Trocar beneficiário</a>
+    </div>
+  </div>
+</header>
+
+<div class="stepper"><div class="wrap"><ol class="stepper-list"><li class="stepper-item" data-state="done"><span class="stepper-num">1</span><span class="stepper-label">Buscar</span></li><li class="stepper-item" data-state="done"><span class="stepper-num">2</span><span class="stepper-label">Autorizar</span></li><li class="stepper-item" data-state="current"><span class="stepper-num">3</span><span class="stepper-label">Parcelas</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">4</span><span class="stepper-label">Enviar</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">5</span><span class="stepper-label">Acompanhar</span></li></ol></div></div>
+
+<main id="main" class="wrap" style="padding-block:var(--s-xl)">
+  <div class="stack-lg" style="max-width:900px;margin-inline:auto">
+    <div class="stack">
+      <p class="label label-accent">Etapa 3 de 5 · simulação</p>
+      <h1 class="h1">Simule sua economia</h1>
+      <p class="body">Compare a parcela atual com a proposta do credor cessionário antes de enviar.</p>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <p class="label">Credor atual</p>
+        <p class="metric-value" id="sim-total-now">R$ 71.040,00</p>
+        <div class="stack" style="margin-top:var(--s-md)">
+          <div class="row-between"><span class="small">Parcela</span><span class="mono">R$ 1.480,00</span></div>
+          <div class="row-between"><span class="small">CET</span><span class="mono" id="sim-rate-now">1,85%</span></div>
+          <div class="row-between"><span class="small">Prazo</span><span class="mono">48 meses</span></div>
+        </div>
+      </div>
+      <div class="card card-accent">
+        <p class="label label-accent">Proposta ConsigPort</p>
+        <p class="metric-value mint" id="sim-total-new">R$ 54.585,60</p>
+        <div class="stack" style="margin-top:var(--s-md)">
+          <div class="row-between"><span class="small">Parcela</span><span class="mono" id="sim-installment">R$ 1.137,20</span></div>
+          <div class="row-between"><span class="small">CET</span><span class="mono mint" id="sim-rate-new">1,19%</span></div>
+          <div class="row-between"><span class="small">Prazo</span><span class="mono">48 meses</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:var(--s-md)">
+        <div><p class="label">Parcelas a portar</p>
+          <p class="body" id="sim-count-out">48 de 48 parcelas</p></div>
+        <div style="text-align:right"><p class="label">Economia total</p>
+          <p class="metric-value mint" id="sim-economy">R$ 16.454,40</p></div>
+      </div>
+      <div class="field">
+        <label for="sim-count">Quantidade de parcelas (48 disponíveis)</label>
+        <input class="input" type="range" id="sim-count" min="1" max="48" value="48" step="1">
+        <p class="hint">Economia mensal estimada: <span class="mono mint" id="sim-savings-month">R$ 342,80</span></p>
+      </div>
+    </div>
+
+    <div class="row">
+      <a class="btn btn-primary btn-lg" href="portabilidade.html?beneficiary=BEN-001">Continuar para portabilidade</a>
+      <a class="btn btn-ghost" href="agenda.html?beneficiary=BEN-001">Alterar parcelas</a>
+    </div>
+  </div>
+</main>
+
+<div class="demo-bar" role="group" aria-label="Simulação de estados">
+  <span>protótipo · simular estado</span>
+  <span class="sep"></span>
+  <a class="chip" href="status.html?state=pending">em andamento</a>
+  <a class="chip" href="status.html?state=completed">concluída</a>
+  <a class="chip" href="status.html?state=rejected">rejeitada</a>
+  <a class="chip" href="status.html?state=forbidden">403 sem autorização</a>
+  <a class="chip" href="status.html?state=unavailable">503 central fora</a>
+  <span class="sep"></span>
+  <a class="chip" href="index.html">apresentação</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

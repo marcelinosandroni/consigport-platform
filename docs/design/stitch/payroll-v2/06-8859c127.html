@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PAYROLL HUB — Simulação de falhas</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#004c69",
+            "surface": "#0f131c",
+            "on-error": "#690005",
+            "surface-tint": "#4edea3",
+            "on-tertiary-fixed-variant": "#653e00",
+            "on-secondary-container": "#00374d",
+            "secondary": "#7bd0ff",
+            "surface-container-lowest": "#0a0e16",
+            "on-secondary-fixed": "#001e2c",
+            "on-primary-container": "#00422b",
+            "surface-container-high": "#262a33",
+            "error": "#ffb4ab",
+            "surface-container-highest": "#31353e",
+            "surface-dim": "#0f131c",
+            "surface-container": "#1c2028",
+            "primary-container": "#10b981",
+            "background": "#0f131c",
+            "surface-container-low": "#181c24",
+            "tertiary": "#ffb95f",
+            "primary": "#4edea3",
+            "surface-variant": "#31353e",
+            "on-tertiary-container": "#523200",
+            "secondary-container": "#00a6e0",
+            "on-tertiary": "#472a00",
+            "on-background": "#dfe2ee",
+            "on-primary-fixed": "#002113",
+            "on-secondary": "#00354a",
+            "primary-fixed-dim": "#4edea3",
+            "secondary-fixed": "#c4e7ff",
+            "on-tertiary-fixed": "#2a1700",
+            "on-primary-fixed-variant": "#005236",
+            "inverse-primary": "#006c49",
+            "on-primary": "#003824",
+            "secondary-fixed-dim": "#7bd0ff",
+            "on-surface": "#dfe2ee",
+            "error-container": "#93000a",
+            "outline-variant": "#3c4a42",
+            "surface-bright": "#353942",
+            "tertiary-container": "#e29100",
+            "inverse-surface": "#dfe2ee",
+            "inverse-on-surface": "#2c3039",
+            "primary-fixed": "#6ffbbe",
+            "tertiary-fixed-dim": "#ffb95f",
+            "outline": "#86948a",
+            "on-error-container": "#ffdad6",
+            "tertiary-fixed": "#ffddb8",
+            "on-surface-variant": "#bbcabf"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-xl": "2rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-lg-mobile": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["JetBrains Mono"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-lg": ["JetBrains Mono"],
+            "body-lg": ["Inter"],
+            "headline-lg": ["Inter"],
+            "label-md": ["JetBrains Mono"],
+            "title-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      font-size: 18px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-screen w-60 border-r border-outline-variant dark:border-outline-variant bg-surface-container-low dark:bg-surface-container-low flex flex-col justify-between px-space-sm py-space-md z-30 hidden md:flex">
+<div class="flex flex-col gap-space-lg">
+<!-- Brand Header -->
+<div class="px-space-sm pt-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-lg bg-primary-container/20 border border-primary/40 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" data-icon="terminal">terminal</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface tracking-tight">PAYROLL HUB</div>
+</div>
+</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-space-xs pl-9">central de convênios · mock</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Navegação principal" class="flex flex-col gap-space-xs">
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span>Beneficiários</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="handshake">handshake</span>
+<span>Convênios</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span>Parcelas</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="verified_user">verified_user</span>
+<span>Autorizações</span>
+</a>
+<a aria-current="page" class="flex items-center gap-space-sm py-2 rounded-r-lg bg-surface-container-high/50 text-primary dark:text-primary font-label-md text-label-md border-l-2 border-primary dark:border-primary pl-3 hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="bug_report">bug_report</span>
+<span>Simulação de falhas</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="receipt_long">receipt_long</span>
+<span>Log de requisições</span>
+</a>
+</nav>
+</div>
+<!-- Sidebar Footer: Dev/Mock Environment Indicator -->
+<div class="px-space-sm pt-space-md border-t border-outline-variant/60">
+<div class="flex items-center justify-between px-space-sm py-2 rounded-lg bg-tertiary/10 border border-tertiary/30">
+<div class="flex items-center gap-space-sm">
+<span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-tertiary">AMBIENTE: DEV / MOCK</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary/80">v2.4</span>
+</div>
+</div>
+</aside>
+<!-- Main Shell -->
+<div class="md:ml-60 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-20 border-b border-outline-variant dark:border-outline-variant bg-surface dark:bg-surface flex justify-between items-center w-full px-space-lg py-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface tracking-tight">PAYROLL HUB</span>
+<span class="font-label-md text-label-md text-on-surface-variant">/</span>
+<span class="font-label-md text-label-md text-primary">simulacao-de-falhas</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button aria-label="Notificações" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button aria-label="Configurações" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+</button>
+<div class="w-7 h-7 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-label-sm text-label-sm text-on-surface ml-1" title="Engineering team profile avatar">
+          ENG
+        </div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 p-margin max-w-7xl w-full mx-auto">
+<!-- Page Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md pb-space-lg border-b border-outline-variant/60">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Simulação de falhas</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-space-xs">
+            Injete falhas controladas nos endpoints mock para validar resiliência, timeouts e fluxos de retentativa no cliente.
+          </p>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container/15 border border-primary/40 font-label-md text-label-md text-primary" id="active-count-badge">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse" id="active-dot"></span>
+<span id="active-count-text">2 cenários ativos</span>
+</span>
+<button class="px-space-md py-1.5 rounded-lg border border-outline-variant bg-transparent text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors duration-150" id="clear-all-btn" type="button">
+            Limpar todos
+          </button>
+</div>
+</div>
+<!-- 2-Column Grid -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter mt-space-lg">
+<!-- Left Column (~65% -> 8 cols): Fault Scenarios List -->
+<section aria-label="Cenários de falha disponíveis" class="lg:col-span-8 flex flex-col gap-space-sm">
+<!-- Scenario 1 (Active) -->
+<div class="scenario-card flex items-center justify-between gap-space-md p-space-md rounded-xl bg-surface-container-low border border-primary/40 transition-colors duration-150" data-active="true">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-title-md text-title-md text-on-surface">Latência artificial +2 s</h2>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-secondary/15 text-secondary border border-secondary/30">+2000ms</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Adiciona atraso de 2.000 ms nas respostas para testar timeouts e estados de carregamento no cliente.
+              </p>
+</div>
+<button aria-checked="true" aria-label="Alternar Latência artificial +2 s" class="scenario-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-primary-container transition-colors duration-150 focus:outline-none" role="switch" type="button">
+<span class="pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-surface-container-lowest transition duration-150 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<!-- Scenario 2 (Active) -->
+<div class="scenario-card flex items-center justify-between gap-space-md p-space-md rounded-xl bg-surface-container-low border border-primary/40 transition-colors duration-150" data-active="true">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-title-md text-title-md text-on-surface">Erro 500 no envio</h2>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-error-container/40 text-error border border-error/30">HTTP 500</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Retorna HTTP 500 Internal Server Error ao submeter operações, validando fluxos de retentativa.
+              </p>
+</div>
+<button aria-checked="true" aria-label="Alternar Erro 500 no envio" class="scenario-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-primary-container transition-colors duration-150 focus:outline-none" role="switch" type="button">
+<span class="pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-surface-container-lowest transition duration-150 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<!-- Scenario 3 (Inactive) -->
+<div class="scenario-card flex items-center justify-between gap-space-md p-space-md rounded-xl bg-surface-container-low border border-outline-variant hover:border-outline transition-colors duration-150" data-active="false">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-title-md text-title-md text-on-surface">204 eterno no polling</h2>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-outline-variant">HTTP 204</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Mantém o endpoint de consulta retornando 204 No Content indefinidamente para testar limites de polling.
+              </p>
+</div>
+<button aria-checked="false" aria-label="Alternar 204 eterno no polling" class="scenario-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high transition-colors duration-150 focus:outline-none" role="switch" type="button">
+<span class="pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-on-surface-variant transition duration-150 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<!-- Scenario 4 (Inactive) -->
+<div class="scenario-card flex items-center justify-between gap-space-md p-space-md rounded-xl bg-surface-container-low border border-outline-variant hover:border-outline transition-colors duration-150" data-active="false">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-title-md text-title-md text-on-surface">Rejeição por margem</h2>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-outline-variant">HTTP 422</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Simula recusa de averbação por margem consignável insuficiente no órgão pagador.
+              </p>
+</div>
+<button aria-checked="false" aria-label="Alternar Rejeição por margem" class="scenario-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high transition-colors duration-150 focus:outline-none" role="switch" type="button">
+<span class="pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-on-surface-variant transition duration-150 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+<!-- Scenario 5 (Inactive) -->
+<div class="scenario-card flex items-center justify-between gap-space-md p-space-md rounded-xl bg-surface-container-low border border-outline-variant hover:border-outline transition-colors duration-150" data-active="false">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-title-md text-title-md text-on-surface">Assinatura inválida</h2>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-outline-variant">HMAC 401</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Invalida a assinatura HMAC das requisições para testar tratamento de erro de autenticação/integridade.
+              </p>
+</div>
+<button aria-checked="false" aria-label="Alternar Assinatura inválida" class="scenario-toggle relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-outline-variant bg-surface-container-high transition-colors duration-150 focus:outline-none" role="switch" type="button">
+<span class="pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-on-surface-variant transition duration-150 mt-0.5 ml-0.5"></span>
+</button>
+</div>
+</section>
+<!-- Right Column (~35% -> 4 cols): Impacto, Production Warning & Log CTA -->
+<aside class="lg:col-span-4 flex flex-col gap-space-md">
+<!-- Card Impacto -->
+<div class="p-space-md rounded-xl bg-surface-container-low border border-outline-variant flex flex-col gap-space-md">
+<div class="flex items-center justify-between border-b border-outline-variant/60 pb-space-sm">
+<h2 class="font-title-md text-title-md text-on-surface">Impacto</h2>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="monitoring">monitoring</span>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="flex flex-col gap-1 py-1.5 border-b border-outline-variant/40">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Endpoint afetado</span>
+<code class="font-label-md text-label-md text-secondary">/operacoes-portabilidade</code>
+</div>
+<div class="flex items-center justify-between py-1.5 border-b border-outline-variant/40">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Operações em voo</span>
+<span class="font-label-lg text-label-lg text-on-surface">3</span>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Expiração</span>
+<span class="font-label-md text-label-md text-primary">14m 30s</span>
+</div>
+</div>
+</div>
+<!-- Production Alert Banner -->
+<div class="p-space-md rounded-xl bg-tertiary/10 border border-tertiary/30 flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-tertiary" data-icon="warning">warning</span>
+<span class="font-label-md text-label-md text-tertiary">PRODUÇÃO</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+              Com <code class="font-label-sm text-label-sm text-tertiary bg-surface-container-lowest px-1.5 py-0.5 rounded border border-tertiary/20">MOCK_PANEL_ENABLED=false</code> o painel responde <code class="font-label-sm text-label-sm text-tertiary bg-surface-container-lowest px-1.5 py-0.5 rounded border border-tertiary/20">404</code>.
+            </p>
+</div>
+<!-- Action Button: Ver o efeito no log -->
+<a class="w-full flex items-center justify-center gap-space-sm px-space-md py-2.5 rounded-lg bg-primary-container text-on-primary-fixed font-label-lg text-label-lg hover:bg-primary transition-colors duration-150" href="#">
+<span class="material-symbols-outlined" data-icon="receipt_long">receipt_long</span>
+<span>Ver o efeito no log</span>
+<span class="material-symbols-outlined" data-icon="arrow_forward">arrow_forward</span>
+</a>
+</aside>
+</div>
+</main>
+</div>
+<script>
+    (function () {
+      const cards = document.querySelectorAll('.scenario-card');
+      const countText = document.getElementById('active-count-text');
+      const countBadge = document.getElementById('active-count-badge');
+      const activeDot = document.getElementById('active-dot');
+      const clearAllBtn = document.getElementById('clear-all-btn');
+
+      function updateUI() {
+        const activeCount = document.querySelectorAll('.scenario-card[data-active="true"]').length;
+        countText.textContent = activeCount === 1 ? '1 cenário ativo' : `${activeCount} cenários ativos`;
+
+        if (activeCount > 0) {
+          countBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container/15 border border-primary/40 font-label-md text-label-md text-primary';
+          activeDot.className = 'w-2 h-2 rounded-full bg-primary animate-pulse';
+        } else {
+          countBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-high border border-outline-variant font-label-md text-label-md text-on-surface-variant';
+          activeDot.className = 'w-2 h-2 rounded-full bg-on-surface-variant';
+        }
+      }
+
+      function setCardState(card, isActive) {
+        card.setAttribute('data-active', isActive ? 'true' : 'false');
+        const toggle = card.querySelector('.scenario-toggle');
+        const knob = toggle.querySelector('span');
+        toggle.setAttribute('aria-checked', isActive ? 'true' : 'false');
+
+        if (isActive) {
+          card.classList.remove('border-outline-variant', 'hover:border-outline');
+          card.classList.add('border-primary/40');
+          toggle.classList.remove('border-outline-variant', 'bg-surface-container-high');
+          toggle.classList.add('border-transparent', 'bg-primary-container');
+          knob.classList.remove('translate-x-0', 'bg-on-surface-variant');
+          knob.classList.add('translate-x-5', 'bg-surface-container-lowest');
+        } else {
+          card.classList.remove('border-primary/40');
+          card.classList.add('border-outline-variant', 'hover:border-outline');
+          toggle.classList.remove('border-transparent', 'bg-primary-container');
+          toggle.classList.add('border-outline-variant', 'bg-surface-container-high');
+          knob.classList.remove('translate-x-5', 'bg-surface-container-lowest');
+          knob.classList.add('translate-x-0', 'bg-on-surface-variant');
+        }
+      }
+
+      cards.forEach((card) => {
+        const toggle = card.querySelector('.scenario-toggle');
+        toggle.addEventListener('click', () => {
+          const current = card.getAttribute('data-active') === 'true';
+          setCardState(card, !current);
+          updateUI();
+        });
+      });
+
+      clearAllBtn.addEventListener('click', () => {
+        cards.forEach((card) => setCardState(card, false));
+        updateUI();
+      });
+    })();
+  </script>
+</body></html>

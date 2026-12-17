@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autorizar convênio · ConsigPort</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — apresentação">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Navegação do sistema"><a href="busca.html">Buscar</a><a href="minhas-operacoes.html">Minhas operações</a><a href="atendimento.html">Atendimento</a></nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="index.html">Apresentação</a>
+      <a class="btn btn-secondary btn-sm" href="busca.html">Trocar beneficiário</a>
+    </div>
+  </div>
+</header>
+
+<div class="stepper"><div class="wrap"><ol class="stepper-list"><li class="stepper-item" data-state="done"><span class="stepper-num">1</span><span class="stepper-label">Buscar</span></li><li class="stepper-item" data-state="current"><span class="stepper-num">2</span><span class="stepper-label">Autorizar</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">3</span><span class="stepper-label">Parcelas</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">4</span><span class="stepper-label">Enviar</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">5</span><span class="stepper-label">Acompanhar</span></li></ol></div></div>
+
+<main id="main" class="wrap" style="padding-block:var(--s-xl)">
+  <div class="grid g-side">
+    <section class="stack-lg">
+      <div class="stack">
+        <p class="label label-accent">Etapa 2 de 5</p>
+        <h1 class="h1">Autorizar o convênio</h1>
+        <p class="body">O consentimento libera a consulta da agenda de descontos deste beneficiário.
+          Você pode revogar depois, na tela de minhas operações.</p>
+      </div>
+
+      <div class="card fixture">
+        <div class="grid g2" style="gap:var(--s-md)">
+          <div><p class="label">Beneficiário</p><p class="mono">BEN-001 · Maria Aparecida Santos</p></div>
+          <div><p class="label">Convênio</p><p class="mono">AGR-001 · INSS</p></div>
+          <div><p class="label">CPF</p><p class="mono">•••.456.789-••</p></div>
+          <div><p class="label">Situação</p><p><span class="badge badge-ok"><span class="dot"></span>Elegível</span></p></div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <p class="label">Termos</p>
+        <div class="card card-tight body" style="max-height:180px;overflow:auto">
+          <p>Ao autorizar, o titular concorda com a consulta da agenda de descontos junto à Central de
+            Convênios, exclusivamente para fins de portabilidade, e com o registro do consentimento na
+            trilha de auditoria da plataforma.</p>
+          <p style="margin-top:10px">Nenhum valor é movimentado nesta etapa. A portabilidade só é enviada
+            depois da escolha das parcelas e da confirmação da conta de recebimento.</p>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="consent">
+          <span>Li e autorizo a consulta da minha agenda de descontos. <span class="mono">(opt-in explícito)</span></span>
+        </label>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-primary btn-lg" id="consent-cta" type="button" disabled aria-disabled="true">
+          Autorizar e continuar →
+        </button>
+        <a class="btn btn-ghost" href="busca.html">Trocar beneficiário</a>
+      </div>
+    </section>
+
+    <aside class="stack">
+      <div class="card">
+        <p class="label" style="margin-bottom:var(--s-sm)">O que acontece agora</p>
+        <ol class="stack" style="list-style:none;padding:0">
+          <li class="body"><span class="mono accent">01</span> Registro do consentimento com data e origem.</li>
+          <li class="body"><span class="mono accent">02</span> Consulta da agenda na Central.</li>
+          <li class="body"><span class="mono accent">03</span> Seleção das parcelas elegíveis.</li>
+        </ol>
+      </div>
+      <div class="banner"><span class="mono" style="font-size:11px">LGPD</span>
+        <span class="small">O consentimento é registrado como evento imutável na auditoria.</span></div>
+    </aside>
+  </div>
+</main>
+
+<div class="demo-bar" role="group" aria-label="Simulação de estados">
+  <span>protótipo · simular estado</span>
+  <span class="sep"></span>
+  <a class="chip" href="status.html?state=pending">em andamento</a>
+  <a class="chip" href="status.html?state=completed">concluída</a>
+  <a class="chip" href="status.html?state=rejected">rejeitada</a>
+  <a class="chip" href="status.html?state=forbidden">403 sem autorização</a>
+  <a class="chip" href="status.html?state=unavailable">503 central fora</a>
+  <span class="sep"></span>
+  <a class="chip" href="index.html">apresentação</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

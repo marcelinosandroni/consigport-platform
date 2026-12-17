@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda de descontos · ConsigPort</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — apresentação">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Navegação do sistema"><a href="busca.html">Buscar</a><a href="minhas-operacoes.html">Minhas operações</a><a href="atendimento.html">Atendimento</a></nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="index.html">Apresentação</a>
+      <a class="btn btn-secondary btn-sm" href="busca.html">Trocar beneficiário</a>
+    </div>
+  </div>
+</header>
+
+<div class="stepper"><div class="wrap"><ol class="stepper-list"><li class="stepper-item" data-state="done"><span class="stepper-num">1</span><span class="stepper-label">Buscar</span></li><li class="stepper-item" data-state="done"><span class="stepper-num">2</span><span class="stepper-label">Autorizar</span></li><li class="stepper-item" data-state="current"><span class="stepper-num">3</span><span class="stepper-label">Parcelas</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">4</span><span class="stepper-label">Enviar</span></li><li class="stepper-item" data-state="todo"><span class="stepper-num">5</span><span class="stepper-label">Acompanhar</span></li></ol></div></div>
+
+<main id="main" class="wrap" style="padding-block:var(--s-xl)">
+  <div class="stack-lg">
+    <div class="row-between">
+      <div class="stack">
+        <p class="label label-accent">Etapa 3 de 5</p>
+        <h1 class="h1">Agenda de descontos</h1>
+        <p class="body">Selecione as parcelas elegíveis. Só elas podem ser portadas.</p>
+      </div>
+      <span class="badge">BEN-001 · AGR-001</span>
+    </div>
+
+    <div class="grid g-side" style="align-items:start">
+      <div class="card card-flush">
+        <div class="table-scroll">
+          <table class="table">
+            <caption class="sr-only">Parcelas do convênio AGR-001</caption>
+            <thead><tr>
+              <th scope="col" style="width:44px"><span class="sr-only">Selecionar</span></th>
+              <th scope="col">Parcela</th><th scope="col">Vencimento</th>
+              <th scope="col">Valor</th><th scope="col">Situação</th><th scope="col">Observação</th>
+            </tr></thead>
+            <tbody>
+        <tr data-installment="PAR-001" data-value="375.0">
+          <td><input type="checkbox" aria-label="Selecionar PAR-001"></td>
+          <td class="mono">PAR-001</td>
+          <td>12/01/2027</td>
+          <td class="mono">R$ 375.00</td>
+          <td><span class="badge badge-ok">Elegível</span></td>
+          <td class="small">Em aberto</td>
+        </tr>
+        <tr data-installment="PAR-002" data-value="375.0">
+          <td><input type="checkbox" aria-label="Selecionar PAR-002"></td>
+          <td class="mono">PAR-002</td>
+          <td>12/02/2027</td>
+          <td class="mono">R$ 375.00</td>
+          <td><span class="badge badge-ok">Elegível</span></td>
+          <td class="small">Em aberto</td>
+        </tr>
+        <tr data-installment="PAR-003" data-value="375.0">
+          <td><input type="checkbox" aria-label="Selecionar PAR-003"></td>
+          <td class="mono">PAR-003</td>
+          <td>12/03/2027</td>
+          <td class="mono">R$ 375.00</td>
+          <td><span class="badge badge-ok">Elegível</span></td>
+          <td class="small">Em aberto</td>
+        </tr>
+        <tr data-installment="PAR-004" data-value="375.0">
+          <td><input type="checkbox" disabled aria-label="PAR-004 não elegível"></td>
+          <td class="mono">PAR-004</td>
+          <td>12/04/2027</td>
+          <td class="mono">R$ 375.00</td>
+          <td><span class="badge badge-neutral">Não elegível</span></td>
+          <td class="small">Fora da janela de portabilidade</td>
+        </tr>
+        <tr data-installment="PAR-005" data-value="375.0">
+          <td><input type="checkbox" aria-label="Selecionar PAR-005"></td>
+          <td class="mono">PAR-005</td>
+          <td>12/05/2027</td>
+          <td class="mono">R$ 375.00</td>
+          <td><span class="badge badge-ok">Elegível</span></td>
+          <td class="small">Em aberto</td>
+        </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="stack">
+        <div class="card card-accent">
+          <p class="label">Resumo da seleção</p>
+          <p class="metric-value" id="agenda-total">R$ 0,00</p>
+          <p class="small"><span id="agenda-count">0</span> parcela(s) selecionada(s)</p>
+          <hr class="divider" style="margin-block:var(--s-md)">
+          <a class="btn btn-primary btn-block" id="agenda-cta" href="#" aria-disabled="true">Continuar →</a>
+          <a class="btn btn-ghost btn-block" href="simulador.html?beneficiary=BEN-001" style="margin-top:8px">Simular economia antes</a>
+        </div>
+        <div class="banner"><span class="mono" style="font-size:11px">REGRA</span>
+          <span class="small">Parcela acima de R$ 5.000,00 é recusada pela Central no envio.</span></div>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<div class="demo-bar" role="group" aria-label="Simulação de estados">
+  <span>protótipo · simular estado</span>
+  <span class="sep"></span>
+  <a class="chip" href="status.html?state=pending">em andamento</a>
+  <a class="chip" href="status.html?state=completed">concluída</a>
+  <a class="chip" href="status.html?state=rejected">rejeitada</a>
+  <a class="chip" href="status.html?state=forbidden">403 sem autorização</a>
+  <a class="chip" href="status.html?state=unavailable">503 central fora</a>
+  <span class="sep"></span>
+  <a class="chip" href="index.html">apresentação</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>
