@@ -41,6 +41,14 @@ export const formatDate = (value: string, locale: SupportedLocale): string => {
  * moment, not a calendar day: it is read in the zone and the language of the
  * reader, with the hour beside the date. A value that is not an instant is
  * returned untouched, like the calendar date.
+ *
+ * The zone is pinned, not inherited from the machine: the platform is
+ * Brazilian — pt-BR is the default language — so the reader is in
+ * `America/Sao_Paulo` and the same instant must read the same hour on every
+ * server, container and CI runner. Without the pin the rendering followed the
+ * host clock: `2026-11-28T10:00:05Z` showed `07:00` in São Paulo and `10:00`
+ * on a UTC machine, and the suite proved one behavior or the other depending
+ * on where it ran.
  */
 export const formatDateTime = (value: string, locale: SupportedLocale): string => {
   const parsed = new Date(value)
@@ -49,5 +57,9 @@ export const formatDateTime = (value: string, locale: SupportedLocale): string =
     return value
   }
 
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(parsed)
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'America/Sao_Paulo',
+  }).format(parsed)
 }

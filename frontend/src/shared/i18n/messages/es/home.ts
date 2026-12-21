@@ -16,4 +16,15 @@ export const home = {
   "guaranteeAuditNote": "Append-only en PostgreSQL",
   "systemState": "Estado del sistema",
   "systemStateBody": "La Central de Convênios se consulta en cada operación. Si está despertando, el aviso con el tiempo estimado aparece aquí."
+,
+  "previewTitle": "Operación en la Central",
+  "previewProtocol": "Protocolo",
+  "previewStatus": "Completada",
+  "previewInstallment": "Cuota actual",
+  "previewNew": "Nueva cuota",
+  "previewSavings": "Ahorro mensual",
+  "previewCet": "TCEA",
+  "previewAccount": "Cuenta de acreditación",
+  "previewIdem": "Clave de idempotencia",
+  "previewNote": "Valores de referencia de una operación completada — no son datos de producción."
 } as const

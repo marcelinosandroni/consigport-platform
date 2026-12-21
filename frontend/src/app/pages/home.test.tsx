@@ -7,6 +7,9 @@ import { HomePage } from './home.tsx'
 import { resolveRoute } from '../router.tsx'
 import { createTranslator } from '../../shared/i18n/server.ts'
 import { SUPPORTED_LOCALES } from '../../shared/i18n/locales.ts'
+import { search as searchPtBR } from '../../shared/i18n/messages/pt-BR/search.ts'
+import { search as searchEn } from '../../shared/i18n/messages/en/search.ts'
+import { search as searchEs } from '../../shared/i18n/messages/es/search.ts'
 
 /**
  * The single door of the platform.
@@ -45,8 +48,8 @@ describe('HomePage', () => {
     const primary = links(container).filter((link) => link.classList.contains('bg-primary'))
 
     expect(primary).toHaveLength(1)
-    expect(primary[0]).toHaveAttribute('href', '/autorizacao')
-    expect(primary[0]).toHaveAccessibleName(/Iniciar portabilidade/)
+    expect(primary[0]).toHaveAttribute('href', '/busca')
+    expect(primary[0]).toHaveAccessibleName(searchPtBR['landing.cta'])
   })
 
   it('offers the quiet second action to the steps, not to another door', () => {
@@ -87,12 +90,19 @@ describe('HomePage', () => {
     }
   })
 
-  it('invents no metric anywhere on the page', () => {
+  it('invents no metric outside the block marked as demonstration', () => {
     const { container } = renderHome()
 
-    // The only digits on the screen belong to the steps of the flow (01–04)
-    // and to the HTTP code of the consent guarantee.
-    expect(container.textContent).not.toContain('%')
+    // A landing não afirma número que não consegue provar. A única exceção é
+    // o cartão de vitrine da operação, que carrega `data-demo` e diz, nele
+    // mesmo, que os valores são de referência.
+    const demo = container.querySelector('[data-demo="true"]')
+    expect(demo).not.toBeNull()
+
+    const copy = container.cloneNode(true) as HTMLElement
+    copy.querySelectorAll('[data-demo="true"]').forEach((node) => node.remove())
+
+    expect(copy.textContent).not.toContain('%')
   })
 
   it('shows the flow, with the consent as the step in progress', () => {
@@ -143,7 +153,7 @@ describe('HomePage', () => {
     const active = document.activeElement
 
     expect(active).toBeInstanceOf(HTMLAnchorElement)
-    expect(active).toHaveAccessibleName(/Iniciar portabilidade/)
+    expect(active).toHaveAccessibleName(searchPtBR['landing.cta'])
     expect(links(container).indexOf(active as HTMLAnchorElement)).toBe(0)
   })
 
@@ -174,16 +184,16 @@ describe('HomePage', () => {
 
   it('renders the home of English and Spanish with the same action', () => {
     const en = render(resolveRoute(new URL('/', 'http://localhost'), 'en'))
-    expect(screen.getByRole('link', { name: /Start portability/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: searchEn['landing.cta'] })).toHaveAttribute(
       'href',
-      '/autorizacao',
+      '/busca',
     )
     en.unmount()
 
     render(resolveRoute(new URL('/', 'http://localhost'), 'es'))
-    expect(screen.getByRole('link', { name: /Iniciar portabilidad/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: searchEs['landing.cta'] })).toHaveAttribute(
       'href',
-      '/autorizacao',
+      '/busca',
     )
   })
 })
@@ -197,7 +207,7 @@ describe('HomePage', () => {
  * shell depends on.
  */
 describe('HomePage (static guarantee)', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
   afterEach(() => server.resetHandlers())
   afterAll(() => server.close())
 
@@ -212,7 +222,7 @@ describe('HomePage (static guarantee)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Do consentimento à conclusão, sem papelada.',
     )
-    expect(links(document.body).some((a) => a.getAttribute('href') === '/autorizacao')).toBe(true)
+    expect(links(document.body).some((a) => a.getAttribute('href') === '/busca')).toBe(true)
     expect(requests).toBe(0)
   })
 })

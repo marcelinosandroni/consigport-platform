@@ -33,7 +33,7 @@
 ### 0.4 — Maven Wrapper e reactor
 - **Objetivo:** build Java reprodutível sem Maven global.
 - **Arquivos:** `pom.xml`, `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`, `.mvn/jvm.config`.
-- **Aceite:** módulos `backend` e `central-convenios-mock` declarados; Java 21 e Boot 3.5.x no parent; wrapper commitado.
+- **Aceite:** módulos `backend` e `central-convenios-mock-api` declarados; Java 21 e Boot 3.5.x no parent; wrapper commitado.
 - **Verificação:** `./mvnw -N validate` e `./mvnw -q -DskipTests package` com exit 0.
 
 ### 0.5 — Contratos OpenAPI e vetor HMAC
@@ -50,9 +50,9 @@
 
 ### 0.7 — Scaffold do mock
 - **Objetivo:** Central simulada vazia, compilando e com health.
-- **Arquivos:** `central-convenios-mock/pom.xml`, `central-convenios-mock/src/main/java/br/com/consigport/central/CentralConveniosMockApplication.java`, `central-convenios-mock/src/main/resources/application.yml`.
+- **Arquivos:** `central-convenios-mock-api/pom.xml`, `central-convenios-mock-api/src/main/java/br/com/consigport/central/CentralConveniosMockApplication.java`, `central-convenios-mock-api/src/main/resources/application.yml`.
 - **Aceite:** sem banco e sem Flyway; porta `8081`; actuator e springdoc habilitados.
-- **Verificação:** `./mvnw -q -pl central-convenios-mock -am verify`; `GET /actuator/health` → `UP`.
+- **Verificação:** `./mvnw -q -pl central-convenios-mock-api -am verify`; `GET /actuator/health` → `UP`.
 
 ### 0.8 — Base do frontend RSC
 - **Objetivo:** projeto React 19.2 com Vite RSC, TypeScript e Tailwind, sem Next.js.
@@ -90,7 +90,7 @@
 
 ### 1.1 — Store em memória, fixtures e administração
 - **Objetivo:** estado determinístico reiniciável.
-- **Arquivos:** `central-convenios-mock/src/main/java/br/com/consigport/central/store/InMemoryCentralStore.java`, `SeedData.java`, `api/AdminController.java`.
+- **Arquivos:** `central-convenios-mock-api/src/main/java/br/com/consigport/central/store/InMemoryCentralStore.java`, `SeedData.java`, `api/AdminController.java`.
 - **Aceite:** fixtures do `ARCHITECTURE.md` §4; `POST /_admin/reset` → `204`; `GET /_admin/state` → estado completo; `ConcurrentHashMap`.
 - **Verificação:** teste de integração reinicia duas vezes e compara o estado.
 
@@ -126,9 +126,9 @@
 
 ### 1.7 — Caos determinístico e contrato publicado
 - **Objetivo:** produzir os cenários de rejeição e falha que o E2E consome.
-- **Arquivos:** `chaos/ChaosPolicy.java`, `api/AdminController.java`, `central-convenios-mock/src/test/java/.../ContractTest.java`, `central-convenios-mock/src/main/resources/openapi/central-api.yaml`.
+- **Arquivos:** `chaos/ChaosPolicy.java`, `api/AdminController.java`, `central-convenios-mock-api/src/test/java/.../ContractTest.java`, `central-convenios-mock-api/src/main/resources/openapi/central-api.yaml`.
 - **Aceite:** `-REJ` e soma acima de `5000.00` → `REJEITADA` com `MARGEM_CONSIGNADA_INSUFICIENTE`; `-TIMEOUT` atrasa os dois primeiros GETs; headers `X-Mock-Delay-Ms` e `X-Mock-Force-Error`; contrato exportado idêntico a `contracts/central-api.yaml`.
-- **Verificação:** `./mvnw -q -pl central-convenios-mock -am verify` e `diff` do contrato sem diferença.
+- **Verificação:** `./mvnw -q -pl central-convenios-mock-api -am verify` e `diff` do contrato sem diferença.
 
 ---
 
@@ -1219,3 +1219,87 @@
 - [ ] Contrato versionado em `/api/v2` com adaptador de compatibilidade.
 - [ ] Worker de polling horizontal com lock distribuído no PostgreSQL.
 - [ ] Painel de métricas do mock com contadores de caos visíveis.
+
+
+---
+
+## Fase 6 — Reestruturação de módulos e fluxo develop → DEV (concluída)
+
+### 6.1 — Módulos na estrutura pedida
+- **Objetivo:** `frontend/` + `backend/` para o app ConsigPort; `central-convenios-mock-api/` + `central-convenios-mock-web/` para o mock e seu painel.
+- **Aceite:** compose, Dockerfiles, pnpm e scripts sem referência aos nomes antigos.
+
+### 6.2 — CI alinhado à estrutura
+- **Objetivo:** jobs e caminhos corretos para os quatro módulos, contrato sem `$ref` quebrado.
+- **Aceite:** `docs`, `backend`, `mock`, `frontend`, `mock-web`, `contracts`, `compose`, `smoke`, `e2e`, `e2e-mock-web`, `k6-smoke` e `security` configurados.
+
+### 6.3 — E2E dos quatro módulos
+- **Objetivo:** cada módulo exercitado no CI; Playwright para os dois web apps.
+- **Aceite:** `./mvnw verify` verde; lint/typecheck/unit/build dos dois web apps; E2E do painel e do ConsigPort verdes.
+
+### 6.4 — Fluxo develop → DEV e release manual
+- **Objetivo:** dois branches longos, DEV automático e produção manual.
+- **Aceite:** `cd-develop` + `compose.dev.yaml`; `cd-staging` removido; `cd-production` por dispatch; agentes só na `develop`.
+
+---
+
+## Fase 7 — Fechamento do develop (10 tasks)
+
+### 7.1 — Push do develop e CI verde nos quatro módulos
+- **Objetivo:** a `develop` está 10 commits à frente do `origin` (Fases 5 e 6 + lote de 17/12) e esse estado nunca rodou no CI.
+- **Arquivos:** nenhum (só push e leitura de run).
+- **Aceite:** `git push origin develop`; `ci` verde em docs, backend, mock, frontend, mock-web, contracts, compose, smoke, e2e, e2e-mock-web e security.
+- **Verificação:** `gh run list --branch develop --limit 1` com conclusão `success`.
+
+### 7.2 — Suíte E2E completa (3 projetos) no CI
+- **Objetivo:** o lote foi provado só com `chromium` na máquina local; `firefox` e `mobile-390px` nunca rodaram contra a jornada nova.
+- **Arquivos:** `frontend/playwright.config.ts`, `.github/workflows/ci.yml`.
+- **Aceite:** os três projetos rodam no CI contra o stack do compose com `MOCK_PROCESSING_MIN_MS=300`, `MOCK_PROCESSING_MAX_MS=600`, `MOCK_PROCESSING_ERROR_RATE=0`; relatório publicado.
+- **Verificação:** run de `e2e` verde com 3 projetos e contagem real de testes.
+
+### 7.3 — Cobrir o Payroll Hub v2 com testes de comportamento
+- **Objetivo:** o redesign do painel (Dashboard, Caos, Log, cadastros) entregou 11 testes em 3 arquivos — pouco para 16 telas reescritas.
+- **Arquivos:** `central-convenios-mock-web/src/**/*.test.tsx`.
+- **Aceite:** Dashboard (KPIs, cenários ativos, saúde), Caos (sliders e interruptores), Log (filtro e stream) e tabelas de cadastro com teste de comportamento; teclado e foco cobertos.
+- **Verificação:** `pnpm --dir central-convenios-mock-web run test:unit` com contagem nova registrada em `SDD/docs/EVIDENCE.md`.
+
+### 7.4 — Documentar o stack local com aliases
+- **Objetivo:** o gateway da porta 80 (`consigport.localhost`, `payrollhub.localhost`, `consigportapi.localhost`, `payrollhubapi.localhost`) não está em nenhum doc.
+- **Arquivos:** `README.md`, `docs/process/LOCAL-STACK.md`, `docker/gateway/nginx.conf`.
+- **Aceite:** doc com as quatro URLs, o que cada uma serve, como rebuildar `frontend/dist` com `VITE_API_BASE_URL`, e a linha opcional de `/etc/hosts` para os nomes sem sufixo.
+- **Verificação:** `node SDD/SKILLS/check-docs/check-docs.mjs` exit 0.
+
+### 7.5 — Deploy DEV e smoke em consigport.dev
+- **Objetivo:** `cd-develop` publica o `develop` no ambiente DEV; o lote ainda não foi visto lá.
+- **Arquivos:** `.github/workflows/cd-develop.yml` (se precisar).
+- **Aceite:** deploy verde e smoke das quatro URLs em DEV (front, painel, dois Swagger).
+- **Verificação:** run de `cd-develop` verde e `curl` 200 nos quatro hosts.
+
+### 7.6 — Release v1.1.0 (decisão do owner)
+- **Objetivo:** `v1.0.0` é a última tag; tudo da Fase 5, 6 e o lote de 17/12 está fora de produção.
+- **Arquivos:** nenhum de código — tag, CHANGELOG e PR `develop → main`.
+- **Aceite:** só com pedido explícito do owner; `develop → main` por PR, tag `v1.1.0`, `cd-production` por dispatch com aprovação.
+- **Verificação:** release no GitHub e imagens no GHCR com a tag.
+
+### 7.7 — Decidir o destino dos artefatos pesados
+- **Objetivo:** o repo ganhou `docs/presentation` (4,9 MB, PDF de 3 MB), `docs/architecture` (1,7 MB de PNGs) e `docs/design/prototype` (304 KB). O `.dmg` de 432 MB foi removido e `*.dmg` está no `.gitignore`.
+- **Arquivos:** `.gitattributes` ou `docs/**`.
+- **Aceite:** decisão escrita sobre o que fica no git e o que vai para LFS ou fica fora; nenhum binário > 5 MB versionado.
+- **Verificação:** `git ls-files -s docs | awk '{print $4}' | xargs du -k | sort -rn | head`.
+
+### 7.8 — Reconciliar specs com o estado real
+- **Objetivo:** `ROADMAP.md` e `BACKLOG.md` ainda listavam a Fase 5 como "planejada, aguardando aprovação".
+- **Aceite:** Fase 5 e 6 marcadas como concluídas; Fase 7 criada; nenhum `[ ]` de fase fechada.
+- **Verificação:** `node scripts/check-specs.mjs` exit 0.
+
+### 7.9 — Revisar o artefato do mock: janela de processamento no E2E
+- **Objetivo:** o processamento aleatório (4–60 s, 25% de falhas) combinado com o E2E só é determinístico com as variáveis `MOCK_PROCESSING_*` sobrescritas.
+- **Arquivos:** `compose.yaml`, `frontend/playwright.config.ts`.
+- **Aceite:** um único lugar (perfil ou arquivo de override) define os valores determinísticos do E2E; o README explica o padrão realista.
+- **Verificação:** e2e verde sem exportar variável na mão.
+
+### 7.10 — Registro de evidência do lote de 17/12
+- **Objetivo:** `SDD/docs/EVIDENCE.md` não tem a prova do lote (195 testes do mock, 535 do frontend, 11 do painel, 10 E2E).
+- **Aceite:** bloco de evidência com comandos, contagens e commit de cada bloco.
+- **Verificação:** `node SDD/SKILLS/check-docs/check-docs.mjs` exit 0.
+

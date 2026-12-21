@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { API_ERROR_CODES, ApiError, isApiError, isApiErrorCode, parseApiError } from './errors.ts'
+import {
+  API_ERROR_CODES,
+  ApiError,
+  isApiError,
+  isApiErrorCode,
+  isApiErrorPayload,
+  parseApiError,
+} from './errors.ts'
 
 const payload = {
   code: 'IDEMPOTENCY_CONFLICT',
@@ -47,6 +54,41 @@ describe('parseApiError', () => {
     const error = parseApiError({ ...payload, details: ['installmentIds', { field: 'amount' }] })
 
     expect(error.details).toEqual([{ field: 'amount', message: '' }])
+  })
+
+  it('keeps a detail that carries only the message', () => {
+    const error = parseApiError({
+      ...payload,
+      details: [{ field: '', message: 'só a mensagem' }],
+    })
+
+    expect(error.details).toEqual([{ field: '', message: 'só a mensagem' }])
+  })
+
+  it('drops a detail that says nothing', () => {
+    const error = parseApiError({ ...payload, details: [{}] })
+
+    expect(error.details).toEqual([])
+  })
+
+  it('falls back to the declared message when the body carries none', () => {
+    const error = parseApiError({ code: 'INTERNAL_ERROR' })
+
+    expect(error.message).toBe('The API returned an error without a message.')
+    expect(error.locale).toBe('pt-BR')
+  })
+})
+
+describe('isApiErrorPayload', () => {
+  it('recognises the error payload of the contract', () => {
+    expect(isApiErrorPayload(payload)).toBe(true)
+  })
+
+  it('refuses anything that is not the payload of the contract', () => {
+    // The HTML page of a platform that is still booting is not an answer.
+    expect(isApiErrorPayload('<html>service is starting</html>')).toBe(false)
+    expect(isApiErrorPayload(null)).toBe(false)
+    expect(isApiErrorPayload({ code: 'TEAPOT' })).toBe(false)
   })
 })
 

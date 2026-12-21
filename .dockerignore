@@ -12,11 +12,11 @@
 .env.*
 !.env.example
 
-# Build artifacts (never inside an image)
+# Build artifacts
 **/node_modules
-**/dist
-**/target
 **/.vite
+# NOTA: **/target e **/dist são INCLUÍDOS de propósito — os Dockerfiles
+# servem os JARs/dist pré-construídos no host (não há build dentro da imagem).
 
 # Documentation and specifications
 docs

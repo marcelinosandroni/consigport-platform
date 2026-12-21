@@ -4,7 +4,7 @@ import { createApiClient, parseErrorResponse } from './client.ts'
 import { parseApiError } from './errors.ts'
 import { server } from '../../test/mocks/server.ts'
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 

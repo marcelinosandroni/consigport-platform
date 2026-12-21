@@ -23,7 +23,7 @@ flowchart TB
     end
 
     subgraph External["Ambiente Externo Simulado"]
-        Mock["🏛️ central-convenios-mock/\nCentral de Convênios Simulado\nStateful em memória\n(Porta: 8081)"]
+        Mock["🏛️ central-convenios-mock-api/\nCentral de Convênios Simulado\nStateful em memória\n(Porta: 8081)"]
     end
 
     Browser -->|HTTP/SSR/JSON| Frontend
@@ -150,7 +150,7 @@ sequenceDiagram
 | **RNF-07**| Cobertura de testes automatizados | `docs/quality/GATES.md`| [ADR-0006](../adr/0006-gitflow-ci-cd-docker-e-performance.md) | JUnit 5, Vitest, Playwright, k6 | JaCoCo &ge; 80%; E2E e k6 validados no CI |
 | **RNF-08**| Contratos OpenAPI 3.1 First e i18n | `BR-16` | [ADR-0004](../adr/0004-contrato-openapi-versionamento-e-i18n.md) | `contracts/*.yaml` + Springdoc | Spectral linter + detecção de breaking change |
 | **RNF-09**| Desempenho e SLAs de latência | `GATES.md §3.6` | [ADR-0006](../adr/0006-gitflow-ci-cd-docker-e-performance.md) | k6 runner (CI smoke e Nightly) | p95 &lt; 200ms em leitura; p95 &lt; 500ms em escrita |
-| **REST-01**| Simulação da Central externa em memória | `central-convenios-mock`| [ADR-0001](../adr/0001-hexagonal-ddd-acl-e-mock-isolado.md) | Módulo isolado Java 21 | Sem banco; porta 8081; contrato fiel ao edital |
+| **REST-01**| Simulação da Central externa em memória | `central-convenios-mock-api`| [ADR-0001](../adr/0001-hexagonal-ddd-acl-e-mock-isolado.md) | Módulo isolado Java 21 | Sem banco; porta 8081; contrato fiel ao edital |
 | **REST-02**| Frontend React 19.2 + Vite RSC + Matrix | `DESIGN.md` | [ADR-0005](../adr/0005-frontend-rsc-design-e-renderizacao.md) | Módulo `frontend/` | Sem Next.js; streaming SSR e hidratação leve |
 | **REST-03**| Documentação e governança do AI Harness | `HARNESS_OVERVIEW.md` | [ADR-0006](../adr/0006-gitflow-ci-cd-docker-e-performance.md) | `docs/ai-harness/` + `AGENTS.md` | Sessões de IA registradas e rastreáveis |
 

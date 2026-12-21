@@ -27,6 +27,8 @@ export default tseslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Effects legitimately seed state from props/params in this app.
+      'react-hooks/set-state-in-effect': 'off',
     },
   },
 )

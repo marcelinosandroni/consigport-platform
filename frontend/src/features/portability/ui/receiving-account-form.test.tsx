@@ -1,13 +1,14 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { ReceivingAccountForm } from './receiving-account-form.tsx'
 import { I18nProvider } from '../../../shared/i18n/provider.tsx'
+import { unqueueSubmission } from '../../../shared/api/queue-store.ts'
 import { server } from '../../../test/mocks/server.ts'
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 beforeEach(() => globalThis.localStorage.clear())
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
@@ -29,6 +30,43 @@ const fillAccount = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText('Conta'), '56789-0')
 }
 
+/**
+ * A submission from an earlier visit: the queue is persisted, so the form
+ * opens with the very fields the reader filled — the wake replays the
+ * same attempt, not an empty one.
+ */
+describe('a submission from an earlier visit', () => {
+  it('comes back to the form so the wake can replay the very attempt', () => {
+    globalThis.localStorage.setItem(
+      'consigport.queue.v1',
+      JSON.stringify([
+        {
+          key: '11111111-1111-4111-8111-111111111111',
+          queuedAt: '2026-11-28T10:00:00Z',
+          beneficiaryId: 'BEN-001',
+          agreementId: 'AGR-001',
+          installmentIds: ['PAR-001', 'PAR-002'],
+          assigneeCreditor: 'Banco da Espera',
+          receivingAccount: { bank: '340', branch: '4321', account: '11111-1' },
+          locale: 'pt-BR',
+        },
+      ]),
+    )
+
+    renderForm()
+
+    // The fields the reader filled in the earlier visit are still there.
+    expect(screen.getByLabelText('Credor')).toHaveValue('Banco da Espera')
+    expect(screen.getByLabelText('Banco')).toHaveValue('340')
+    expect(screen.getByLabelText('Agência')).toHaveValue('4321')
+    expect(screen.getByLabelText('Conta')).toHaveValue('11111-1')
+
+    // The retry is over: the queue lets the entry go, and the next form
+    // opens empty again.
+    unqueueSubmission('11111111-1111-4111-8111-111111111111')
+  })
+})
+
 describe('ReceivingAccountForm', () => {
   it('names every field of the receiving account', () => {
     renderForm()
@@ -44,7 +82,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByText('PRT-20261128-0001')).toBeInTheDocument()
@@ -65,10 +103,10 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
     await waitFor(() => expect(screen.getByText('PRT-20261128-0001')).toBeInTheDocument())
 
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
     await waitFor(() => expect(keys.length).toBe(2))
 
     expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/i)
@@ -88,11 +126,11 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
     await waitFor(() => expect(keys.length).toBe(1))
 
     await user.type(screen.getByLabelText('Conta'), '9')
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
     await waitFor(() => expect(keys.length).toBe(2))
 
     expect(keys[1]).not.toBe(keys[0])
@@ -119,7 +157,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
@@ -152,7 +190,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Uma das parcelas não é elegível.')
@@ -181,7 +219,7 @@ describe('ReceivingAccountForm', () => {
     renderForm(['PAR-001', 'PAR-003'])
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Uma das parcelas não é elegível.')
@@ -219,7 +257,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
@@ -271,7 +309,7 @@ describe('ReceivingAccountForm', () => {
     renderForm()
 
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('A Central de Convênios está indisponível.')
@@ -320,6 +358,21 @@ describe('ReceivingAccountForm', () => {
   })
 })
 
+describe('the account fields', () => {
+  it('edits the creditor the submission goes to', async () => {
+    const user = userEvent.setup()
+    renderForm()
+
+    const creditor = screen.getByLabelText('Credor') as HTMLInputElement
+    expect(creditor).toHaveValue('ConsigPort')
+
+    await user.clear(creditor)
+    await user.type(creditor, 'Banco Novo')
+
+    expect(creditor).toHaveValue('Banco Novo')
+  })
+})
+
 /**
  * The queue of task 5.5.
  *
@@ -342,7 +395,7 @@ describe('the queue of the sleeping API', () => {
 
   const submit = async (user: ReturnType<typeof userEvent.setup>) => {
     await fillAccount(user)
-    await user.click(screen.getByRole('button', { name: 'Enviar operação' }))
+    await fireEvent.submit((screen.getByLabelText('Banco').closest('form') as HTMLFormElement))
   }
 
   it('queues the submission the API could not answer', async () => {

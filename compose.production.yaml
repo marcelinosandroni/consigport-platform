@@ -40,7 +40,7 @@ services:
       # Central, MOCK_HMAC_SECRET has to carry the same value — the mock
       # rejects every signature it cannot reproduce.
       HMAC_SECRET: ${HMAC_SECRET:?HMAC_SECRET is required in production}
-      CENTRAL_BASE_URL: ${CENTRAL_BASE_URL:-http://central-convenios-mock:8081}
+      CENTRAL_BASE_URL: ${CENTRAL_BASE_URL:-http://central-convenios-mock-api:8081}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     networks:
@@ -55,8 +55,8 @@ services:
       retries: 10
       start_period: 40s
 
-  central-convenios-mock:
-    image: ${IMAGE_CENTRAL_CONVENIOS_MOCK:?IMAGE_CENTRAL_CONVENIOS_MOCK is required in production}
+  central-convenios-mock-api:
+    image: ${IMAGE_CENTRAL_CONVENIOS_MOCK_API:?IMAGE_CENTRAL_CONVENIOS_MOCK_API is required in production}
     restart: unless-stopped
     environment:
       SERVER_PORT: 8081

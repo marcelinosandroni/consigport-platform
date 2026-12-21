@@ -118,4 +118,25 @@ describe('HydratingOperation', () => {
     // The catalog of the interface, keyed by the stable code.
     expect(screen.getByText('A operação não existe.')).toBeInTheDocument()
   })
+
+  it('names any other refusal as a failure of the read', async () => {
+    vi.stubGlobal('fetch', async () =>
+      new Response(
+        JSON.stringify({
+          code: 'INTERNAL_ERROR',
+          message: 'Falha interna.',
+          locale: 'pt-BR',
+          timestamp: '2026-11-28T10:00:05Z',
+          path: '/api/v1/portability-operations/OP-1',
+          details: [],
+        }),
+        { status: 500, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+    renderIsland()
+    await settle()
+
+    expect(screen.getByText('Algo quebrou do nosso lado. Tente de novo.')).toBeInTheDocument()
+  })
 })

@@ -30,7 +30,7 @@ export const operations = {
   "unavailable": "The operation could not be queried.",
   "audit": "See the audit trail",
   "backHome": "Back to home",
-  "realtime": "Real-time synchronization",
+  "realtime": "Automatic refresh",
   "stepAuthorize": "Authorize",
   "stepChoose": "Choose installments",
   "stepAccount": "Receiving account",
@@ -57,4 +57,6 @@ export const operations = {
   "selectOperation": "Select operation",
   "selectOperationPlaceholder": "Choose an operation...",
   "selectHint": "Test operations come from the Central mock."
+,
+  "processingWindow": "Processing at the Central · takes 4 to 60 seconds"
 } as const

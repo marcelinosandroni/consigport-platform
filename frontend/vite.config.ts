@@ -52,6 +52,15 @@ export default defineConfig({
     // import("vite-plugin-inspect").then(m => m.default()),
   ],
 
+  // O servidor de produção (`vite preview`, caminho do Docker) roda atrás do
+  // Caddy: o Host chega como consigport.dev.marcelinosandroni.com. Sem
+  // `allowedHosts` o preview responde 403. Porta 80 casa com o mapeamento.
+  preview: {
+    port: 80,
+    host: '0.0.0.0',
+    allowedHosts: true,
+  },
+
   environments: isVercel
     ? // No preset vercel do Nitro o bundle do cliente é servido pelo handler
       // dele: só o input do client é declarado aqui (rsc/ssr vão em `entries`).

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   DOWN_AFTER_FAILURES,
@@ -197,7 +197,17 @@ describe('secondsOf', () => {
 })
 
 describe('browserStorage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it('hands the storage of the browser when there is one', () => {
     expect(browserStorage()).toBe(globalThis.localStorage)
+  })
+
+  it('has no storage on the server, and no history either', () => {
+    vi.stubGlobal('localStorage', undefined)
+
+    expect(browserStorage()).toBeNull()
   })
 })

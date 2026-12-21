@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { registerAuthorization, type AuthorizationState } from './actions.ts'
 import { server } from '../../test/mocks/server.ts'
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 

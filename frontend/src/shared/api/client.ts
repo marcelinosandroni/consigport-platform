@@ -136,7 +136,7 @@ export const readApi = async <T>(
  * to `INTERNAL_ERROR` instead of breaking the screen that asked for the data.
  */
 export const parseErrorResponse = async (response: Response): Promise<ApiError> => {
-  let payload: unknown = null
+  let payload: unknown
   try {
     payload = await response.json()
   } catch {

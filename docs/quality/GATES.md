@@ -7,7 +7,7 @@
 
 ## 1. Visão Geral e Filosofia
 
-O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para assegurar que nenhuma regressão de contrato, quebra arquitetural, degradação de performance ou violação de integridade chegue aos ambientes de homologação (`staging`) ou produção (`main`).
+O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para assegurar que nenhuma regressão de contrato, quebra arquitetural, degradação de performance ou violação de integridade chegue aos ambientes de integração/DEV (`develop`) ou produção (`main`).
 
 ### Princípios Norteadores:
 1. **Verificação Automatizada Antecipada:** Falhas devem ser capturadas no estágio mais barato (localmente via lint/testes unitários ou no PR via CI).
@@ -19,7 +19,7 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 
 ## 2. Matriz de Execução dos Gates
 
-| Portão | Escopo | Job no CI | Execução Local | CI no PR (`develop`/`staging`/`main`) | Nightly (Cron) |
+| Portão | Escopo | Job no CI | Execução Local | CI no PR (`develop`/`main`) | Nightly (Cron) |
 |---|---|---|:---:|:---:|:---:|
 | **Docs & Links** | Markdown, links relativos, integridade SDD | `docs` | ✅ | ✅ | — |
 | **AI Usage Log** | Estrutura das sessões e atualização no PR | `docs` | ✅ | ✅ | — |
@@ -30,18 +30,20 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 | **Mock Unit** | JUnit 5 da Central simulada | `mock` | ✅ | ✅ | — |
 | **Contratos OpenAPI** | Spectral + HMAC + oasdiff (breaking change contra `main`) + documento publicado | `contracts` e `smoke` | ✅ | ✅ | ✅ (contra `main`) |
 | **Frontend Checks** | ESLint + TypeScript (`tsc`) + Vitest + Build | `frontend` | ✅ | ✅ | — |
+| **Mock Web Checks** | ESLint + TypeScript (`tsc`) + Vitest + Build (painel) | `mock-web` | ✅ | ✅ | — |
 | **Docker Compose** | Validação sintática e compose config | `compose` | ✅ | ✅ | — |
 | **Stack Smoke** | Backend e mock contra PostgreSQL 16 | `smoke` | ❌ | ✅ | — |
-| **E2E Smoke** | Playwright (fluxo completo contra o build de produção e a stack real) | `e2e` | ✅ | ✅ (quando a suíte existe) | ✅ |
+| **E2E Smoke** | Playwright do ConsigPort contra o build de produção e a stack real | `e2e` | ✅ | ✅ (quando a suíte existe) | ✅ |
+| **E2E Painel** | Playwright do painel do mock contra o mock real | `e2e-mock-web` | ✅ | ✅ (quando a suíte existe) | — |
 | **Performance Smoke** | k6 smoke test (5 VUs, 30 s, thresholds do ADR-0006) | `k6-smoke` | ✅ | ✅ (quando o script existe) | — |
 | **Performance Load** | k6 load test (50 VUs, 3 min) + relatório HTML | `k6-load` | ✅ | — | ✅ (nightly e release) |
 | **Contrato Dinâmico** | Schemathesis (property-based) contra a API em execução | `contracts` e `schemathesis` | ✅ | ✅ | ✅ |
-| **Segurança** | Gitleaks (diff) + `npm audit` + Trivy (fs e imagens) + OWASP Dependency-Check | `security` | ✅ | ✅ | ✅ |
+| **Segurança** | Gitleaks (diff) + `pnpm audit` + Trivy (fs e imagens) + OWASP Dependency-Check | `security` | ✅ | ✅ | ✅ |
 | **Dependências** | Dependabot semanal para Maven, npm e GitHub Actions (PRs contra `develop`) | — | — | ✅ | ✅ |
 | **Release** | release-please: PR de release, CHANGELOG e tag `vX.Y.Z` | `release-please` | ❌ | — | ✅ (push em `main`) | — |
-| **Imagens GHCR** | Build e push das três imagens (tag SemVer + `latest`) | `publish-images` | ❌ | — | ✅ (tag) | — |
-| **Deploy de staging** | Stack da tag no GHCR por digest, com healthchecks verdes | `deploy-staging` | ❌ | — | ✅ (tag) | — |
-| **Deploy de produção** | Stack da tag por digest, depois da aprovação manual do ambiente `production` | `deploy-production` | ❌ | — | ✅ (tag) | — |
+| **Imagens GHCR** | Build e push das imagens de release (tag SemVer + `latest`) | `publish-images` | ❌ | — | ✅ (tag) | — |
+| **Deploy de DEV** | Imagens `sha-<short>` e stack `compose.dev.yaml` na VM, com quatro healthchecks | `cd-develop` | ❌ | — | — | — |
+| **Deploy de produção** | Stack por digest, `workflow_dispatch` + aprovação manual do ambiente `production` | `cd-production` | ❌ | — | — | — |
 
 > Os jobs `e2e`, `k6-smoke`, `k6-load`, `schemathesis` e `security-images` ficam
 > condicionados à existência da suíte no commit: eles acendem sozinhos quando o
@@ -190,10 +192,10 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 ### 3.5. Portão de Frontend (React 19.2 + RSC + Tailwind 4)
 - **Comandos:**
   ```bash
-  npm run --prefix frontend lint
-  npm run --prefix frontend typecheck
-  npm run --prefix frontend test:unit
-  npm run --prefix frontend build
+  pnpm --dir frontend run lint
+  pnpm --dir frontend run typecheck
+  pnpm --dir frontend run test:unit
+  pnpm --dir frontend run build
   ```
 - **Critérios de Aceite:**
   - Zero erros de tipagem estrita no TypeScript (`tsc --noEmit`).
@@ -207,7 +209,7 @@ O ConsigPort adota uma política rigorosa de **Portões de Qualidade** para asse
 - **Workflow:** [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), job `e2e`.
 - **Execução:**
   ```bash
-  npm run --prefix frontend test:e2e
+  pnpm --dir frontend run test:e2e
   ```
   - O job sobe a stack real: PostgreSQL 16 (Docker Compose), a Central simulada e o
     backend compilados pelo próprio CI; espera as sondas de saúde dos dois serviços e
@@ -328,7 +330,7 @@ avaliador lê a API em vez de perguntar.
     falso dos testes, o fixture do contrato divergente e os UUIDs de
     `Idempotency-Key` que a documentação imprime como exemplo (a regra de chave
     genérica não distingue um exemplo de uma credencial).
-  - **`npm audit --prefix frontend --omit=dev --audit-level=high`**: as
+  - **`pnpm --dir frontend audit --omit=dev --audit-level=high`**: as
     dependências de produção do frontend.
   - **Trivy**: o filesystem do repositório no PR (lê `pom.xml` e
     `package-lock.json`) e as três imagens no nightly.
@@ -364,7 +366,7 @@ avaliador lê a API em vez de perguntar.
 
 ### 3.9. Portão de Release e Entrega Contínua
 - **Workflows:** [`.github/workflows/release.yml`](../../.github/workflows/release.yml),
-  [`.github/workflows/cd-staging.yml`](../../.github/workflows/cd-staging.yml) e
+  [`.github/workflows/cd-develop.yml`](../../.github/workflows/cd-develop.yml) e
   [`.github/workflows/cd-production.yml`](../../.github/workflows/cd-production.yml).
 - **Versionamento:**
   - `release-please` (tipo `simple`, uma versão para a plataforma) lê os Conventional
@@ -376,23 +378,22 @@ avaliador lê a API em vez de perguntar.
     `Integração contínua`, …) e o texto de cada entrada é reescrito em pt-BR no PR
     de release, antes do merge.
 - **Publicação no GHCR:**
-  - Cada tag publica as três imagens em `ghcr.io/marcelinosandroni/consigport-platform/<imagem>`
+  - Cada tag publica as imagens de release em `ghcr.io/marcelinosandroni/consigport-platform/<imagem>`
     com as tags `vX.Y.Z`, `X.Y.Z` e `latest`. Uma pré-release nunca move a `latest`.
   - O digest de cada imagem publicada aparece no resumo do run.
-- **Deploy de staging:**
-  - A tag dispara [`../../compose.staging.yaml`](../../compose.staging.yaml): as imagens
-    publicadas sob aquela tag sobem **por digest**, com PostgreSQL 16 e os healthchecks
-    de backend, mock e frontend obrigatórios para o run ser verde.
+- **Deploy de DEV:**
+  - Todo merge em `develop` dispara o `cd-develop`: imagens `sha-<short>` e
+    [`../../compose.dev.yaml`](../../compose.dev.yaml) na VM, com quatro health probes
+    (backend, mock API, front e painel). O rollback é redisparar o SHA anterior.
 - **Deploy de produção:**
-  - A mesma tag dispara [`../../compose.production.yaml`](../../compose.production.yaml),
-    que **espera a aprovação manual** do ambiente `production` (revisor obrigatório,
-    sem bypass de administrador) antes de baixar qualquer imagem. O compose exige as
-    três referências por digest e não tem segredo padrão.
+  - `cd-production` é `workflow_dispatch` e **espera a aprovação manual** do ambiente
+    `production` (revisor obrigatório, sem bypass de administrador) antes de baixar
+    qualquer imagem. O compose exige as referências por digest e não tem segredo padrão.
 - **Critérios de Aceite:**
   - `release-please` em dry-run propõe a próxima versão SemVer.
   - `docker build` das três imagens e `docker compose config -q` dos três arquivos de
     compose com exit 0.
-  - O run de staging mostra `UP` nos três serviços.
+  - O run do `cd-develop` mostra `UP` nos quatro serviços do DEV.
   - O run de produção fica **esperando a aprovação** — e só sobe depois dela.
   - O rollback para a tag anterior passa pelo mesmo caminho, com os digests da tag
     anterior.
@@ -403,7 +404,7 @@ Fluxo completo, com rollback e comandos: [`../process/RELEASE.md`](../process/RE
 
 ## 4. Política de Bloqueio e Resolução de Falhas
 
-1. Se qualquer portão falhar no PR, o merge é estritamente bloqueado pela governança do GitHub (Branch Protection Rules em `develop`, `staging` e `main`).
+1. Se qualquer portão falhar no PR, o merge é estritamente bloqueado pela governança do GitHub (Branch Protection Rules em `develop` e `main`).
 2. O agente ou engenheiro responsável deve:
    - Reproduzir a falha localmente (para gates locais).
    - Analisar o log do step correspondente no GitHub Actions.

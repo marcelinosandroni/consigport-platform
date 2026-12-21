@@ -19,11 +19,10 @@ env:
   E2E_PRODUCTION_FRONT_URL: https://consigport.vercel.app
   E2E_PRODUCTION_API_URL: https://consigport-api-2mdv.onrender.com
   E2E_PRODUCTION_MOCK_URL: https://consigport-central-mock-2mdv.onrender.com
-  NPM_VERSION: '12.0.2'
   JAVA_VERSION: '21'
   OASDIFF_VERSION: 'v1.39.0'
   SCHEMATHESIS_VERSION: '4.34.4'
-  K6_VERSION: 'v0.57.0'
+  K6_VERSION: '0.57.0'
 
 jobs:
   production-watch:
@@ -38,25 +37,25 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Pin the package manager
-        run: npm install --global npm@${{ env.NPM_VERSION }}
+      - name: Install pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
 
       - name: Install dependencies
-        run: npm ci --prefix frontend
+        run: pnpm install --frozen-lockfile --dir frontend
 
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium firefox
+        run: pnpm --dir frontend exec -- playwright install --with-deps chromium firefox
 
       - name: Wake the stack and run the smoke
-        run: npm run --prefix frontend test:e2e:production
+        run: pnpm --dir frontend run test:e2e:production
 
       - name: Upload the watch report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: production-watch-report
           path: frontend/playwright-report
@@ -145,17 +144,15 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
 
-      - name: Pin the package manager
-        run: npm install --global npm@${{ env.NPM_VERSION }}
+      - name: Install pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
 
       - name: Install dependencies
-        run: npm ci --prefix frontend
+        run: pnpm install --frozen-lockfile --dir frontend
 
       - name: Install the browsers
-        run: npm exec --prefix frontend -- playwright install --with-deps chromium firefox
+        run: pnpm --dir frontend exec -- playwright install --with-deps chromium firefox
 
       # The suite drives the interface against the running stack: the API, the
       # Central and the PostgreSQL are the ones the nightly builds.
@@ -167,7 +164,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           nohup env CENTRAL_TIMEOUT_READ=20s \
@@ -207,7 +204,7 @@ jobs:
           exit 1
 
       - name: Run the end-to-end suite
-        run: npm run --prefix frontend test:e2e
+        run: pnpm --dir frontend run test:e2e
 
       - name: Upload the Playwright report
         if: always()
@@ -252,7 +249,7 @@ jobs:
       - name: Set up k6
         uses: grafana/setup-k6-action@v1.3.0
         with:
-          version: ${{ env.K6_VERSION }}
+          k6-version: ${{ env.K6_VERSION }}
 
       - name: Start PostgreSQL 16
         run: docker compose up -d --wait postgres
@@ -262,7 +259,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           nohup env CENTRAL_TIMEOUT_READ=20s \
@@ -345,7 +342,7 @@ jobs:
           cache: maven
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
@@ -360,7 +357,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           nohup java -jar backend/target/consigport-backend-0.1.0-SNAPSHOT.jar \
@@ -426,7 +423,7 @@ jobs:
       - name: Build the images
         run: |
           docker build -f backend/Dockerfile -t consigport-backend:nightly .
-          docker build -f central-convenios-mock/Dockerfile -t consigport-central-mock:nightly .
+          docker build -f central-convenios-mock-api/Dockerfile -t consigport-central-convenios-mock-api:nightly .
           docker build -f frontend/Dockerfile -t consigport-frontend:nightly .
 
       - name: Scan the backend image with Trivy
@@ -443,7 +440,7 @@ jobs:
       - name: Scan the mock image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: consigport-central-mock:nightly
+          image-ref: consigport-central-convenios-mock-api:nightly
           severity: CRITICAL,HIGH
           exit-code: '1'
           ignore-unfixed: true

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsigPort · protótipo dos dois produtos</title>
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <span class="brand"><span class="brand-mark" aria-hidden="true">CP</span><span>Protótipo</span></span>
+    <div class="topbar-end">
+      <a class="btn btn-secondary btn-sm" href="consigport/index.html">ConsigPort</a>
+      <a class="btn btn-primary btn-sm" href="payroll-hub/dashboard.html">Payroll Hub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap" style="padding-block:var(--s-2xl)">
+  <div class="stack-lg">
+    <div class="stack">
+      <p class="label label-accent">Dois produtos, um design system</p>
+      <h1 class="h1">Protótipo navegável</h1>
+      <p class="lead">O ConsigPort é a jornada do titular (apresentação → sistema). O Payroll Hub é o console
+        da Central simulada. Cada produto tem sua própria navegação, e os dois compartilham os mesmos tokens.</p>
+    </div>
+
+    <div class="grid g2">
+      <section class="card stack">
+        <p class="label label-accent">Produto 1</p>
+        <h2 class="h2">ConsigPort</h2>
+        <p class="body">Landing de apresentação separada do sistema interno. Entrada pelo titular, sem login.</p>
+        <ol class="stack" style="list-style:none;padding:0;font-size:14px">
+          <li><span class="mono accent">A</span> Apresentação · <a class="accent" href="consigport/index.html">index.html</a></li>
+          <li><span class="mono accent">1</span> Buscar · <a href="consigport/busca.html">busca.html</a></li>
+          <li><span class="mono accent">2</span> Autorizar · <a href="consigport/autorizar.html">autorizar.html</a></li>
+          <li><span class="mono accent">3</span> Parcelas · <a href="consigport/agenda.html">agenda.html</a></li>
+          <li><span class="mono accent">3b</span> Simular · <a href="consigport/simulador.html">simulador.html</a></li>
+          <li><span class="mono accent">4</span> Enviar · <a href="consigport/portabilidade.html">portabilidade.html</a></li>
+          <li><span class="mono accent">5</span> Acompanhar · <a href="consigport/status.html">status.html</a></li>
+          <li><span class="mono accent">→</span> Auditoria · <a href="consigport/auditoria.html">auditoria.html</a></li>
+          <li><span class="mono accent">→</span> Histórico · <a href="consigport/minhas-operacoes.html">minhas-operacoes.html</a></li>
+          <li><span class="mono accent">→</span> Suporte · <a href="consigport/atendimento.html">atendimento.html</a></li>
+        </ol>
+        <a class="btn btn-primary" href="consigport/index.html">Abrir ConsigPort</a>
+      </section>
+
+      <section class="card stack">
+        <p class="label label-accent">Produto 2</p>
+        <h2 class="h2">Payroll Hub</h2>
+        <p class="body">Console da Central de Convênios simulada: telemetria, cadastros, caos e log.</p>
+        <ol class="stack" style="list-style:none;padding:0;font-size:14px">
+          <li><span class="mono accent">1</span> Dashboard · <a href="payroll-hub/dashboard.html">dashboard.html</a></li>
+          <li><span class="mono accent">2</span> Beneficiários · <a href="payroll-hub/beneficiarios.html">beneficiarios.html</a></li>
+          <li><span class="mono accent">3</span> Convênios · <a href="payroll-hub/convenios.html">convenios.html</a></li>
+          <li><span class="mono accent">4</span> Parcelas · <a href="payroll-hub/parcelas.html">parcelas.html</a></li>
+          <li><span class="mono accent">5</span> Autorizações · <a href="payroll-hub/autorizacoes.html">autorizacoes.html</a></li>
+          <li><span class="mono accent">6</span> Simulação de falhas · <a href="payroll-hub/chaos.html">chaos.html</a></li>
+          <li><span class="mono accent">7</span> Log · <a href="payroll-hub/log.html">log.html</a></li>
+        </ol>
+        <a class="btn btn-primary" href="payroll-hub/dashboard.html">Abrir Payroll Hub</a>
+      </section>
+    </div>
+
+    <div class="card">
+      <p class="label" style="margin-bottom:var(--s-sm)">Como percorrer</p>
+      <ol class="stack body" style="padding-left:18px;list-style:decimal">
+        <li>ConsigPort: comece na apresentação, clique em <strong>Entrar no sistema</strong> e busque <span class="mono">BEN-001</span>.</li>
+        <li>Autorize com o checkbox desmarcado (o botão só habilita depois), selecione 3 parcelas e continue.</li>
+        <li>No status, use a barra inferior para simular <span class="mono">pendente</span>, <span class="mono">concluída</span>,
+          <span class="mono">rejeitada</span>, <span class="mono">403</span> e <span class="mono">503</span>.</li>
+        <li>Payroll Hub: dashboards, cadastros com modal, cenários de caos e log com stream pausável.</li>
+      </ol>
+    </div>
+  </div>
+</main>
+<script src="assets/js/proto.js" defer></script>
+</body>
+</html>

@@ -7469,3 +7469,139 @@
 - `SDD/specs/PLAN.md`
 - `SDD/docs/EVIDENCE.md`
 - `docs/ai-harness/AI_USAGE_LOG.md`
+
+## Fase 5 — Infra e Deploy
+
+### Task — Infra de staging/dev no Render (render.staging.yaml aponta para develop)
+
+- **Data de Conclusão:** 2026-12-03
+- **Branch:** `feat/infra-render-staging` (worktree `consigport-worktrees/feat-infra-render-dev`)
+- **Agente / Modelo:** Hermes — nvidia/nemotron-3.5-super-vl-120b-a12b
+- **Objetivo:** blueprint de develop no Render com `consigport-api-dev`, `consigport-central-mock-dev` e `consigport-db-dev`; CORS para `https://consigport-dev.vercel.app` e `http://localhost:5173`; documentação do fluxo `develop = CI local na VM EC2` e `main = produção somente após aprovação`; PR aberto para `develop` (sem merge em `main`).
+
+#### Comandos de Verificação e Saídas:
+
+1. **Validação de sintaxe e conteúdo do blueprint:**
+
+   ```bash
+   python3 - <<'PY'
+   import yaml
+   d = yaml.safe_load(open("render.staging.yaml"))
+   print("services:", [s["name"] for s in d["services"]])
+   print("databases:", [db["name"] for db in d["databases"]])
+   print("branch:", d["services"][0]["branch"])
+   print("CORS:", [e["value"] for e in d["services"][0]["envVars"] if e["key"] == "CORS_ALLOWED_ORIGINS"])
+   PY
+   ```
+
+   *Saída obtida:*
+
+   ```text
+   services: ['consigport-api-dev', 'consigport-central-mock-dev']
+   databases: ['consigport-db-dev']
+   branch: develop
+   CORS: ['https://consigport-dev.vercel.app,http://localhost:5173']
+   ```
+
+2. **Estrutura do blueprint:** segue o schema de `render.yaml` (produção) — `services` com `fromDatabase` para credenciais e `generateValue: true` para `HMAC_SECRET`; `databases:` declarando `consigport-db-dev`. Nenhum segredo commiteado.
+
+#### Descobertas e Decisões:
+
+- O `render.staging.yaml` pré-existente era a variante de homologação (branch `staging`, nomes `-stg`, banco externo no Supabase). Foi reescrito como a variante **develop** solicitada: branch `develop`, serviços `-dev`, banco `consigport-db-dev` inline na seção `databases:`.
+- **Limite do plano free:** o Render permite um único Postgres `free` por workspace, ocupado pela produção (`consigport-db`). Se a vaga não estiver livre, a `databases:` de develop não aplica — o banco de develop deve ser um Postgres externo com as três envs de conexão injetadas via API (mesma rota do staging), nunca commiteadas. A nota está registrada no cabeçalho do arquivo.
+- Nenhum recurso foi aplicado no Render (não há `render login`/credenciais neste contexto): a entrega é o blueprint, a documentação em `docs/process/DEPLOY.md`, o commit e o PR para `develop`.
+
+#### Arquivos Tocados:
+
+- `render.staging.yaml` (reescrito: variante develop, branch `develop`)
+- `docs/process/DEPLOY.md` (novas seções: ambiente de desenvolvimento e promoção para produção)
+- `SDD/docs/EVIDENCE.md` (esta entrada)
+
+---
+
+## Fase 6 — Reestruturação de módulos e fluxo develop → DEV (07/12/2026)
+
+### Estrutura final validada
+- `frontend/` (ConsigPort) + `backend/` + `central-convenios-mock-api/` + `central-convenios-mock-web/` (painel).
+- `compose.yaml`, `compose.dev.yaml` e `compose.production.yaml` com `docker compose config -q` verde.
+- `docs`, `SDD/specs`, `check-architecture`, `check-theme-tokens`, `check-ai-log` e `hmac-vector` verdes.
+
+### Testes
+```text
+./mvnw -B verify
+  Backend:                    600 testes, 0 falhas, 0 erros
+  Central de Convênios Mock:  189 testes, 0 falhas, 0 erros
+  JaCoCo:                     "All coverage checks have been met."
+
+pnpm --dir frontend run lint && typecheck && test:unit && build
+  Vitest:                     527 testes verdes
+  Build RSC:                  ok
+
+pnpm --dir central-convenios-mock-web run lint && typecheck && test:unit && build
+  Vitest:                     11 testes verdes
+  Build:                      ok
+
+Playwright (frontend, 3 projetos):
+  153 passed (2.5m)
+
+Playwright (painel, chromium):
+  3 passed (1.6s)
+
+Spectral (contracts/consigport-api.yaml + contracts/central-api.yaml):
+  No results with a severity of 'warn' or higher found!
+```
+
+### Fluxo de branches
+- `cd-staging.yml` removido; `staging` fora dos triggers do `ci.yml`.
+- `cd-develop.yml` criado (imagens `sha-<short>` + DEV na VM).
+- `cd-production.yml` só por `workflow_dispatch` + aprovação do environment.
+- `compose.dev.yaml` criado com os quatro serviços.
+- `GITFLOW.md`, `RELEASE.md`, `DEPLOY.md`, `GATES.md`, `AGENTS.md` e `HARNESS_OVERVIEW.md` alinhados: agentes atuam apenas na `develop`; `main` só com pedido explícito do owner.
+
+---
+
+## Lote de 17/12/2026 — mock realista, Payroll Hub v2, jornada guiada e aliases locais
+
+- **Data de Conclusão:** 2026-12-17
+- **Branch:** `chore/phase-7-close-develop` (PR #136 → `develop`)
+- **Agente / Modelo:** Hermes — DeepSeek V4.1 Flash
+- **Objetivo:** fechar na `develop` o lote que estava sem commit desde 07/12 e abrir a Fase 7.
+
+### Comandos de Verificação e Saídas:
+
+1. **Central mock (unitário + integração):**
+```bash
+./mvnw -pl central-convenios-mock-api test
+```
+*snapshot:* `Tests run: 195, Failures: 0, Errors: 0, Skipped: 0` — inclui `RandomProcessingPlannerTests` (5), `TransitionSchedulerTests` (2), `ChaosPolicyTests` (9).
+
+2. **Frontend (unitário):**
+```bash
+pnpm --dir frontend run test:unit
+```
+*snapshot:* `Test Files 73 passed (73)` · `Tests 535 passed (535)`.
+
+3. **Payroll Hub (unitário, após 7.3):**
+```bash
+pnpm --dir central-convenios-mock-web run test:unit
+```
+*snapshot:* `Test Files 6 passed (6)` · `Tests 29 passed (29)` (eram 11 antes dos testes de Dashboard, Log e Chaos).
+
+4. **E2E contra o stack dos aliases (chromium):**
+```bash
+cd frontend && E2E_BASE_URL=http://consigport.localhost npx playwright test --project=chromium e2e/happy-path
+```
+*snapshot:* `10 passed (12.4s)` — inclui `authorization.spec.ts` e os sete specs do happy path.
+
+5. **Aliases (gateway na porta 80):**
+```bash
+for h in consigport payrollhub consigportapi payrollhubapi; do curl -s -o /dev/null -w "%{http_code} $h\n" http://$h.localhost/; done
+```
+*snapshot:* `200 consigport`, `200 payrollhub`, `302 consigportapi` (→ `/swagger-ui.html`), `302 payrollhubapi` (→ `/swagger-ui.html`).
+
+6. **Portões de specs e docs:**
+```bash
+node scripts/check-specs.mjs
+node SDD/SKILLS/check-docs/check-docs.mjs
+```
+*snapshot:* `SDD specifications valid` (1 task em voo) · `50 documents, every relative link resolves`.

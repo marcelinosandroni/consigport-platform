@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcelas · Payroll Hub</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<div class="console">
+<aside class="sidebar">
+  <a class="brand" href="../index.html" aria-label="Payroll Hub — início">
+    <span class="brand-mark" aria-hidden="true">PH</span>
+    <span>Payroll Hub</span>
+  </a>
+  <p class="brand-sub" style="margin-top:6px">Central de convênios · mock</p>
+  <nav class="side-group" aria-label="Seções do painel"><a class="side-link" href="dashboard.html">Dashboard<span class="side-key">visão geral</span></a><a class="side-link" href="beneficiarios.html">Beneficiários<span class="side-key">cadastro</span></a><a class="side-link" href="convenios.html">Convênios<span class="side-key">cadastro</span></a><a class="side-link" href="parcelas.html" aria-current="page">Parcelas<span class="side-key">cadastro</span></a><a class="side-link" href="autorizacoes.html">Autorizações<span class="side-key">cadastro</span></a><a class="side-link" href="chaos.html">Simulação de falhas<span class="side-key">chaos</span></a><a class="side-link" href="log.html">Log de requisições<span class="side-key">stream</span></a></nav>
+  <div class="side-group">
+    <a class="side-link" href="../consigport/index.html">ConsigPort (titular)<span class="side-key">↗</span></a>
+    <a class="side-link" href="../index.html">Voltar ao índice</a>
+  </div>
+  <div class="banner banner-warn" style="margin-top:var(--s-lg)">
+    <span class="mono" style="font-size:10px">AMBIENTE</span>
+    <span class="small">DEV · MOCK. Não afeta produção.</span>
+  </div>
+</aside>
+<div class="console-main"><nav class="mobile-nav" aria-label="Seções do painel"><a href="dashboard.html">Dashboard</a><a href="beneficiarios.html">Beneficiários</a><a href="convenios.html">Convênios</a><a href="parcelas.html" aria-current="page">Parcelas</a><a href="autorizacoes.html">Autorizações</a><a href="chaos.html">Simulação de falhas</a><a href="log.html">Log de requisições</a></nav>
+
+<header class="console-head">
+  <div class="wrap">
+    <div class="row-between">
+      <div class="stack">
+        <p class="label label-accent">Payroll Hub</p>
+        <h1 class="h2">Parcelas</h1>
+        <p class="small">Parcelas da agenda de cada convênio. Abrir/fechar muda a elegibilidade na portabilidade.</p>
+      </div>
+      <div class="row"><span class="badge">5 registros</span></div>
+    </div>
+  </div>
+</header>
+<div class="wrap" style="padding-block:var(--s-lg)">
+  <div class="stack">
+    
+<div class="card card-flush">
+  <div class="table-scroll">
+    <table class="table">
+      <caption class="sr-only">Parcelas por convênio</caption>
+      <thead><tr><th scope="col">Parcela</th><th scope="col">Convênio</th><th scope="col">Vencimento</th><th scope="col">Valor</th><th scope="col">Status</th><th scope="col">Ação</th></tr></thead>
+      <tbody><tr><td class="mono">PAR-001</td><td class="mono">AGR-001</td><td class="">12/01/2027</td><td class="mono">R$ 375,00</td><td class=""><span class="badge badge-ok">Aberta</span></td><td class=""><button class="btn btn-ghost btn-sm" data-toggle-parcela="PAR-001">Fechar</button></td></tr><tr><td class="mono">PAR-002</td><td class="mono">AGR-001</td><td class="">12/02/2027</td><td class="mono">R$ 375,00</td><td class=""><span class="badge badge-ok">Aberta</span></td><td class=""><button class="btn btn-ghost btn-sm" data-toggle-parcela="PAR-002">Fechar</button></td></tr><tr><td class="mono">PAR-004</td><td class="mono">AGR-001</td><td class="">12/04/2027</td><td class="mono">R$ 375,00</td><td class=""><span class="badge badge-neutral">Fechada</span></td><td class=""><button class="btn btn-ghost btn-sm" data-toggle-parcela="PAR-004">Reabrir</button></td></tr><tr><td class="mono">PAR-005</td><td class="mono">AGR-001</td><td class="">12/05/2027</td><td class="mono">R$ 375,00</td><td class=""><span class="badge badge-ok">Aberta</span></td><td class=""><button class="btn btn-ghost btn-sm" data-toggle-parcela="PAR-005">Fechar</button></td></tr><tr><td class="mono">PAR-901</td><td class="mono">AGR-002</td><td class="">10/01/2027</td><td class="mono">R$ 620,00</td><td class=""><span class="badge badge-ok">Aberta</span></td><td class=""><button class="btn btn-ghost btn-sm" data-toggle-parcela="PAR-901">Fechar</button></td></tr></tbody>
+    </table>
+  </div>
+</div>
+    <div class="banner"><span class="mono" style="font-size:11px">EFEITO</span>
+      <span class="small">Parcela FECHADA não aparece como elegível na agenda do ConsigPort.</span></div>
+  </div>
+</div>
+</div></div>
+<div class="demo-bar" role="group" aria-label="Simulação">
+  <span>protótipo · payroll hub</span>
+  <span class="sep"></span>
+  <a class="chip" href="chaos.html">cenários de falha</a>
+  <a class="chip" href="log.html">log ao vivo</a>
+  <span class="sep"></span>
+  <a class="chip" href="../consigport/index.html">consigport</a>
+  <a class="chip" href="../index.html">índice</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

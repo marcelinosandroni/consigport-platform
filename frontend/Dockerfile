@@ -1,44 +1,27 @@
 # syntax=docker/dockerfile:1
 
-# ── Build ───────────────────────────────────────────────────────────────────
-# React 19 + Vite 7 RSC: the build produces the three environments (rsc, ssr
-# and client) under frontend/dist.
-FROM node:24-alpine AS build
-WORKDIR /workspace
-
-# The package manager is pinned exactly like in CI: the allowScripts field in
-# package.json only exists from npm 12 on.
-RUN npm install --global npm@12.0.2
-
-# The manifest is copied first: the install layer survives every source change.
-COPY frontend/package.json frontend/package-lock.json frontend/
-RUN npm ci --prefix frontend
-
-COPY frontend frontend
-RUN npm run --prefix frontend build
-
 # ── Runtime ─────────────────────────────────────────────────────────────────
+# O ConsigPort front é um app Vite RSC (React Server Components): o HTML é
+# gerado sob demanda pelo servidor (rsc-html-stream), NÃO é arquivo estático.
+# Por isso o runtime é Node rodando `vite preview`, não nginx servindo dist.
 FROM node:24-alpine AS runtime
-WORKDIR /workspace
 
-# vite preview serves the built RSC app, so the toolchain has to ship with it.
-# The Vite config is part of the runtime: without it the preview server has no
-# RSC plugin and every route answers 404.
-COPY --from=build /workspace/frontend/package.json /workspace/frontend/package-lock.json frontend/
-COPY --from=build /workspace/frontend/vite.config.ts frontend/vite.config.ts
-COPY --from=build /workspace/frontend/node_modules frontend/node_modules
-COPY --from=build /workspace/frontend/dist frontend/dist
+RUN corepack enable && corepack prepare pnpm@12.15.0 --activate
+WORKDIR /app
 
-# Vite bundles the config file into node_modules/.vite-temp before serving, so
-# the unprivileged user needs to own the tree it writes to.
-RUN chown -R node:node /workspace/frontend
+# Dependências primeiro (camada cacheável).
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/.npmrc ./
+RUN pnpm install
 
-USER node
-EXPOSE 5173
+# Bundle já construído no host (pnpm run build) + config do Vite.
+COPY frontend/dist ./dist
+COPY frontend/vite.config.ts ./
 
-# 127.0.0.1, not localhost: the server binds IPv4 only and busybox resolves
-# localhost to ::1 first.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:5173/ || exit 1
+ENV NODE_ENV=production
+EXPOSE 80
 
-CMD ["npm", "run", "--prefix", "frontend", "preview", "--", "--host", "0.0.0.0", "--port", "5173"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=5 \
+  CMD wget -qO- http://127.0.0.1:80/ || exit 1
+
+# Sobe o servidor RSC na porta 80 (mapeada para 5173 pelo compose).
+CMD ["pnpm", "exec", "vite", "preview", "--port", "80", "--host", "0.0.0.0"]

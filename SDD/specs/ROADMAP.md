@@ -15,9 +15,12 @@
 | Fase 1 — Central mock | ✅ concluída e arquivada, tag `v0.2.0` |
 | Fase 2 — Backend core | ✅ concluída e arquivada, tag `v0.3.0` |
 | Stack pública (Vercel + Render) | ✅ frontend na Vercel, backend e mock no Render — verificado ponta a ponta |
-| Fase em andamento | Fase 5 — Experiência de Produto (planejada, aguardando aprovação do responsável) |
-| Próxima task | 5.1 — keep-warm desligado + doc (job já removido na preparação) |
-| Versão | `v1.0.0` (Fase 4 fechada; a Fase 5 entregará `v1.1.0`) |
+| Fase 5 — Experiência de Produto | ✅ concluída e arquivada em `history/phases/phase-5-finished.md` |
+| Fase 6 — Reestruturação de módulos | ✅ concluída (07/12/2026) |
+| Lote pós-Fase 6 (mock realista, Payroll Hub v2, jornada guiada) | ✅ commitado na `develop` em 17/12/2026 |
+| Fase em andamento | Fase 7 — Fechamento do `develop` (fila de ~10 commits sem push desde `v1.0.0`) |
+| Próxima task | 7.1 — push do `develop` e CI verde nos quatro módulos |
+| Versão | `v1.0.0` publicada; a `develop` acumula 10 commits (Fases 5 e 6 + lote) para a `v1.1.0` |
 
 A Fase 0 entregou specs, ADRs, harness, gates, contratos, scaffolds, CI/CD e a
 release `v0.1.0`. A Fase 1 entregou a Central de Convênios simulada, com HMAC,
@@ -56,7 +59,7 @@ CI/CD real e governança de branch.
 | 0.1 | Specs, ADRs, harness, gates, CI de docs e correção do `AGENTS.md` | `[x]` |
 | 0.2 | Gitflow, PR template, CODEOWNERS e proteção de branch documentada | `[x]` |
 | 0.3 | `.gitignore`, `.env.example`, `compose.yaml` com PostgreSQL 16 | `[x]` |
-| 0.4 | Maven Wrapper + reactor raiz com `backend` e `central-convenios-mock` | `[x]` |
+| 0.4 | Maven Wrapper + reactor raiz com `backend` e `central-convenios-mock-api` | `[x]` |
 | 0.5 | `contracts/consigport-api.yaml`, `contracts/central-api.yaml`, vetor HMAC | `[x]` |
 | 0.6 | Scaffold do backend (pom, aplicação, `application.yml`) | `[x]` |
 | 0.7 | Scaffold do mock (pom, aplicação, `application.yml`) | `[x]` |
@@ -215,6 +218,24 @@ polling resiliente e Swagger.
 
 ---
 
+## 7.5 Fase 7 — Fechamento do develop (em preparação)
+
+Os commits das Fases 5 e 6 e o lote de 17/12 (mock realista, Payroll Hub v2, jornada guiada)
+estão na `develop` e nada disso passou pelo CI nem virou release. Esta fase fecha a dívida
+antes de qualquer feature nova.
+
+| ID | Entrega | Estado |
+|---|---|---|
+| 7.1 | Push do `develop` e CI verde nos quatro módulos | `[ ]` |
+| 7.2 | Suíte E2E completa (3 projetos) no CI | `[ ]` |
+| 7.3 | Cobrir o Payroll Hub v2 com testes de comportamento | `[ ]` |
+| 7.4 | Documentar o stack local com aliases | `[ ]` |
+| 7.5 | Deploy DEV e smoke em `consigport.dev` | `[ ]` |
+| 7.6 | Release `v1.1.0` — decisão do owner | `[ ]` |
+| 7.7 | Decidir o destino dos artefatos pesados | `[ ]` |
+
+---
+
 ## 8. Regras de avanço
 
 1. Uma task por vez no `PLAN.md`, sempre `[-]`.
@@ -250,7 +271,7 @@ máximo uma task `[-]` — a em integração.
 
 | ID | Entrega | Estado |
 |---|---|---|
-| 5.1 | Keep-warm desligado + doc da conta de horas | `[ ]` |
+| 5.1 | Keep-warm desligado + doc da conta de horas | `[x]` |
 | 5.2 | Estado de despertar no shell (probe + banner) | `[ ]` |
 | 5.3 | ETA aprendida + barra de progresso | `[ ]` |
 | 5.4 | Casca navegável sem backend (timeout + skeleton + hidratação) | `[ ]` |

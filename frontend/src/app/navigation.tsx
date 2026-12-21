@@ -5,17 +5,18 @@ import { useTranslation } from 'react-i18next'
 /**
  * The navigation rail.
  *
+ * A jornada é linear: buscar, autorizar, escolher parcelas, enviar e
+ * acompanhar. O menu não repete as etapas como se fossem destinos paralelos —
+ * ele oferece só o ponto de entrada (a busca) e o histórico (minhas
+ * operações). A posição dentro da jornada é papel do stepper, não do menu.
+ *
  * It is a client leaf so the language switch is visible at once: the labels
  * come from the catalog of the chosen language, without a new request.
  */
 
 const NAV_ITEMS = [
-  { href: '/', key: 'nav.home' },
-  { href: '/autorizacao', key: 'nav.authorization' },
-  { href: '/portabilidade', key: 'nav.portability' },
-  { href: '/operacoes', key: 'nav.operations' },
-  { href: '/agenda', key: 'nav.agenda' },
-  { href: '/auditoria', key: 'nav.audit' },
+  { href: '/busca', key: 'nav.search' },
+  { href: '/minhas-operacoes', key: 'nav.myOperations' },
 ] as const
 
 export function Navigation({ pathname }: { pathname: string }) {

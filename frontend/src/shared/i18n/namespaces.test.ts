@@ -20,10 +20,14 @@ const NAMESPACES = [
   'authorization',
   'agenda',
   'portability',
+  'simulator',
   'operations',
   'audit',
+  'chat',
   'errors',
   'wake',
+  'myOperations',
+  'search',
 ] as const
 
 describe('message namespaces', () => {

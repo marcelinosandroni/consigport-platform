@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="pt-BR"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Log de requisições · PAYROLL HUB</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#dfe2ee",
+            "on-background": "#dfe2ee",
+            "surface-variant": "#31353e",
+            "on-tertiary-container": "#523200",
+            "primary-fixed": "#6ffbbe",
+            "primary-fixed-dim": "#4edea3",
+            "on-primary-container": "#00422b",
+            "on-primary-fixed-variant": "#005236",
+            "tertiary-fixed": "#ffddb8",
+            "primary": "#4edea3",
+            "surface-container-lowest": "#0a0e16",
+            "outline": "#86948a",
+            "surface-container": "#1c2028",
+            "on-error": "#690005",
+            "on-tertiary": "#472a00",
+            "primary-container": "#10b981",
+            "background": "#0f131c",
+            "on-secondary-container": "#00374d",
+            "secondary-container": "#00a6e0",
+            "on-secondary": "#00354a",
+            "inverse-surface": "#dfe2ee",
+            "on-error-container": "#ffdad6",
+            "surface": "#0f131c",
+            "surface-tint": "#4edea3",
+            "error-container": "#93000a",
+            "surface-container-high": "#262a33",
+            "outline-variant": "#3c4a42",
+            "tertiary-fixed-dim": "#ffb95f",
+            "on-secondary-fixed": "#001e2c",
+            "tertiary": "#ffb95f",
+            "secondary-fixed-dim": "#7bd0ff",
+            "on-primary": "#003824",
+            "surface-bright": "#353942",
+            "tertiary-container": "#e29100",
+            "surface-dim": "#0f131c",
+            "secondary-fixed": "#c4e7ff",
+            "surface-container-low": "#181c24",
+            "inverse-primary": "#006c49",
+            "inverse-on-surface": "#2c3039",
+            "on-tertiary-fixed": "#2a1700",
+            "on-secondary-fixed-variant": "#004c69",
+            "secondary": "#7bd0ff",
+            "on-surface-variant": "#bbcabf",
+            "error": "#ffb4ab",
+            "surface-container-highest": "#31353e",
+            "on-primary-fixed": "#002113",
+            "on-tertiary-fixed-variant": "#653e00"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.125rem",
+            "lg": "0.25rem",
+            "xl": "0.5rem",
+            "full": "0.75rem"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "title-md": ["Inter"],
+            "headline-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["JetBrains Mono"],
+            "headline-md": ["Inter"],
+            "label-md": ["JetBrains Mono"],
+            "body-lg": ["Inter"],
+            "headline-lg-mobile": ["Inter"],
+            "label-lg": ["JetBrains Mono"],
+            "headline-lg": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "title-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "500" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "500" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "500" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased selection:bg-primary/20 selection:text-primary">
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-screen w-60 border-r border-outline-variant dark:border-outline-variant bg-surface-container-low dark:bg-surface-container-low flex flex-col justify-between px-space-sm py-space-md z-30">
+<div>
+<!-- Brand Header -->
+<div class="px-space-sm pb-space-lg pt-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-7 h-7 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]" data-icon="terminal">terminal</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface tracking-tight leading-none">PAYROLL HUB</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">central de convênios · mock</div>
+</div>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Navegação principal" class="flex flex-col gap-space-xs">
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="dashboard">dashboard</span>
+<span>Dashboard</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="group">group</span>
+<span>Beneficiários</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="handshake">handshake</span>
+<span>Convênios</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="payments">payments</span>
+<span>Parcelas</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="verified_user">verified_user</span>
+<span>Autorizações</span>
+</a>
+<a class="flex items-center gap-space-sm py-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant font-label-md text-label-md pl-3.5 hover:bg-surface-container-high dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-on-surface transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="bug_report">bug_report</span>
+<span>Simulação de falhas</span>
+</a>
+<a aria-current="page" class="flex items-center gap-space-sm py-2 rounded-r-lg bg-surface-container text-primary dark:text-primary font-label-md text-label-md border-l-2 border-primary dark:border-primary pl-3 hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors duration-150" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="receipt_long" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+<span>Log de requisições</span>
+</a>
+</nav>
+</div>
+<!-- Environment Status Footer in Sidebar -->
+<div class="px-space-sm pt-space-md border-t border-outline-variant/60">
+<div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+<span class="flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+          MOCK GATEWAY
+        </span>
+<span class="text-tertiary">v2.4.1</span>
+</div>
+</div>
+</aside>
+<!-- Main Shell -->
+<div class="pl-60 min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-20 w-full border-b border-outline-variant dark:border-outline-variant bg-surface dark:bg-surface px-space-lg py-space-sm flex justify-between items-center">
+<div class="flex items-center gap-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface dark:text-on-surface font-bold tracking-tight">PAYROLL HUB</span>
+<span class="font-label-md text-label-md text-outline">/</span>
+<span class="font-label-md text-label-md text-primary">log-de-requisicoes</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<button aria-label="Notificações" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150 relative" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-primary"></span>
+</button>
+<button aria-label="Configurações" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+</button>
+<div class="h-5 w-px bg-outline-variant mx-1"></div>
+<div class="flex items-center gap-space-sm pl-1" title="Engineering team profile avatar">
+<div class="w-7 h-7 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center font-label-sm text-label-sm text-primary font-semibold">
+            ENG
+          </div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 p-space-lg max-w-[1440px] w-full mx-auto flex flex-col gap-space-md">
+<!-- Page Header -->
+<section class="flex flex-wrap items-center justify-between gap-space-md">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Log de requisições</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+            Stream em tempo real das chamadas recebidas pelo gateway mock de convênios.
+          </p>
+</div>
+<div class="flex items-center gap-space-sm">
+<!-- AO VIVO Badge -->
+<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 font-label-sm text-label-sm text-primary" id="live-badge">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse" id="live-dot"></span>
+<span id="live-text">AO VIVO</span>
+</div>
+<!-- Pausar stream Button -->
+<button class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-colors duration-150" id="toggle-stream-btn" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="pause" id="toggle-stream-icon">pause</span>
+<span id="toggle-stream-label">Pausar stream</span>
+</button>
+</div>
+</section>
+<!-- Filter Bar -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl p-space-sm px-space-md flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-wrap items-center gap-space-sm flex-1">
+<!-- Método Dropdown -->
+<div class="flex items-center gap-2">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="filter-method">Método</label>
+<select class="bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-1.5 font-label-md text-label-md text-on-surface focus:border-secondary focus:ring-0 focus:outline-none" id="filter-method">
+<option value="ALL">Todos</option>
+<option value="GET">GET</option>
+<option value="POST">POST</option>
+</select>
+</div>
+<!-- Status Dropdown -->
+<div class="flex items-center gap-2">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="filter-status">Status</label>
+<select class="bg-surface-container-lowest border border-outline-variant rounded-lg px-2.5 py-1.5 font-label-md text-label-md text-on-surface focus:border-secondary focus:ring-0 focus:outline-none" id="filter-status">
+<option value="ALL">Todos</option>
+<option value="2xx">2xx</option>
+<option value="4xx">4xx</option>
+<option value="5xx">5xx</option>
+</select>
+</div>
+<!-- Path Search -->
+<div class="relative flex-1 min-w-[240px] max-w-md">
+<span class="material-symbols-outlined text-[16px] text-outline absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="search">search</span>
+<input class="w-full bg-surface-container-lowest border border-outline-variant rounded-lg pl-8 pr-3 py-1.5 font-label-md text-label-md text-on-surface placeholder:text-outline focus:border-secondary focus:ring-0 focus:outline-none" id="filter-path" placeholder="Filtrar por path (ex: /api/v1/...)" type="text"/>
+</div>
+</div>
+<!-- Counter -->
+<div class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2.5 py-1 rounded-lg border border-outline-variant/60">
+          100 últimos
+        </div>
+</section>
+<!-- Monospace Log Table -->
+<section class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-outline-variant bg-surface-container-lowest/60 font-label-sm text-label-sm text-on-surface-variant">
+<th class="py-2.5 px-space-md w-28">HORA</th>
+<th class="py-2.5 px-space-md w-24">MÉTODO</th>
+<th class="py-2.5 px-space-md">PATH</th>
+<th class="py-2.5 px-space-md w-28">STATUS</th>
+<th class="py-2.5 px-space-md w-28 text-right">TEMPO</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/60 font-label-md text-label-md" id="log-table-body">
+<!-- Row 1 -->
+<tr class="log-row hover:bg-surface-container-high/60 transition-colors duration-150" data-method="GET" data-path="/api/v1/convenios/ativos" data-status="2xx">
+<td class="py-2.5 px-space-md text-on-surface-variant whitespace-nowrap">14:32:08.412</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary-container/15 text-primary border border-primary/30 font-label-sm text-label-sm">GET</span>
+</td>
+<td class="py-2.5 px-space-md text-on-surface whitespace-nowrap">/api/v1/convenios/ativos</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 font-label-sm text-label-sm">200</span>
+</td>
+<td class="py-2.5 px-space-md text-right text-on-surface-variant whitespace-nowrap">34 ms</td>
+</tr>
+<!-- Row 2 -->
+<tr class="log-row hover:bg-surface-container-high/60 transition-colors duration-150" data-method="POST" data-path="/api/v1/averbacoes/reservar" data-status="2xx">
+<td class="py-2.5 px-space-md text-on-surface-variant whitespace-nowrap">14:32:06.105</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary-fixed/15 text-primary-fixed border border-primary-fixed/30 font-label-sm text-label-sm">POST</span>
+</td>
+<td class="py-2.5 px-space-md text-on-surface whitespace-nowrap">/api/v1/averbacoes/reservar</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 font-label-sm text-label-sm">201</span>
+</td>
+<td class="py-2.5 px-space-md text-right text-on-surface-variant whitespace-nowrap">89 ms</td>
+</tr>
+<!-- Row 3 -->
+<tr class="log-row hover:bg-surface-container-high/60 transition-colors duration-150" data-method="POST" data-path="/api/v1/parcelas/validar-margem" data-status="4xx">
+<td class="py-2.5 px-space-md text-on-surface-variant whitespace-nowrap">14:32:03.884</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary-fixed/15 text-primary-fixed border border-primary-fixed/30 font-label-sm text-label-sm">POST</span>
+</td>
+<td class="py-2.5 px-space-md text-on-surface whitespace-nowrap">/api/v1/parcelas/validar-margem</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-tertiary/10 text-tertiary border border-tertiary/30 font-label-sm text-label-sm">422</span>
+</td>
+<td class="py-2.5 px-space-md text-right text-on-surface-variant whitespace-nowrap">51 ms</td>
+</tr>
+<!-- Row 4 -->
+<tr class="log-row hover:bg-surface-container-high/60 transition-colors duration-150" data-method="GET" data-path="/api/v1/beneficiarios/98412/extrato" data-status="2xx">
+<td class="py-2.5 px-space-md text-on-surface-variant whitespace-nowrap">14:31:59.230</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary-container/15 text-primary border border-primary/30 font-label-sm text-label-sm">GET</span>
+</td>
+<td class="py-2.5 px-space-md text-on-surface whitespace-nowrap">/api/v1/beneficiarios/98412/extrato</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/30 font-label-sm text-label-sm">200</span>
+</td>
+<td class="py-2.5 px-space-md text-right text-on-surface-variant whitespace-nowrap">42 ms</td>
+</tr>
+<!-- Row 5 -->
+<tr class="log-row hover:bg-surface-container-high/60 transition-colors duration-150" data-method="POST" data-path="/api/v1/autorizacoes/hmac" data-status="4xx">
+<td class="py-2.5 px-space-md text-on-surface-variant whitespace-nowrap">14:31:54.771</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary-fixed/15 text-primary-fixed border border-primary-fixed/30 font-label-sm text-label-sm">POST</span>
+</td>
+<td class="py-2.5 px-space-md text-on-surface whitespace-nowrap">/api/v1/autorizacoes/hmac</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-tertiary/10 text-tertiary border border-tertiary/30 font-label-sm text-label-sm">401</span>
+</td>
+<td class="py-2.5 px-space-md text-right text-on-surface-variant whitespace-nowrap">18 ms</td>
+</tr>
+<!-- Row 6 -->
+<tr class="log-row hover:bg-surface-container-high/60 transition-colors duration-150" data-method="GET" data-path="/api/v1/convenios/CONV-001/regras" data-status="5xx">
+<td class="py-2.5 px-space-md text-on-surface-variant whitespace-nowrap">14:31:49.019</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary-container/15 text-primary border border-primary/30 font-label-sm text-label-sm">GET</span>
+</td>
+<td class="py-2.5 px-space-md text-on-surface whitespace-nowrap">/api/v1/convenios/CONV-001/regras</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-error/10 text-error border border-error/30 font-label-sm text-label-sm">500</span>
+</td>
+<td class="py-2.5 px-space-md text-right text-on-surface-variant whitespace-nowrap">118 ms</td>
+</tr>
+<!-- Row 7 -->
+<tr class="log-row hover:bg-surface-container-high/60 transition-colors duration-150" data-method="POST" data-path="/api/v1/operacoes-portabilidade" data-status="5xx">
+<td class="py-2.5 px-space-md text-on-surface-variant whitespace-nowrap">14:31:42.650</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-primary-fixed/15 text-primary-fixed border border-primary-fixed/30 font-label-sm text-label-sm">POST</span>
+</td>
+<td class="py-2.5 px-space-md text-on-surface whitespace-nowrap">/api/v1/operacoes-portabilidade</td>
+<td class="py-2.5 px-space-md whitespace-nowrap">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-error/10 text-error border border-error/30 font-label-sm text-label-sm">503</span>
+</td>
+<td class="py-2.5 px-space-md text-right text-on-surface-variant whitespace-nowrap">142 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<!-- Discrete Footer -->
+<footer class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm px-1">
+<span class="material-symbols-outlined text-[16px] text-outline" data-icon="info">info</span>
+<span>Retenção em memória (buffer circular dos últimos 100 eventos). Reiniciar o serviço zera o histórico.</span>
+</footer>
+</main>
+</div>
+<script>
+    (function () {
+      const methodSelect = document.getElementById('filter-method');
+      const statusSelect = document.getElementById('filter-status');
+      const pathInput = document.getElementById('filter-path');
+      const rows = document.querySelectorAll('.log-row');
+
+      function applyFilters() {
+        const methodVal = methodSelect.value;
+        const statusVal = statusSelect.value;
+        const pathVal = pathInput.value.trim().toLowerCase();
+
+        rows.forEach((row) => {
+          const rowMethod = row.getAttribute('data-method');
+          const rowStatus = row.getAttribute('data-status');
+          const rowPath = row.getAttribute('data-path').toLowerCase();
+
+          const matchMethod = methodVal === 'ALL' || rowMethod === methodVal;
+          const matchStatus = statusVal === 'ALL' || rowStatus === statusVal;
+          const matchPath = !pathVal || rowPath.includes(pathVal);
+
+          row.style.display = (matchMethod && matchStatus && matchPath) ? '' : 'none';
+        });
+      }
+
+      methodSelect.addEventListener('change', applyFilters);
+      statusSelect.addEventListener('change', applyFilters);
+      pathInput.addEventListener('input', applyFilters);
+
+      const toggleBtn = document.getElementById('toggle-stream-btn');
+      const toggleIcon = document.getElementById('toggle-stream-icon');
+      const toggleLabel = document.getElementById('toggle-stream-label');
+      const liveBadge = document.getElementById('live-badge');
+      const liveDot = document.getElementById('live-dot');
+      const liveText = document.getElementById('live-text');
+
+      let isPaused = false;
+      toggleBtn.addEventListener('click', () => {
+        isPaused = !isPaused;
+        if (isPaused) {
+          toggleIcon.textContent = 'play_arrow';
+          toggleLabel.textContent = 'Retomar stream';
+          liveText.textContent = 'PAUSADO';
+          liveBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant font-label-sm text-label-sm text-on-surface-variant';
+          liveDot.className = 'w-2 h-2 rounded-full bg-outline';
+        } else {
+          toggleIcon.textContent = 'pause';
+          toggleLabel.textContent = 'Pausar stream';
+          liveText.textContent = 'AO VIVO';
+          liveBadge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/30 font-label-sm text-label-sm text-primary';
+          liveDot.className = 'w-2 h-2 rounded-full bg-primary animate-pulse';
+        }
+      });
+    })();
+  </script>
+</body></html>

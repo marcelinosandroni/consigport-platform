@@ -1,34 +1,16 @@
 # syntax=docker/dockerfile:1
 
-# ── Build ───────────────────────────────────────────────────────────────────
-# The reactor parent lives at the repository root, so the build context is the
-# repository root and the Dockerfile is selected with -f backend/Dockerfile.
-FROM maven:3.10-eclipse-temurin-21 AS build
-WORKDIR /workspace
-
-# The poms are copied first: the dependency layer survives every source change.
-# Both module poms are needed because the reactor parent lists them as modules.
-COPY pom.xml ./
-COPY backend/pom.xml backend/pom.xml
-COPY central-convenios-mock/pom.xml central-convenios-mock/pom.xml
-RUN mvn -B -q -pl backend -am -DskipTests dependency:go-offline
-
-COPY backend/src backend/src
-RUN mvn -B -q -pl backend -am -DskipTests package
-
 # ── Runtime ─────────────────────────────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine AS runtime
 
 # The application never needs root: it only reads its own jar.
 RUN addgroup -S consigport && adduser -S -G consigport consigport
 WORKDIR /app
-COPY --from=build /workspace/backend/target/consigport-backend-*.jar /app/app.jar
+COPY backend/target/consigport-backend-0.1.0-SNAPSHOT.jar /app/app.jar
 
 USER consigport
 EXPOSE 8080
 
-# JAVA_TOOL_OPTIONS is read by the JVM itself, so the entrypoint stays a plain
-# exec list with no shell in between.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0"
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

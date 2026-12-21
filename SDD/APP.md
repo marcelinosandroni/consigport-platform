@@ -14,13 +14,14 @@ folha. Para isso, captura a autorização do beneficiário, consulta a agenda fu
 Central de Convênios, registra uma operação de portabilidade e acompanha a confirmação
 assíncrona até atualizar a conta de recebimento.
 
-O sistema é um monorepo com três executáveis:
+O sistema é um monorepo com quatro executáveis:
 
 | Módulo | Papel | Porta |
 |---|---|---|
 | `backend/` | Core ConsigPort: autorização, agenda, operação, auditoria | `8080` |
-| `central-convenios-mock/` | Central externa simulada, stateful e determinística | `8081` |
 | `frontend/` | SPA React com RSC, design Matrix | `5173` |
+| `central-convenios-mock-api/` | Central externa simulada, stateful e determinística | `8081` |
+| `central-convenios-mock-web/` | Painel do mock (Payroll Hub): cadastros, caos, métricas e logs | `5174` |
 
 O PostgreSQL 16 roda na porta `5432`.
 

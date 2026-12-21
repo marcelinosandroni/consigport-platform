@@ -28,7 +28,7 @@ permissions:
 
 env:
   JAVA_VERSION: '21'
-  K6_VERSION: 'v0.57.0'
+  K6_VERSION: '0.57.0'
 
 jobs:
   release-please:
@@ -74,8 +74,8 @@ jobs:
         include:
           - image: backend
             dockerfile: backend/Dockerfile
-          - image: central-convenios-mock
-            dockerfile: central-convenios-mock/Dockerfile
+          - image: central-convenios-mock-api
+            dockerfile: central-convenios-mock-api/Dockerfile
           - image: frontend
             dockerfile: frontend/Dockerfile
     env:
@@ -164,7 +164,7 @@ jobs:
       - name: Set up k6
         uses: grafana/setup-k6-action@v1.3.0
         with:
-          version: ${{ env.K6_VERSION }}
+          k6-version: ${{ env.K6_VERSION }}
 
       - name: Start PostgreSQL 16
         run: docker compose up -d --wait postgres
@@ -174,7 +174,7 @@ jobs:
 
       - name: Boot the mock and the backend
         run: |
-          nohup java -jar central-convenios-mock/target/central-convenios-mock-0.1.0-SNAPSHOT.jar \
+          nohup java -jar central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar \
             --server.port=8081 > mock.log 2>&1 &
           mock_pid=$!
           nohup env CENTRAL_TIMEOUT_READ=20s \

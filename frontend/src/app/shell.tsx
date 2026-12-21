@@ -7,6 +7,7 @@ import { QueryProvider } from '../shared/api/query-provider.tsx'
 import { createTranslator } from '../shared/i18n/server.ts'
 import type { SupportedLocale } from '../shared/i18n/locales.ts'
 import { WakeBanner } from '../features/wake/ui/wake-banner.tsx'
+import { AiChatPanel } from '../features/ai-chat/ui/ai-chat-panel.tsx'
 
 /**
  * The application shell: a glass navigation rail over the Tier 0 canvas, a
@@ -55,9 +56,10 @@ export function Shell({ pathname, locale, children }: ShellProps) {
             </div>
           </header>
 
-          {/* The wake of the services: the banner speaks once, estimates the
-              wait and disappears when the services answer. */}
-          <WakeBanner />
+          {/* The wake of the services: only in production (Render free tier
+              puts services to sleep). In dev, services run locally and never
+              sleep, so the wake banner is skipped. */}
+          {import.meta.env.VITE_WAKE_ENABLED === 'true' ? <WakeBanner /> : null}
 
           {/* The target of the skip link. The `tabIndex` lets the focus land
               here when the reader jumps: the browser moves the focus to the
@@ -80,6 +82,9 @@ export function Shell({ pathname, locale, children }: ShellProps) {
               </p>
             </div>
           </footer>
+
+          {/* Docked on every screen: bottom-right, fixed above the shell. */}
+          <AiChatPanel />
         </div>
       </QueryProvider>
     </I18nProvider>

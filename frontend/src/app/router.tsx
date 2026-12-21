@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { HomePage } from './pages/home.tsx'
 import { NotFoundPage } from './pages/not-found.tsx'
+import { SearchPage } from '../features/search/server/page.tsx'
 import { AgendaPage } from '../features/agenda/server/page.tsx'
 import { AgendaWithoutBeneficiary } from '../features/agenda/ui/agenda-without-beneficiary.tsx'
 import { AuditPage } from '../features/audit/server/page.tsx'
@@ -9,7 +10,9 @@ import { AuditWithoutOperation } from '../features/audit/ui/audit-without-operat
 import { AuthorizationPage } from '../features/authorization/server/page.tsx'
 import { OperationPage } from '../features/operations/server/page.tsx'
 import { OperationWithoutId } from '../features/operations/ui/operation-without-id.tsx'
-import { PortabilityPage, PortabilityWithoutSelection } from '../features/portability/server/page.tsx'
+import { OperationsListPage } from '../features/operations-list/server/page.tsx'
+import { OperationsWithoutBeneficiary } from '../features/operations-list/ui/operations-without-beneficiary.tsx'
+import { PortabilityPage, PortabilityWithoutSelection } from '../features/portability/ui/page.tsx'
 import { DEFAULT_LOCALE, type SupportedLocale } from '../shared/i18n/locales.ts'
 import { createTranslator, type Translator } from '../shared/i18n/server.ts'
 
@@ -34,13 +37,17 @@ type Route = {
 
 const ROUTES: Route[] = [
   { path: '/', render: ({ t }) => <HomePage t={t} /> },
+  { path: '/busca', render: ({ t }) => <SearchPage t={t} /> },
   {
     path: '/autorizacao',
-    render: ({ t }) => <AuthorizationPage t={t} />,
+    render: ({ t, searchParams }) => {
+      const beneficiaryId = searchParams.get('beneficiaryId')?.trim() ?? ''
+      return <AuthorizationPage t={t} defaultBeneficiaryId={beneficiaryId} />
+    },
   },
   {
     path: '/portabilidade',
-    render: ({ t, locale, searchParams }) => {
+    render: ({ searchParams }) => {
       const beneficiaryId = searchParams.get('beneficiaryId')?.trim() ?? ''
       const agreementId = searchParams.get('agreementId')?.trim() ?? ''
       const installmentIds = (searchParams.get('installments') ?? '')
@@ -49,18 +56,10 @@ const ROUTES: Route[] = [
         .filter((installmentId) => installmentId.length > 0)
 
       if (beneficiaryId.length === 0 || agreementId.length === 0 || installmentIds.length === 0) {
-        return <PortabilityWithoutSelection t={t} />
+        return <PortabilityWithoutSelection />
       }
 
-      return (
-        <PortabilityPage
-          beneficiaryId={beneficiaryId}
-          agreementId={agreementId}
-          installmentIds={installmentIds}
-          locale={locale}
-          t={t}
-        />
-      )
+      return <PortabilityPage />
     },
   },
   {
@@ -96,6 +95,23 @@ const ROUTES: Route[] = [
         <AuditPage operationId={operationId} locale={locale} t={t} />
       ) : (
         <AuditWithoutOperation />
+      )
+    },
+  },
+  {
+    path: '/minhas-operacoes',
+    render: ({ t, locale, searchParams }) => {
+      const beneficiaryId = searchParams.get('beneficiaryId')?.trim() ?? ''
+
+      return beneficiaryId.length > 0 ? (
+        <OperationsListPage
+          beneficiaryId={beneficiaryId}
+          locale={locale}
+          searchParams={searchParams}
+          t={t}
+        />
+      ) : (
+        <OperationsWithoutBeneficiary t={t} />
       )
     },
   },

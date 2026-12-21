@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minhas operações · ConsigPort</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html" aria-label="ConsigPort — apresentação">
+      <span class="brand-mark" aria-hidden="true">CP</span>
+      <span>ConsigPort</span>
+    </a>
+    <nav class="nav" aria-label="Navegação do sistema"><a href="busca.html">Buscar</a><a href="minhas-operacoes.html" aria-current="page">Minhas operações</a><a href="atendimento.html">Atendimento</a></nav>
+    <div class="topbar-end">
+      <a class="btn btn-ghost btn-sm" href="index.html">Apresentação</a>
+      <a class="btn btn-secondary btn-sm" href="busca.html">Trocar beneficiário</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap" style="padding-block:var(--s-xl)">
+  <div class="stack-lg">
+    <div class="row-between">
+      <div class="stack">
+        <p class="label label-accent">Histórico</p>
+        <h1 class="h1">Minhas operações</h1>
+        <p class="body">Todas as portabilidades deste beneficiário, com a trilha de cada uma.</p>
+      </div>
+      <div class="row">
+        <select class="select" aria-label="Filtrar por status" style="min-height:36px;width:auto">
+          <option>Todos os status</option><option>Concluída</option>
+          <option>Em andamento</option><option>Rejeitada</option>
+        </select>
+        <span class="badge">BEN-001</span>
+      </div>
+    </div>
+
+    <div class="card card-flush">
+      <div class="table-scroll">
+        <table class="table">
+          <caption class="sr-only">Operações do beneficiário BEN-001</caption>
+          <thead><tr>
+            <th scope="col">Protocolo</th><th scope="col">Data</th><th scope="col">Parcelas</th>
+            <th scope="col">Valor</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Ações</span></th>
+          </tr></thead>
+          <tbody>
+        <tr>
+          <td class="mono">PRT-20261207-0031</td>
+          <td>07/12/2026</td>
+          <td class="num">3</td>
+          <td class="mono">R$ 1.125,00</td>
+          <td><span class="badge badge-ok">Concluída</span></td>
+          <td><a class="btn btn-ghost btn-sm" href="auditoria.html?operation=PRT-20261207-0031">Ver trilha</a></td>
+        </tr>
+        <tr>
+          <td class="mono">PRT-20261204-0018</td>
+          <td>04/12/2026</td>
+          <td class="num">2</td>
+          <td class="mono">R$ 750,00</td>
+          <td><span class="badge badge-error">Rejeitada</span></td>
+          <td><a class="btn btn-ghost btn-sm" href="auditoria.html?operation=PRT-20261204-0018">Ver trilha</a></td>
+        </tr>
+        <tr>
+          <td class="mono">PRT-20261130-0007</td>
+          <td>30/11/2026</td>
+          <td class="num">1</td>
+          <td class="mono">R$ 375,00</td>
+          <td><span class="badge badge-warn">Em andamento</span></td>
+          <td><a class="btn btn-ghost btn-sm" href="auditoria.html?operation=PRT-20261130-0007">Ver trilha</a></td>
+        </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="stack">
+      <p class="label">Estado vazio (quando não há operações)</p>
+      <div class="state">
+        <p class="state-title">Nenhuma operação por aqui</p>
+        <p class="small">Quando você enviar a primeira portabilidade, ela aparece nesta lista com a trilha completa.</p>
+        <a class="btn btn-primary btn-sm" href="busca.html">Começar uma portabilidade</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="demo-bar" role="group" aria-label="Simulação de estados">
+  <span>protótipo · simular estado</span>
+  <span class="sep"></span>
+  <a class="chip" href="status.html?state=pending">em andamento</a>
+  <a class="chip" href="status.html?state=completed">concluída</a>
+  <a class="chip" href="status.html?state=rejected">rejeitada</a>
+  <a class="chip" href="status.html?state=forbidden">403 sem autorização</a>
+  <a class="chip" href="status.html?state=unavailable">503 central fora</a>
+  <span class="sep"></span>
+  <a class="chip" href="index.html">apresentação</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

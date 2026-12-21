@@ -24,7 +24,7 @@ docker compose ps
 ```text
 NAME                              STATUS
 consigport-postgres               healthy
-consigport-central-convenios-mock healthy
+consigport-central-convenios-mock-api healthy
 consigport-backend                healthy
 consigport-frontend               healthy
 ```

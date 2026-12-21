@@ -23,6 +23,8 @@ tags:
     description: Opt-in do beneficiário para consulta da agenda.
   - name: Agenda
     description: Agenda de descontos futuros de um beneficiário autorizado.
+  - name: Beneficiaries
+    description: Consulta de beneficiários por código, CPF ou nome.
   - name: Portability Operations
     description: Criação, consulta e acompanhamento de operações de portabilidade.
   - name: Audit
@@ -104,6 +106,70 @@ paths:
                 $ref: '#/components/schemas/Authorization'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/beneficiaries:
+    get:
+      tags:
+        - Beneficiaries
+      operationId: listBeneficiaries
+      summary: Lista beneficiários por código, CPF ou nome
+      description: |
+        Lista beneficiários correspondentes ao fragmento informado. `code` e `cpf`
+        são correspondência exata; `query` e `name` são busca por prefixo ou trecho
+        do nome. A resposta é limitada a 20 itens por página.
+      parameters:
+        - $ref: '#/components/parameters/AcceptLanguage'
+        - name: query
+          in: query
+          required: false
+          description: Fragmento de código, CPF ou nome do beneficiário.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: code
+          in: query
+          required: false
+          description: Código exato do beneficiário.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: cpf
+          in: query
+          required: false
+          description: CPF exato do beneficiário, apenas dígitos.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 11
+        - name: name
+          in: query
+          required: false
+          description: Fragmento do nome do beneficiário.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+        - name: activeAuthorizationOnly
+          in: query
+          required: false
+          description: Apenas beneficiários com autorização ativa.
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Página de beneficiários.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BeneficiaryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/beneficiaries/{beneficiaryId}/agenda:
@@ -925,6 +991,77 @@ components:
           description: Eventos em ordem cronológica.
           items:
             $ref: '#/components/schemas/OperationEvent'
+    BeneficiarySummary:
+      type: object
+      required:
+        - beneficiaryId
+        - name
+        - cpfMasked
+        - agreementId
+        - activeAuthorization
+        - openInstallments
+      properties:
+        beneficiaryId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Identificador do beneficiário.
+          example: BEN-001
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Nome do beneficiário.
+          example: Ana Souza
+        cpfMasked:
+          type: string
+          description: CPF em forma mascarada; o CPF bruto nunca é devolvido.
+          example: '***.456.789-**'
+        agreementId:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Convênio vigente do beneficiário.
+          example: AGR-001
+        activeAuthorization:
+          type: boolean
+          description: Indica se o beneficiário tem autorização ativa.
+          example: true
+        openInstallments:
+          type: integer
+          minimum: 0
+          description: Quantidade de parcelas abertas na agenda.
+          example: 3
+    BeneficiaryPage:
+      type: object
+      required:
+        - items
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        items:
+          type: array
+          description: Beneficiários da página.
+          items:
+            $ref: '#/components/schemas/BeneficiarySummary'
+        page:
+          type: integer
+          minimum: 0
+          description: Página atual.
+        size:
+          type: integer
+          minimum: 1
+          description: Itens por página.
+        totalElements:
+          type: integer
+          minimum: 0
+          description: Total de beneficiários.
+        totalPages:
+          type: integer
+          minimum: 0
+          description: Total de páginas.
     ErrorResponse:
       type: object
       required:

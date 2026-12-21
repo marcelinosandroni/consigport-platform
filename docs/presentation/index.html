@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsigPort — Do zero à produção em três dias</title>
+<link rel="stylesheet" href="assets/fonts.css">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   ConsigPort — Deck de apresentação
+   Tokens: cópia de SDD/themes/matrix/tokens.css (fonte única do repo)
+   Formato: palco fixo 1600×900, escalado para a viewport.
+   ═══════════════════════════════════════════════════════════════ */
+:root{
+  --base:#0A0D12; --surface:#11151C; --overlay:#181E27; --container:#1D2025;
+  --high:#272A30; --border:#1E2633; --border-prom:#2D384B;
+  --text:#F4F1EA; --sec:#94A3B8; --muted:#7C8BA1;
+  --lime:#BAF336; --lime-hover:#C8F75A; --on-lime:#0A0D12;
+  --mint:#45DFA4; --blue:#93C5FD; --err:#FFB4AB; --warn:#FFD892;
+  --glow:rgba(186,243,54,.12);
+  --font-sans:Manrope,system-ui,-apple-system,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,monospace;
+  --font-editorial:'Playfair Display',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:#05070A; color:var(--text); font-family:var(--font-sans);
+  overflow:hidden; -webkit-font-smoothing:antialiased;
+}
+/* palco */
+#stage{ position:absolute; top:50%; left:50%; width:1600px; height:900px;
+  transform:translate(-50%,-50%) scale(1); transform-origin:center center; }
+.slide{
+  position:absolute; inset:0; width:1600px; height:900px; padding:56px 76px 48px;
+  display:none; flex-direction:column; gap:22px;
+  background:
+    radial-gradient(900px 520px at 78% -8%, rgba(186,243,54,.055), transparent 62%),
+    radial-gradient(700px 420px at 6% 108%, rgba(69,223,164,.04), transparent 60%),
+    radial-gradient(circle at 1px 1px, rgba(255,255,255,.028) 1px, transparent 1.6px) 0 0/22px 22px,
+    var(--base);
+}
+.slide.active{display:flex}
+/* topo de cada slide */
+.shead{display:flex; align-items:flex-start; justify-content:space-between; gap:32px; flex:0 0 auto}
+.eyebrow{font-family:var(--font-mono); font-size:12px; font-weight:600; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--lime); display:flex; align-items:center; gap:10px}
+.eyebrow.mint{color:var(--mint)} .eyebrow.blue{color:var(--blue)} .eyebrow.dim{color:var(--sec)}
+.eyebrow::before{content:""; width:22px; height:1px; background:currentColor; opacity:.7}
+.tag{font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--sec); border:1px solid var(--border); border-radius:3px; padding:5px 9px; white-space:nowrap}
+h1{font-size:88px; line-height:.98; font-weight:800; letter-spacing:-.035em}
+h2{font-size:52px; line-height:1.03; font-weight:700; letter-spacing:-.028em; max-width:1180px}
+h3{font-size:24px; font-weight:700; letter-spacing:-.015em}
+.lead{font-size:20px; line-height:1.5; color:var(--sec); max-width:1000px}
+.lead strong,.body strong{color:var(--text); font-weight:600}
+.body{font-size:17px; line-height:1.55; color:var(--sec)}
+.small{font-size:14px; line-height:1.5; color:var(--muted)}
+.mono{font-family:var(--font-mono)}
+.n{font-family:var(--font-mono); font-variant-numeric:tabular-nums}
+.hl{color:var(--lime)} .hl-mint{color:var(--mint)} .hl-blue{color:var(--blue)} .hl-err{color:var(--err)}
+.rule{height:1px; background:var(--border); border:0}
+/* estrutura */
+.main{flex:1 1 auto; display:grid; gap:30px; min-height:0}
+.main>.rows{justify-content:center}
+.cols{grid-template-columns:1fr 1fr}
+.cols-58{grid-template-columns:1.15fr .85fr}
+.cols-64{grid-template-columns:.62fr 1fr}
+.cols-46{grid-template-columns:1fr 1.28fr}
+.rows{display:flex; flex-direction:column; gap:18px; min-height:0}
+.stack{display:flex; flex-direction:column; gap:14px}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; grid-auto-rows:1fr}
+.grid2{display:grid; grid-template-columns:repeat(2,1fr); gap:14px; grid-auto-rows:1fr}
+.grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; grid-auto-rows:1fr}
+/* cards */
+.card{background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:18px 20px;
+  display:flex; flex-direction:column; gap:8px; min-width:0}
+.card.tight{padding:14px 16px; gap:6px}
+.card.lime{border-color:rgba(186,243,54,.38); background:linear-gradient(180deg,rgba(186,243,54,.07),rgba(186,243,54,.02))}
+.card.mint{border-color:rgba(69,223,164,.32); background:linear-gradient(180deg,rgba(69,223,164,.06),transparent)}
+.card.flat{background:transparent}
+.card h4{font-size:15px; font-weight:700; letter-spacing:-.01em}
+.card .k{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--sec)}
+.card p{font-size:14.5px; line-height:1.5; color:var(--sec)}
+.kpi{display:flex; flex-direction:column; gap:6px}
+.kpi .v{font-size:56px; font-weight:700; letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums}
+.kpi .v.sm{font-size:40px}
+.kpi .u{font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--sec)}
+/* listas */
+ul.clean{list-style:none; display:flex; flex-direction:column; gap:12px}
+ul.clean li{position:relative; padding-left:22px; font-size:16px; line-height:1.45; color:var(--sec)}
+ul.clean li::before{content:""; position:absolute; left:2px; top:8px; width:7px; height:7px;
+  background:var(--lime); border-radius:1px}
+ul.clean.mint li::before{background:var(--mint)}
+ul.clean.err li::before{background:var(--err)}
+ul.clean li b{color:var(--text); font-weight:600}
+ul.clean.lg li{font-size:17.5px; line-height:1.5}
+#s3 .card p{font-size:15px; line-height:1.5}
+#s3 .card h4{font-size:17px}
+ol.steps{list-style:none; counter-reset:s; display:flex; flex-direction:column; gap:11px}
+ol.steps li{counter-increment:s; position:relative; padding-left:30px; font-size:15.5px;
+  line-height:1.45; color:var(--sec)}
+ol.steps li::before{content:counter(s,decimal-leading-zero); position:absolute; left:0; top:3px;
+  font-family:var(--font-mono); font-size:11px; color:var(--lime); letter-spacing:.06em}
+ol.steps li b{color:var(--text)}
+/* tabela */
+table{width:100%; border-collapse:collapse; font-size:14px}
+th{font-family:var(--font-mono); font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--sec); text-align:left; padding:8px 10px; border-bottom:1px solid var(--border-prom)}
+td{padding:9px 10px; border-bottom:1px solid var(--border); color:var(--sec); vertical-align:top; line-height:1.4}
+td:first-child{color:var(--text); font-weight:600}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right; font-family:var(--font-mono); font-variant-numeric:tabular-nums; color:var(--text)}
+/* código */
+pre{background:#0D1117; border:1px solid var(--border); border-left:2px solid var(--lime); border-radius:6px;
+  padding:14px 16px; font-family:var(--font-mono); font-size:12.5px; line-height:1.62; color:#C9D3E0;
+  overflow:hidden; white-space:pre-wrap}
+pre .c{color:#6B7A90} pre .k{color:#FFB4AB} pre .s{color:#BAF336} pre .f{color:#93C5FD}
+code{font-family:var(--font-mono); font-size:.92em; background:rgba(255,255,255,.05);
+  border:1px solid var(--border); border-radius:3px; padding:1px 5px; color:var(--text)}
+/* chips / badges */
+.chip{display:inline-flex; align-items:center; gap:7px; font-family:var(--font-mono); font-size:11px;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--sec); border:1px solid var(--border);
+  background:var(--overlay); border-radius:999px; padding:6px 12px; white-space:nowrap}
+.chip.lime{color:var(--lime); border-color:rgba(186,243,54,.4); background:rgba(186,243,54,.07)}
+.chip.mint{color:var(--mint); border-color:rgba(69,223,164,.4); background:rgba(69,223,164,.07)}
+.chip.err{color:var(--err); border-color:rgba(255,180,171,.35); background:rgba(255,180,171,.06)}
+.chip .dot{width:6px; height:6px; border-radius:999px; background:currentColor; box-shadow:0 0 8px currentColor}
+/* fluxo / setas */
+.flow{display:flex; align-items:center; gap:10px; flex-wrap:nowrap}
+.flow .node{flex:1 1 0; background:var(--surface); border:1px solid var(--border); border-radius:6px;
+  padding:14px 14px; display:flex; flex-direction:column; gap:5px; min-width:0}
+.flow .node .t{font-size:14px; font-weight:700; color:var(--text)}
+.flow .node .d{font-size:12px; color:var(--sec); line-height:1.35}
+.flow .node.on{border-color:rgba(186,243,54,.45); background:rgba(186,243,54,.06)}
+.flow .arw{color:var(--muted); font-family:var(--font-mono); font-size:15px; flex:0 0 auto}
+/* camadas (arquitetura) */
+.layer{display:grid; grid-template-columns:150px 1fr; gap:14px; align-items:stretch}
+.layer .lab{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--sec); display:flex; align-items:center; justify-content:flex-end; padding-right:6px; border-right:1px solid var(--border)}
+.layer .box{background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:12px 14px;
+  display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+.layer .box span{font-family:var(--font-mono); font-size:11.5px; color:var(--sec); border:1px solid var(--border);
+  border-radius:3px; padding:3px 7px; background:var(--overlay)}
+.layer .box span.core{color:var(--lime); border-color:rgba(186,243,54,.35); background:rgba(186,243,54,.06)}
+.layer.dom .box{background:rgba(186,243,54,.045); border-color:rgba(186,243,54,.3)}
+/* screenshot */
+.shot{position:relative; border:1px solid var(--border-prom); border-radius:10px; overflow:hidden;
+  background:#0D1117; display:flex; flex-direction:column; min-height:0}
+.shot .bar{display:flex; align-items:center; gap:7px; padding:9px 12px; background:var(--overlay);
+  border-bottom:1px solid var(--border); flex:0 0 auto}
+.shot .bar i{width:8px; height:8px; border-radius:999px; background:#3A4453; display:block}
+.shot .bar em{font-family:var(--font-mono); font-size:10.5px; font-style:normal; color:var(--sec);
+  margin-left:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.shot img{width:100%; height:100%; object-fit:cover; object-position:top center; display:block; cursor:zoom-in; flex:1 1 auto; min-height:0}
+.shot .cap{position:absolute; left:0; right:0; bottom:0; padding:10px 14px; font-family:var(--font-mono);
+  font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--text);
+  background:linear-gradient(0deg,rgba(5,7,10,.92),rgba(5,7,10,0))}
+.shot.ratio{aspect-ratio:16/10; flex:0 0 auto; align-self:center; width:100%}
+/* citação */
+.quote{font-family:var(--font-editorial); font-style:italic; font-size:30px; line-height:1.35; color:var(--text); max-width:960px}
+.quote cite{display:block; font-family:var(--font-mono); font-style:normal; font-size:11px; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--sec); margin-top:16px}
+/* notas inline (lidas pelo drawer, nunca renderizadas no palco) */
+.slide .notes{display:none}
+/* chrome fixo */
+#chrome{position:fixed; inset:0; pointer-events:none; z-index:40}
+#prog{position:absolute; top:0; left:0; height:2px; background:var(--lime); width:0; transition:width .25s ease; box-shadow:0 0 10px var(--glow)}
+#hud{position:absolute; right:18px; bottom:14px; display:flex; align-items:center; gap:14px;
+  font-family:var(--font-mono); font-size:11px; letter-spacing:.1em; color:var(--muted); pointer-events:auto}
+#hud b{color:var(--text); font-weight:500}
+#hud button{font:inherit; color:var(--muted); background:transparent; border:1px solid var(--border);
+  border-radius:3px; padding:4px 8px; cursor:pointer; letter-spacing:.08em}
+#hud button:hover{color:var(--lime); border-color:rgba(186,243,54,.4)}
+#mark{position:absolute; left:22px; bottom:14px; font-family:var(--font-mono); font-size:10.5px;
+  letter-spacing:.14em; text-transform:uppercase; color:#2F3A49}
+/* notas do apresentador */
+#notes{position:fixed; left:0; right:0; bottom:0; max-height:36vh; overflow:auto; z-index:50;
+  background:rgba(6,9,13,.97); border-top:1px solid var(--border-prom); padding:18px 26px 22px;
+  display:none; backdrop-filter:blur(14px)}
+#notes.on{display:block}
+#notes h5{font-family:var(--font-mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--lime); margin-bottom:8px}
+#notes p{font-size:15px; line-height:1.55; color:var(--sec); max-width:1200px}
+#notes p+p{margin-top:8px}
+#notes .beat{color:var(--text)}
+/* lightbox */
+#lb{position:fixed; inset:0; z-index:60; background:rgba(3,5,8,.96); display:none; overflow:auto; padding:24px}
+#lb.on{display:block}
+#lb img{width:min(1500px,96vw); display:block; margin:0 auto; border:1px solid var(--border-prom)}
+#help{position:fixed; inset:0; z-index:70; display:none; place-items:center; background:rgba(3,5,8,.9)}
+#help.on{display:grid}
+#help .box{background:var(--surface); border:1px solid var(--border-prom); border-radius:10px; padding:26px 30px; min-width:460px}
+#help h5{font-family:var(--font-mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--lime); margin-bottom:14px}
+#help dl{display:grid; grid-template-columns:auto 1fr; gap:8px 18px; font-size:14px; color:var(--sec)}
+#help dt{font-family:var(--font-mono); font-size:12px; color:var(--text); border:1px solid var(--border); border-radius:3px; padding:2px 7px; justify-self:start}
+/* impressão → PDF de backup */
+@media print{
+  @page{size:1600px 900px; margin:0}
+  body{overflow:visible; background:#0A0D12}
+  #stage{position:static; transform:none!important; width:1600px; height:auto}
+  .slide{display:flex!important; position:relative; page-break-after:always; break-after:page; transform:none}
+  #chrome,#notes,#lb,#help{display:none!important}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 01 ─ CAPA ─────────────────────────────────────────────────── -->
+<section class="slide" data-title="Capa">
+  <div class="shead">
+    <div class="eyebrow">Plataforma de portabilidade de convênios · case técnico</div>
+    <div class="tag">v1.1.0 · produção</div>
+  </div>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:34px">
+    <h1>Do zero à produção<br>em três dias.</h1>
+    <p class="lead" style="max-width:920px">Como 55 mil linhas de uma plataforma financeira foram construídas <strong>com</strong> IA —
+      e o que foi preciso inventar para que isso não virasse um monte de código bonito e errado.</p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap">
+      <span class="chip lime"><span class="dot"></span>70 tasks · 6 fases</span>
+      <span class="chip">86 sessões de IA registradas</span>
+      <span class="chip">323 commits · 83 PRs</span>
+      <span class="chip mint">custo de API: R$ 0</span>
+    </div>
+  </div>
+  <div style="display:flex; justify-content:space-between; align-items:flex-end; border-top:1px solid var(--border); padding-top:18px">
+    <div>
+      <div style="font-size:19px; font-weight:700">Marcelino Sandroni Dias</div>
+      <div class="small">Software &amp; AI Engineer</div>
+    </div>
+    <div class="mono small" style="text-align:right">github.com/marcelinosandroni/consigport-platform</div>
+  </div>
+  <aside class="notes">
+    <p><b>Abertura (30s).</b> “Três dias de execução. Não é marketing: é o trabalho efetivo entre o primeiro commit e a tag v1.1.0 em produção — <span class="beat">26 de novembro a 1º de dezembro</span>, seis de calendário.”</p>
+    <p>Deixe claro o recorte: não vou mostrar só telas. Vou mostrar <span class="beat">o método</span> que fez a IA produzir código que passa em 13 portões por PR — e onde a IA errou.</p>
+  </aside>
+</section>
+
+<!-- 02 ─ O DOMÍNIO ────────────────────────────────────────────── -->
+<section class="slide" data-title="O domínio">
+  <div class="shead">
+    <div class="eyebrow">01 · problema de negócio</div>
+    <div class="tag">domínio</div>
+  </div>
+  <div class="main cols-46">
+    <div class="rows" style="justify-content:center; gap:20px">
+      <h2>ConsigPort é o credor que compra a dívida — e muda de casa.</h2>
+      <p class="body">O beneficiário tem parcelas de convênio descontadas em folha. A plataforma assume o papel de
+        <strong>credor cessionário</strong>: autoriza o acesso, mostra a agenda, solicita a portabilidade e acompanha até a
+        Central confirmar. Tudo o que importa está <strong>fora</strong> do nosso domínio.</p>
+      <ul class="clean">
+        <li><b>Quem manda é a Central de Convênios.</b> Contrato de terceiros, em português, com <code>202</code> e <code>204</code>.</li>
+        <li><b>Consentimento vem primeiro.</b> Sem opt-in, a agenda é <code>403</code> — a regra é do negócio, não da UI.</li>
+        <li><b>Nada é instantâneo.</b> A confirmação chega por polling; a tela precisa sobreviver à espera.</li>
+      </ul>
+    </div>
+    <div class="rows" style="justify-content:center">
+      <div class="flow" style="flex-direction:column; align-items:stretch; gap:8px">
+        <div class="node on"><div class="t">01 · Opt-in</div><div class="d">Beneficiário + convênio. Único por par. Idempotente.</div></div>
+        <div class="arw" style="text-align:center">↓</div>
+        <div class="node"><div class="t">02 · Agenda</div><div class="d">Parcelas futuras, só as <code>OPEN</code> são elegíveis.</div></div>
+        <div class="arw" style="text-align:center">↓</div>
+        <div class="node"><div class="t">03 · Portabilidade</div><div class="d">Snapshot das parcelas + conta de destino → <code>202</code> + protocolo.</div></div>
+        <div class="arw" style="text-align:center">↓</div>
+        <div class="node"><div class="t">04 · Confirmação e trilha</div><div class="d">Polling, conta atualizada, evento imutável por transição.</div></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Contexto (60s).</b> Explique o fluxo em quatro passos, sem jargão. A frase que precisa ficar: “o sistema que decide é de terceiros — nós somos a borda que faz a coisa certa mesmo quando o outro lado demora ou recusa”.</p>
+    <p>Se a plateia for de negócio, pare aqui 30s no exemplo do beneficiário <code>BEN-001</code>: 3 parcelas, R$ 450 + 300 + 1.200.</p>
+  </aside>
+</section>
+
+<!-- 03 ─ POR QUE É DIFÍCIL ────────────────────────────────────── -->
+<section class="slide" data-title="O que torna difícil">
+  <div class="shead">
+    <div class="eyebrow">02 · as seis restrições que definiram a arquitetura</div>
+    <div class="tag">engenharia</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto 1fr">
+    <h2 style="font-size:44px">Nenhuma dessas seis é opcional — e cada uma paga uma conta diferente.</h2>
+    <div class="grid3" id="s3" style="align-content:center; grid-auto-rows:186px">
+      <div class="card" style="padding:22px"><div class="k">integração</div><h4 style="font-size:17px">Contrato em português, assíncrono</h4><p><code>202 Accepted</code> + <code>204</code> com <code>Retry-After: 2</code>. Quem assumir que a resposta é síncrona quebra na primeira operação.</p></div>
+      <div class="card" style="padding:22px"><div class="k">integridade</div><h4>HMAC-SHA256 canônico</h4><p>Assinatura sobre método, path, timestamp e SHA-256 do corpo. Relógio fora de ±300s é <code>401</code>.</p></div>
+      <div class="card" style="padding:22px"><div class="k">duplo clique</div><h4>Idempotência estrita</h4><p><code>Idempotency-Key</code> no header + constraint única no banco. Repetir não pode virar duas operações.</p></div>
+      <div class="card" style="padding:22px"><div class="k">auditoria</div><h4>Trilha imutável</h4><p>Não é log: <code>UPDATE</code> e <code>DELETE</code> são bloqueados por trigger no PostgreSQL.</p></div>
+      <div class="card" style="padding:22px"><div class="k">produto</div><h4>Três idiomas, dois vocabulários</h4><p>pt-BR/en/es na API e na UI; código e domínio em inglês. O <code>code</code> do erro nunca é traduzido.</p></div>
+      <div class="card" style="padding:22px"><div class="k">realidade</div><h4>Infraestrutura que dorme</h4><p>Plano free: a API acorda em 118s. Se a UI chama isso de erro, o produto está quebrado.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Transição (50s).</b> Não detalhe as seis — escolha duas para contar história: a assíncrona (202/204) e a trilha imutável (trigger). As outras ficam no quadro para perguntas.</p>
+    <p>Se perguntarem “por que mock?”: porque o contrato da Central é de terceiros e não existe em dev. O mock é <b>determinístico</b> (fixtures, caos por sufixo), é entrega, não atalho.</p>
+  </aside>
+</section>
+
+<!-- 04 ─ A DECISÃO ────────────────────────────────────────────── -->
+<section class="slide" data-title="A decisão">
+  <div class="shead">
+    <div class="eyebrow mint">03 · a decisão que definiu o projeto</div>
+    <div class="tag">método</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="justify-content:center; gap:22px">
+      <div class="quote">“Nenhuma linha de código de produção sem especificação aprovada antes.”<cite>SDD · regra 1 do repositório</cite></div>
+      <p class="body">A decisão não foi “usar IA”. Foi escolher um método em que a IA <strong>não pode</strong> improvisar:
+        especificação antes, tarefa pequena, evidência real colada ao fim. O modelo muda; o método não.</p>
+      <div class="grid3">
+        <div class="card tight"><div class="k">regra 1</div><h4>Spec antes do código</h4><p>SDD: PLAN, BACKLOG, ADR. Sem spec, a task não existe.</p></div>
+        <div class="card tight"><div class="k">regra 2</div><h4>Task de até 1 hora</h4><p>2 a 5 arquivos por commit. Fatiar antes de começar, nunca no meio.</p></div>
+        <div class="card tight"><div class="k">regra 3</div><h4>Evidência, não promessa</h4><p>A saída real do teste vai colada no diário. “Passou” sem output não vale.</p></div>
+      </div>
+    </div>
+    <div class="rows" style="justify-content:center; gap:14px">
+      <div class="card lime">
+        <div class="k">por que custo zero importa</div>
+        <p style="color:var(--text); font-size:15px">Um ciclo SDD exige colar evidência a cada task. Com modelo caro ou lento, esse passo — o mais importante — é o primeiro a ser abandonado. Modelo grátis e rápido é decisão de <b>engenharia de processo</b>, não de economia.</p>
+      </div>
+      <div class="grid2">
+        <div class="kpi card tight"><div class="u">modelos usados</div><div class="v sm">4</div><p>DeepSeek V4.1 Flash · Gemini 3.8 Flash · MiniMax-M3.1 · Step 5 Preview</p></div>
+        <div class="kpi card tight"><div class="u">custo de tokens</div><div class="v sm">R$ 0</div><p>Nenhum modelo pago entrou no desenvolvimento</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>O ponto (45s).</b> “IA generativa sem processo produz dívida rápido. O que muda o jogo não é o modelo — é o <span class="beat">contrato de trabalho</span> que você impõe a ele.”</p>
+    <p>Mencione que a política de custo zero está escrita no repo (HARNESS_OVERVIEW §4) — é decisão registrada, não acidente.</p>
+  </aside>
+</section>
+
+<!-- 05 ─ O HARNESS ───────────────────────────────────────────── -->
+<section class="slide" data-title="O AI Harness">
+  <div class="shead">
+    <div class="eyebrow">04 · AI harness</div>
+    <div class="tag">governança</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="gap:22px">
+      <h3 style="font-size:31px">Contexto em camadas — para o agente não alucinar por excesso de contexto</h3>
+      <div class="layer"><div class="lab">Tier 1<br>sempre</div><div class="box"><span class="core">AGENTS.md</span><span class="core">APP.md</span><span class="core">APP-STACK.md</span><span class="core">clean-code.md</span></div></div>
+      <div class="layer"><div class="lab">Tier 2<br>por task</div><div class="box"><span>PLAN.md (task em voo)</span><span>ARCHITECTURE.md</span><span>desafio-tecnico.md</span></div></div>
+      <div class="layer"><div class="lab">Tier 3<br>por stack</div><div class="box"><span>java.md</span><span>react.md</span><span>language.md</span></div></div>
+      <p class="small">O agente lê <b>nesta ordem</b>, e para no tier que a task exige. Menos contexto irrelevante = menos invenção e menos token.</p>
+    </div>
+    <div class="rows" style="gap:12px">
+      <h3 style="font-size:31px">Cinco regras que o agente não pode furar</h3>
+      <ul class="clean lg" style="gap:15px">
+        <li><b>Uma task em voo.</b> O PLAN tem exatamente um <code>[-]</code>. Duas tasks abertas é falha de processo.</li>
+        <li><b>Branch só na <code>develop</code>.</b> <code>main</code> recebe release por decisão humana, nunca por agente.</li>
+        <li><b>Commit com trailer de atribuição:</b> <code>(Agent: OpenCode - DeepSeek V4.1 Flash)</code>.</li>
+        <li><b>Diário de IA obrigatório.</b> Toda sessão entra no <code>AI_USAGE_LOG.md</code>, com numeração contínua.</li>
+        <li><b>Fronteira arquitetural é teste.</b> <code>domain</code> não importa Spring — e o build reprova se importar.</li>
+      </ul>
+      <div class="card flat" style="border-left:2px solid var(--lime); border-radius:0; padding:10px 0 10px 16px">
+        <p style="font-size:15px; color:var(--text)">O detalhe que faz funcionar: <b>o log é auditável</b>. Eu consigo abrir o repo hoje e dizer qual modelo escreveu cada commit — os 323.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Como governar (70s).</b> Essa é a slide mais “de método”. Conte a hierarquia de contexto como resposta a um problema concreto: agente com contexto demais inventa, com contexto de menos não compila.</p>
+    <p>Cite o harness: OpenCode como denominador comum; o que varia é provider/modelo. Atribuição verificável = trailer + log.</p>
+  </aside>
+</section>
+
+<!-- 06 ─ O CICLO ─────────────────────────────────────────────── -->
+<section class="slide" data-title="O ciclo de uma task">
+  <div class="shead">
+    <div class="eyebrow">05 · ciclo repetido 70 vezes</div>
+    <div class="tag">fluxo</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto auto 1fr">
+    <h2 style="font-size:42px">Spec → teste vermelho → código → evidência → portão. Sem atalho.</h2>
+    <div class="flow">
+      <div class="node on"><div class="t">01 Spec</div><div class="d">FR, AC, contrato</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">02 Task</div><div class="d">&lt; 1h, 2–5 arquivos</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">03 RED</div><div class="d">teste falha primeiro</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">04 GREEN</div><div class="d">código mínimo</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">05 Evidência</div><div class="d">saída colada</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">06 PR</div><div class="d">task → develop</div></div><div class="arw">→</div>
+      <div class="node on"><div class="t">07 13 checks</div><div class="d">todos verdes</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">08 Merge</div><div class="d">ff em develop</div></div>
+    </div>
+    <div class="grid3" style="align-content:start">
+      <div class="card"><div class="k">o que o agente entrega</div><p>Diff pequeno, teste que prova o comportamento e a saída real no <code>EVIDENCE.md</code> e no checklist do PLAN.</p></div>
+      <div class="card"><div class="k">o que o humano faz</div><p>Escolhe o próximo item, revisa o diff quando há risco de produção, aprova a promoção. O resto é portão automático.</p></div>
+      <div class="card"><div class="k">o que mata o ciclo</div><p>Task grande. Quando a task passa de 5 arquivos, o modelo perde o fio e a revisão custa mais que escrever.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>O ciclo (60s).</b> Enfatize o RED: a IA foi obrigada a escrever o teste que falha antes. É o que separa “código plausível” de “código que funciona”.</p>
+    <p>Se perguntarem sobre revisão: o diff pequeno é a revisão. 323 commits com 83 PRs — o tamanho médio é o que torna a revisão humana possível em minutos.</p>
+  </aside>
+</section>
+
+<!-- 07 ─ GOVERNANÇA EXECUTÁVEL ───────────────────────────────── -->
+<section class="slide" data-title="Governança executável">
+  <div class="shead">
+    <div class="eyebrow">06 · a parte que quase ninguém faz</div>
+    <div class="tag">controle</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows">
+      <h2 style="font-size:40px">Documento não é lei.<br>Teste é.</h2>
+      <p class="body">Cada regra do projeto tem um script que a fiscaliza. Se a regra quebrar, o PR não passa — não existe “fica para depois”.</p>
+      <div class="quote" style="font-size:24px">“O harness não pede disciplina; ele a torna a única opção.”</div>
+    </div>
+    <div class="rows">
+      <table>
+        <tr><th>script / teste</th><th>o que ele impede</th></tr>
+        <tr><td>check-specs.mjs</td><td>Duas tasks em voo, PLAN e BACKLOG divergentes</td></tr>
+        <tr><td>check-docs.mjs</td><td>Link relativo quebrado em 86 documentos</td></tr>
+        <tr><td>check-theme-tokens.mjs</td><td>Design system que vira cópia divergente</td></tr>
+        <tr><td>check-ai-log.mjs</td><td>PR de código sem sessão nova no diário de IA</td></tr>
+        <tr><td>.githooks/pre-commit</td><td>Commit local sem atualizar o log</td></tr>
+        <tr><td>ArchUnit</td><td><code>domain</code> importando Spring, JPA ou HTTP</td></tr>
+        <tr><td>oasdiff vs main</td><td>Breaking change silencioso no contrato</td></tr>
+        <tr><td>JaCoCo 80%</td><td>Núcleo entregue sem prova (ficou em 98%)</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Insight (45s).</b> “A IA é ótima em obedecer a um portão e péssima em lembrar de uma convenção. Então tudo o que importa virou portão.”</p>
+    <p>Se o tempo estiver curto, esta slide pode virar 20s: mostre a tabela e siga. É a base das próximas.</p>
+  </aside>
+</section>
+
+<!-- 08 ─ STACK E TOPOLOGIA ───────────────────────────────────── -->
+<section class="slide" data-title="Stack e topologia">
+  <div class="shead">
+    <div class="eyebrow">07 · stack</div>
+    <div class="tag">4 serviços · docker compose</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto 1fr auto">
+    <h2 style="font-size:42px">Quatro serviços, um comando, quatro healthchecks.</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr .9fr; gap:12px; align-content:start">
+      <div class="card"><div class="k">frontend · 5173</div><h4>React 19.2 + Vite RSC</h4><p>Sem Next. Streaming SSR, hidratação seletiva, Tailwind 4, tema Matrix.</p></div>
+      <div class="card lime"><div class="k">backend · 8080</div><h4>Java 21 + Spring Boot 3.5</h4><p>Hexagonal + DDD + ACL. Único que fala com a Central. OpenAPI <code>/api/v1</code>.</p></div>
+      <div class="card"><div class="k">central mock · 8081</div><h4>Spring MVC em memória</h4><p>Contrato fiel ao edital, HMAC, caos determinístico, sem banco.</p></div>
+      <div class="card"><div class="k">postgres · 5432</div><h4>PostgreSQL 16</h4><p>Flyway, JSONB, trigger append-only, constraint de idempotência.</p></div>
+    </div>
+    <div style="display:grid; grid-template-columns:1.1fr .9fr; gap:18px; align-content:start">
+      <pre><span class="c"># a stack inteira, em um comando</span>
+docker compose up -d --build --wait --wait-timeout 300
+docker compose ps
+
+consigport-postgres                 healthy
+consigport-central-convenios-mock   healthy
+consigport-backend                  healthy
+consigport-frontend                 healthy</pre>
+      <div class="rows" style="gap:10px">
+        <p class="small">O front só conhece <code>contracts/consigport-api.yaml</code>. O mock não compartilha banco nem domínio com o core. O backend é o único ponto que assina HMAC.</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <span class="chip">maven wrapper</span><span class="chip">flyway</span><span class="chip">testcontainers</span>
+          <span class="chip">ghcr</span><span class="chip">vercel</span><span class="chip">render</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Arquitetura em 40s.</b> Desenhe com o dedo: browser → front → API → Postgres, e API → Central por HMAC. A frase: “o mock é o contrato do terceiro, congelado e determinístico”.</p>
+  </aside>
+</section>
+
+<!-- 09 ─ HEXAGONAL + DDD ─────────────────────────────────────── -->
+<section class="slide" data-title="Hexagonal + DDD">
+  <div class="shead">
+    <div class="eyebrow">08 · arquitetura do backend</div>
+    <div class="tag">ports &amp; adapters</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="gap:10px">
+      <div class="layer"><div class="lab">adapters.in</div><div class="box"><span>AuthorizationResource</span><span>AgendaResource</span><span>PortabilityResource</span><span>ApiExceptionHandler</span></div></div>
+      <div class="layer"><div class="lab">application</div><div class="box"><span>RegisterAuthorization</span><span>QueryAgenda</span><span>StartOperation</span><span>PollOperation</span><span>CompleteOperation</span></div></div>
+      <div class="layer dom"><div class="lab">domain</div><div class="box"><span class="core">Authorization</span><span class="core">BeneficiaryAgenda</span><span class="core">PortabilityOperation</span><span class="core">OperationEvent</span><span class="core">Money</span><span class="core">Protocol</span></div></div>
+      <div class="layer"><div class="lab">adapters.out</div><div class="box"><span>JPA + Flyway</span><span>CentralHttpClient</span><span>HmacSigner</span><span>ACL pt→en</span></div></div>
+      <div class="layer"><div class="lab">config</div><div class="box"><span>CompositionRoot</span><span>Resilience</span><span>Scheduling</span><span>MessageSource</span></div></div>
+    </div>
+    <div class="rows" style="gap:12px; justify-content:center">
+      <h3 style="font-size:26px">Quatro contextos, invariantes explícitas</h3>
+      <table>
+        <tr><th>contexto</th><th>agregado</th><th>invariante</th></tr>
+        <tr><td>authorization</td><td>Authorization</td><td>único por (beneficiário, convênio)</td></tr>
+        <tr><td>agenda</td><td>BeneficiaryAgenda</td><td>só <code>OPEN</code> é elegível</td></tr>
+        <tr><td>portability</td><td>PortabilityOperation</td><td>≥1 parcela, mesmo dono, total = soma</td></tr>
+        <tr><td>audit</td><td>OperationEvent</td><td>append-only, sem exceção</td></tr>
+      </table>
+      <div class="card flat" style="border-left:2px solid var(--mint); padding:8px 0 8px 16px; border-radius:0">
+        <p style="font-size:14.5px; color:var(--text)"><b>Sem Lombok, sem MapStruct, sem reflection no domínio.</b> Mapeamento explícito: a IA escreve mais linhas e eu leio todas.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Arquitetura (60s).</b> O ponto não é “hexagonal é bonito”. É que <span class="beat">a fronteira é testada</span>: ArchUnit reprova o build se o domínio importar framework. Sem isso, a IA (e qualquer pressa) fura a camada em uma semana.</p>
+    <p>Se pedirem o porquê de DDD aqui: o domínio tem 8 eventos e uma máquina de estados com 12 transições. Isso é regra de negócio de verdade, não CRUD.</p>
+  </aside>
+</section>
+
+<!-- 10 ─ ACL ─────────────────────────────────────────────────── -->
+<section class="slide" data-title="Camada anticorrupção">
+  <div class="shead">
+    <div class="eyebrow mint">09 · camada anticorrupção</div>
+    <div class="tag">pt → en</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="justify-content:center; gap:18px">
+      <h2 style="font-size:42px">O vocabulário do outro lado morre na porta.</h2>
+      <p class="body">A Central fala português, com nomes próprios e códigos de rejeição próprios. Se esse vocabulário entra no domínio, ele <strong>vira</strong> o domínio. A ACL traduz em um único ponto — e é o único lugar do repo onde <code>MARGEM_CONSIGNADA_INSUFICIENTE</code> existe.</p>
+      <div class="card lime">
+        <div class="k">o detalhe que salva</div>
+        <p style="color:var(--text); font-size:15px">Motivo de rejeição desconhecido não derruba a operação: vira <code>UNMAPPED_REJECTION</code>. A UI mostra “rejeitada” e a trilha guarda o payload bruto — o operador investiga sem adivinhar.</p>
+      </div>
+      <p class="small">Nenhum DTO externo atravessa a ACL. Nenhum tipo de domínio é serializado para a Central.</p>
+    </div>
+    <div class="rows" style="justify-content:center">
+      <table>
+        <tr><th>externo (pt)</th><th>domínio / api (en)</th></tr>
+        <tr><td>beneficiarioId</td><td>beneficiaryId</td></tr>
+        <tr><td>convenioId</td><td>agreementId</td></tr>
+        <tr><td>parcela / valor / dataDesconto</td><td>installment / amount / discountDate</td></tr>
+        <tr><td>ABERTA · PENDENTE · CONFIRMADA</td><td>OPEN · PENDING · CONFIRMED</td></tr>
+        <tr><td>contaRecebimento.banco</td><td>receivingAccount.bank</td></tr>
+        <tr><td>credorCessionario</td><td>assigneeCreditor</td></tr>
+        <tr><td>MARGEM_CONSIGNADA_INSUFICIENTE</td><td>MARGIN_INSUFFICIENT</td></tr>
+        <tr><td>qualquer outro motivo</td><td>UNMAPPED_REJECTION</td></tr>
+      </table>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>ACL (50s).</b> Pergunta que eu mesmo fiz no começo: “se eu traduzir depois, perco o quê?” Perco a capacidade de testar o domínio sem o outro lado. A ACL permitiu os 482 testes de backend rodarem sem mock HTTP.</p>
+    <p>Note na tabela o <code>UNMAPPED_REJECTION</code>: é engenharia defensiva contra um terceiro que muda o contrato sem avisar.</p>
+  </aside>
+</section>
+
+<!-- 11 ─ CONTRATO PRIMEIRO ───────────────────────────────────── -->
+<section class="slide" data-title="Contrato primeiro">
+  <div class="shead">
+    <div class="eyebrow">10 · contrato antes do código</div>
+    <div class="tag">openapi 3.1</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto 1fr">
+    <h2 style="font-size:42px">O contrato é o único lugar onde front, back e terceiro concordam.</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:26px; align-content:start">
+      <div class="rows" style="gap:14px">
+        <div class="card"><div class="k">fonte da verdade</div>
+          <h4>Dois contratos + um vetor, versionados no repo</h4>
+          <p><code>contracts/consigport-api.yaml</code> (público), <code>contracts/central-api.yaml</code> (terceiro) e <code>contracts/hmac-vector.json</code> (prova criptográfica compartilhada).</p></div>
+        <div class="card"><div class="k">cliente</div>
+          <h4>Tipos gerados, nunca escritos</h4>
+          <p>O front consome <code>openapi-fetch</code> gerado do YAML. Se o contrato muda, o <code>tsc</code> quebra — em vez de quebrar em produção.</p></div>
+        <div class="card"><div class="k">snapshot</div>
+          <h4>springdoc comparado ao YAML no CI</h4>
+          <p>A API não pode entregar algo que o contrato não declara. Deriva vira build vermelho, não dívida silenciosa.</p></div>
+      </div>
+      <div class="rows" style="gap:14px">
+        <div class="grid2">
+          <div class="card tight"><div class="k">spectral</div><div class="v hl" style="font-size:34px">0</div><p>erros de lint no contrato</p></div>
+          <div class="card tight"><div class="k">oasdiff vs main</div><p style="color:var(--text)">Breaking change bloqueia o merge</p></div>
+          <div class="card tight"><div class="k">schemathesis</div><div class="kpi"><div class="v sm">94</div></div><p>casos de propriedade contra a stack viva</p></div>
+          <div class="card tight"><div class="k">swagger público</div><p style="color:var(--text)">O avaliador lê a API em <code>/v3/api-docs</code></p></div>
+        </div>
+        <div class="card flat" style="border-left:2px solid var(--blue); border-radius:0; padding:10px 0 10px 16px">
+          <p style="font-size:14.5px; color:var(--text)"><b>Dívida declarada:</b> o contrato ainda é mais frouxo que a API em três respostas (400/403/503) — e isso está no BACKLOG com o motivo, não escondido.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Contrato (45s).</b> A frase forte: “contrato primeiro não é burocracia — é o que permite três times (dois agentes e eu) mexerem em paralelo sem se encontrar no escuro”.</p>
+    <p>Mencione a honestidade da dívida: assumir que o contrato está mais frouxo é melhor que fingir simetria.</p>
+  </aside>
+</section>
+
+<!-- 12 ─ ASSINCRONISMO ───────────────────────────────────────── -->
+<section class="slide" data-title="Assincronismo">
+  <div class="shead">
+    <div class="eyebrow">11 · coração do sistema</div>
+    <div class="tag">máquina de estados</div>
+  </div>
+  <div class="main cols-46">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h3 style="font-size:26px">A operação não termina dentro da requisição.</h3>
+      <div class="stack" style="gap:8px">
+        <div class="flow"><div class="node on" style="flex:0 0 auto"><div class="t">CREATED</div></div><div class="arw">—202→</div><div class="node" style="flex:0 0 auto"><div class="t">PENDING</div></div><div class="arw">—CONFIRMADA→</div><div class="node" style="flex:0 0 auto"><div class="t">CONFIRMED</div></div><div class="arw">—conta→</div><div class="node on" style="flex:0 0 auto"><div class="t">COMPLETED</div></div></div>
+        <div class="flow"><div class="node" style="flex:0 0 auto"><div class="t">PENDING</div></div><div class="arw">—REJEITADA→</div><div class="node" style="flex:0 0 auto; border-color:rgba(255,180,171,.4)"><div class="t hl-err">REJECTED</div></div><div class="arw">terminal</div></div>
+        <div class="flow"><div class="node" style="flex:0 0 auto"><div class="t">PENDING</div></div><div class="arw">—falha esgotada→</div><div class="node" style="flex:0 0 auto"><div class="t">INTEGRATION_ERROR</div></div><div class="arw">⇄ retoma com a mesma chave</div></div>
+      </div>
+      <p class="small">12 transições declaradas em tabela. Nenhuma transição fora da tabela é aceita — e toda transição grava um evento.</p>
+      <div class="card mint"><div class="k">por que polling e não webhook</div><p style="color:var(--text); font-size:14.5px">O edital define <code>204</code> + <code>Retry-After</code>. Honrar isso é mais barato e mais robusto que inventar callback: o <code>next_poll_at</code> vem do outro lado.</p></div>
+    </div>
+    <div class="rows" style="justify-content:center">
+      <table>
+        <tr><th>decisão</th><th>valor</th><th>por quê</th></tr>
+        <tr><td>scheduler</td><td class="num">2 s · lote 20</td><td>janela curta sem inundar a Central</td></tr>
+        <tr><td>retry http</td><td class="num">3× · 500 ms ×2 + jitter</td><td>falha transitória não vira erro de negócio</td></tr>
+        <tr><td>circuit breaker</td><td class="num">50% em 10 chamadas</td><td>protege a Central e o worker</td></tr>
+        <tr><td>backoff final</td><td class="num">60 s (teto)</td><td>operação retomável, nunca perdida</td></tr>
+        <tr><td>concorrência</td><td class="num">@Version</td><td>lock otimista; instância única é trade-off</td></tr>
+        <tr><td>timeout</td><td class="num">2 s / 3 s</td><td>conexão / leitura</td></tr>
+      </table>
+      <div class="card flat" style="border-left:2px solid var(--warn); border-radius:0; padding:8px 0 8px 16px">
+        <p style="font-size:14px; color:var(--text)"><b>Dívida:</b> o worker não escala horizontalmente. 20 operações/2s contra ~16 criações/s no teste de carga — falta lock distribuído.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>O coração (70s).</b> Esta é a slide que ganha a apresentação técnica. Conte a história: “a primeira versão respondia 200 esperando a Central; o edital devolve 202 — então a operação passou a ter vida própria”.</p>
+    <p>Se perguntarem de idempotência no polling: o reenvio usa a mesma chave, então a Central devolve o mesmo protocolo. O reenvio é seguro por construção.</p>
+  </aside>
+</section>
+
+<!-- 13 ─ INTEGRIDADE ─────────────────────────────────────────── -->
+<section class="slide" data-title="Integridade">
+  <div class="shead">
+    <div class="eyebrow">12 · integridade e duplo clique</div>
+    <div class="tag">hmac + idempotência</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="gap:14px">
+      <h3 style="font-size:26px">Assinatura canônica, não “hash do body”</h3>
+      <pre>canonical = <span class="f">METHOD</span> + "\n" + <span class="f">PATH_WITH_QUERY</span> + "\n"
+          + <span class="f">TIMESTAMP</span> + "\n" + <span class="f">SHA256_HEX</span>(body)
+
+X-Timestamp = epoch seconds UTC
+X-Signature = hex( HMAC_SHA256(secret, canonical) )</pre>
+      <ul class="clean mint">
+        <li>Assina método, path e timestamp — replay de um POST noutra rota não vale.</li>
+        <li>Janela de <b>±300 s</b>: relógio fora da janela é <code>401</code>.</li>
+        <li>Vetor compartilhado em <code>contracts/hmac-vector.json</code>, reproduzido <b>byte a byte</b> no backend e no mock.</li>
+        <li>GET assina corpo vazio: <code>SHA256("")</code> — a regra é a mesma para todo verbo.</li>
+      </ul>
+    </div>
+    <div class="rows" style="gap:14px; justify-content:center">
+      <h3 style="font-size:26px">O duplo clique não cria duas operações</h3>
+      <div class="grid2">
+        <div class="card"><div class="k">origem</div><h4>UUID no navegador</h4><p><code>Idempotency-Key</code> gerada por tentativa; header obrigatório no <code>POST</code>.</p></div>
+        <div class="card"><div class="k">garantia</div><h4>Constraint no banco</h4><p><code>UNIQUE (idempotency_key)</code> — a última palavra é do PostgreSQL, não da aplicação.</p></div>
+        <div class="card"><div class="k">replay</div><h4>Mesmo <code>202</code> + header</h4><p><code>Idempotent-Replay: true</code>. O cliente entende que não houve nova operação.</p></div>
+        <div class="card"><div class="k">conflito</div><h4><code>409</code> explícito</h4><p>Mesma chave com payload diferente é erro nomeado, não comportamento indefinido.</p></div>
+      </div>
+      <div class="card lime"><div class="k">regra que virou hábito</div><p style="color:var(--text); font-size:14.5px">Idempotência também no consentimento: autorizar duas vezes devolve <code>200</code> “o consentimento já estava registrado” — e não uma duplicata na trilha.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Integridade (50s).</b> Explique o canonical em uma frase: “assinar só o corpo deixa passar request trocado de rota; assinar método+path+timestamp fecha isso”.</p>
+    <p>O ponto de engenharia: a garantia de idempotência é do <b>banco</b>. Aplicação não garante nada sob concorrência.</p>
+  </aside>
+</section>
+
+<!-- 14 ─ TRILHA IMUTÁVEL ────────────────────────────────────── -->
+<section class="slide" data-title="Trilha imutável">
+  <div class="shead">
+    <div class="eyebrow">13 · auditoria</div>
+    <div class="tag">append-only</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="gap:14px">
+      <h2 style="font-size:40px">A trilha não é log.<br>É constraint.</h2>
+      <pre><span class="k">CREATE TRIGGER</span> trg_operation_events_append_only
+<span class="k">BEFORE UPDATE OR DELETE</span> <span class="k">ON</span> operation_events
+<span class="k">FOR EACH ROW EXECUTE FUNCTION</span> reject_operation_events_mutation();
+<span class="c">-- RAISE EXCEPTION 'operation_events is append-only';</span></pre>
+      <p class="body">Um <code>UPDATE</code> no banco — de qualquer cliente, de qualquer pessoa, de qualquer agente — falha. É a diferença entre “combinado que ninguém altera” e “impossível alterar”.</p>
+    </div>
+    <div class="rows" style="gap:12px; justify-content:center">
+      <h3 style="font-size:24px">8 tipos de evento, um por transição</h3>
+      <div style="display:flex; flex-wrap:wrap; gap:7px">
+        <span class="chip">OPERATION_CREATED</span><span class="chip">OPERATION_SUBMITTED</span><span class="chip">POLL_ATTEMPT</span>
+        <span class="chip">OPERATION_CONFIRMED</span><span class="chip mint">ACCOUNT_UPDATED</span><span class="chip">OPERATION_COMPLETED</span>
+        <span class="chip err">OPERATION_REJECTED</span><span class="chip err">INTEGRATION_FAILED</span>
+      </div>
+      <table>
+        <tr><th>coluna</th><th>o que guarda</th></tr>
+        <tr><td>previous_status → new_status</td><td>a transição, inclusive auto-transição</td></tr>
+        <tr><td>details</td><td>o que aconteceu, em texto legível</td></tr>
+        <tr><td>raw_payload</td><td>a resposta bruta da Central, JSONB, sem tradução</td></tr>
+        <tr><td>created_at</td><td><code>now()</code> do banco — não o relógio da aplicação</td></tr>
+      </table>
+      <p class="small">O payload bruto é o que permite diagnosticar o terceiro sem pedir log a ninguém.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Auditoria (45s).</b> A frase: “se a auditoria pode ser reescrita, ela não é auditoria — é opinião”. E conte que o payload bruto já salvou diagnóstico real de rejeição.</p>
+  </aside>
+</section>
+
+<!-- 15 ─ FRONTEND ───────────────────────────────────────────── -->
+<section class="slide" data-title="Frontend sem Next">
+  <div class="shead">
+    <div class="eyebrow">14 · frontend</div>
+    <div class="tag">react 19 · rsc</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h2 style="font-size:40px">Server Components sem Next.js — e por que isso importa.</h2>
+      <p class="body">O dado é transacional: não existe cache de página fazendo sentido. RSC na própria Vite dá streaming SSR, hidratação seletiva e <strong>controle do build</strong> — sem ISR, sem framework decidindo cache por mim.</p>
+      <ul class="clean">
+        <li><b>Servidor por padrão.</b> <code>"use client"</code> só nas ilhas: seleção de parcelas, formulário, polling.</li>
+        <li><b>Polling em ilha com TanStack Query</b> a cada 2 s, parando no estado terminal.</li>
+        <li><b>Sem Redux, sem Zustand, sem Axios.</b> Estado vem do contrato, não de uma store paralela.</li>
+        <li><b>Três idiomas</b> por catálogo de namespace + cookie <code>consigport-locale</code> + <code>Accept-Language</code>.</li>
+      </ul>
+    </div>
+    <div class="rows" style="justify-content:center; gap:12px">
+      <table>
+        <tr><th>decisão</th><th>alternativa recusada</th><th>motivo</th></tr>
+        <tr><td>Vite RSC</td><td>Next.js</td><td>controle do build e zero cache implícito</td></tr>
+        <tr><td>openapi-fetch</td><td>cliente escrito à mão</td><td>o contrato é o tipo; deriva quebra o <code>tsc</code></td></tr>
+        <tr><td>TanStack Query</td><td>useEffect + setInterval</td><td>retry, foco e cancelamento de graça</td></tr>
+        <tr><td>catálogo por feature</td><td>um JSON gigante</td><td>namespace por tela, sem chave órfã</td></tr>
+        <tr><td>shell estático</td><td>SSR sempre</td><td>a casca aparece mesmo com a API dormindo</td></tr>
+      </table>
+      <div class="card mint"><div class="k">fusível de 3 s</div><p style="color:var(--text); font-size:14.5px"><code>readApi</code> corta a espera em ~3 s e renderiza casca + skeleton. Se a API está fria, a tela não trava: ela <b>avisa</b> e segue tentando.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Frontend (50s).</b> Não venda “RSC é moderno”. Venda: “eu precisava de streaming e de não ter cache escondido em dado financeiro”.</p>
+    <p>Se a plateia for back-end, reduza para 20s: “front é React 19 com SSR, consome contrato tipado e tem uma ilha de polling”.</p>
+  </aside>
+</section>
+
+<!-- 16 ─ DESIGN SYSTEM ──────────────────────────────────────── -->
+<section class="slide" data-title="Design Matrix">
+  <div class="shead">
+    <div class="eyebrow">15 · design system</div>
+    <div class="tag">matrix · dark only</div>
+  </div>
+  <div class="main cols-46">
+    <div class="rows" style="justify-content:center; gap:14px">
+      <h2 style="font-size:38px">Um sistema de design com uma regra desconfortável.</h2>
+      <div class="quote" style="font-size:22px">“O lime só existe quando faz trabalho. Enfeite com lime é falha.”<cite>DESIGN.md · teste do acento</cite></div>
+      <ul class="clean">
+        <li><b>Três famílias, três funções:</b> Manrope (estrutura), JetBrains Mono (instrumentação), Playfair (voz editorial). Nenhuma faz o trabalho da outra.</li>
+        <li><b>Token é a única fonte.</b> Nenhum hex em componente; <code>check-theme-tokens</code> compara a cópia com o original e falha se derivar.</li>
+        <li><b>Responsivo com prova:</b> 390 / 768 / 1440 e seis asserções no Playwright — overflow, alvo de 44px, piso de 13px, CTA alcançável.</li>
+      </ul>
+    </div>
+    <div class="rows" style="gap:12px; justify-content:center">
+      <div class="card tight"><div class="k">surfaces · profundidade</div>
+        <div style="display:flex; gap:6px; margin-top:4px">
+          <div style="flex:1; height:44px; border-radius:4px; background:#0A0D12; border:1px solid #1E2633"></div>
+          <div style="flex:1; height:44px; border-radius:4px; background:#11151C; border:1px solid #1E2633"></div>
+          <div style="flex:1; height:44px; border-radius:4px; background:#181E27; border:1px solid #2D384B"></div>
+          <div style="flex:1; height:44px; border-radius:4px; background:#1D2025; border:1px solid #2D384B"></div>
+          <div style="flex:1; height:44px; border-radius:4px; background:#272A30; border:1px solid #2D384B"></div>
+        </div>
+      </div>
+      <div class="card tight"><div class="k">signals · significado</div>
+        <div style="display:flex; gap:6px; margin-top:4px">
+          <div style="flex:1; height:44px; border-radius:4px; background:#BAF336"></div>
+          <div style="flex:1; height:44px; border-radius:4px; background:#45DFA4"></div>
+          <div style="flex:1; height:44px; border-radius:4px; background:#93C5FD"></div>
+          <div style="flex:1; height:44px; border-radius:4px; background:#FFB4AB"></div>
+        </div>
+        <p style="font-size:12.5px">ação · sucesso · taxonomia · falha — um por tela</p>
+      </div>
+      <div class="card"><div class="k">tipografia</div>
+        <div style="font-size:30px; font-weight:800; letter-spacing:-.03em; line-height:1.1">Manrope 800</div>
+        <div class="mono" style="font-size:13px; letter-spacing:.08em; color:var(--lime)">JETBRAINS MONO · LABEL TECHNICAL</div>
+        <div style="font-family:var(--font-editorial); font-style:italic; font-size:22px">Playfair, com parcimônia.</div>
+      </div>
+      <p class="small">Esta apresentação usa os mesmos tokens do produto — o deck é feito do design system, não sobre ele.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Design (45s).</b> Mostre os swatches e diga: “isto não é decoração, é contrato de leitura: superfície dá profundidade, cor dá significado”.</p>
+    <p>Se perguntarem de acessibilidade: contraste AA provado por teste que lê os tokens, e piso de 13px auditado no navegador.</p>
+  </aside>
+</section>
+
+<!-- 17 ─ STITCH ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Stitch: design com IA">
+  <div class="shead">
+    <div class="eyebrow">16 · design gerado, design aprovado</div>
+    <div class="tag">google stitch</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto auto 1fr; gap:18px">
+    <h2 style="font-size:38px">A IA desenhou as telas. Eu reprovei metade do que ela inventou.</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px">
+      <figure class="shot" style="aspect-ratio:16/9" data-full="../design/stitch/00-home-antes-da-edicao.png">
+        <div class="bar"><i></i><i></i><i></i><em>v1 · reprovada</em></div>
+        <img src="assets/shots/antes.jpg" alt="Home v1 gerada pelo Stitch">
+        <div class="cap" style="color:var(--err)">INSS · CIP/STR · hash · CET 18,4% · margem</div>
+      </figure>
+      <figure class="shot" style="aspect-ratio:16/9" data-full="../design/stitch/01-home.png">
+        <div class="bar"><i></i><i></i><i></i><em>v2 · aprovada</em></div>
+        <img src="assets/shots/home.jpg" alt="Home aprovada">
+        <div class="cap" style="color:var(--mint)">só o que a API prova</div>
+      </figure>
+    </div>
+    <div class="grid3" style="align-content:start">
+      <div class="card" style="border-color:rgba(255,180,171,.3)"><div class="k">o que a IA inventou</div>
+        <p style="font-size:13.5px">Protocolo <code>STR-2024-X11</code>, <code>worker-node-2b</code>, “≈4,2 s” de resposta, hash no rodapé: dado regulatório plausível e inexistente.</p></div>
+      <div class="card lime"><div class="k">a lei que nasceu daí</div>
+        <p style="color:var(--text); font-size:13.5px"><b>Zero dado inventado.</b> A UI só mostra o que a API prova. Painel que não lê o banco é uma mentira com sinal de porcentagem.</p></div>
+      <div class="card mint"><div class="k">efeito colateral bom</div>
+        <p style="font-size:13.5px">As telas reprovadas viraram requisito: “despertar”, “ETA aprendida” e skeleton saíram do desenho e entraram na engenharia.</p></div>
+    </div>
+    <p class="small" style="margin-top:-4px">7 telas geradas no Stitch com design system próprio, aprovadas <b>uma a uma</b>; depois 10 telas do app (busca, simulador, atendimento). Clique numa imagem para abrir a página inteira.</p>
+  </div>
+  <aside class="notes">
+    <p><b>Momento “uau” honesto (70s).</b> Conte a cena: a primeira geração veio linda — e cheia de dado regulatório falso. A decisão foi reprovar a arte, não implementar a mentira.</p>
+    <p>Clique numa das imagens para abrir a página inteira. Isso mostra que existe auditoria visual, não só opinião.</p>
+  </aside>
+</section>
+
+<!-- 18 ─ HOME ──────────────────────────────────────────────── -->
+<section class="slide" data-title="Home">
+  <div class="shead">
+    <div class="eyebrow">17 · telas aprovadas · 01/07</div><div class="tag">home · uma porta</div>
+  </div>
+  <div class="main" style="grid-template-columns:430px 1fr; gap:28px">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h3 style="font-size:30px">Uma porta, um verbo, zero métrica inventada.</h3>
+      <ul class="clean">
+        <li><b>Um CTA só.</b> “Iniciar portabilidade”. O resto é explicação, não navegação.</li>
+        <li><b>Stepper de 4 etapas</b> com estado atual — o operador sabe onde está antes de clicar.</li>
+        <li><b>Três garantias em português claro:</b> consentimento, idempotência, trilha imutável.</li>
+      </ul>
+      <div class="card flat" style="border-left:2px solid var(--mint); border-radius:0; padding:8px 0 8px 16px">
+        <p style="font-size:14.5px; color:var(--text)"><b>Na engenharia:</b> a home é 100% estática e existe um teste que prova isso. Ela abre mesmo com a API dormindo — é a diferença entre “site fora” e “serviço acordando”.</p>
+      </div>
+    </div>
+    <figure class="shot ratio" data-full="../design/stitch/01-home.png">
+      <div class="bar"><i></i><i></i><i></i><em>consigport.app /</em></div>
+      <img src="assets/shots/home.jpg" alt="Home aprovada">
+      <div class="cap">hero 64px · stepper · garantias</div>
+    </figure>
+  </div>
+  <aside class="notes">
+    <p><b>Tela 1 (25s).</b> “A porta única. A versão anterior tinha quatro CTAs — nenhum era o principal. Agora existe um.”</p>
+  </aside>
+</section>
+
+<!-- 19 ─ AUTORIZAR ──────────────────────────────────────────── -->
+<section class="slide" data-title="Autorizar">
+  <div class="shead">
+    <div class="eyebrow">17 · telas aprovadas · 02/07</div><div class="tag">autorizar · opt-in</div>
+  </div>
+  <div class="main" style="grid-template-columns:430px 1fr; gap:28px">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h3 style="font-size:30px">Dois campos. A regra escrita na tela.</h3>
+      <ul class="clean">
+        <li><b>Beneficiário + convênio.</b> Nada além disso — o consentimento é do par, não do usuário.</li>
+        <li><b>“Nenhuma consulta é feita antes do consentimento”</b> impresso no formulário, não no manual.</li>
+        <li><b>Repetir não duplica:</b> <code>200</code> com “o consentimento já estava registrado”.</li>
+      </ul>
+      <div class="card flat" style="border-left:2px solid var(--mint); border-radius:0; padding:8px 0 8px 16px">
+        <p style="font-size:14.5px; color:var(--text)"><b>Na engenharia:</b> server action com validação Zod; erro traduzido pelo <code>code</code> do servidor; falha da Central vira mensagem nomeada, nunca “algo deu errado”.</p>
+      </div>
+    </div>
+    <figure class="shot ratio" data-full="../design/stitch/02-autorizar.png">
+      <div class="bar"><i></i><i></i><i></i><em>consigport.app /autorizacao</em></div>
+      <img src="assets/shots/autorizar.jpg" alt="Tela de autorização">
+      <div class="cap">etapa 01/04 · validação local · nota de consentimento</div>
+    </figure>
+  </div>
+  <aside class="notes">
+    <p><b>Tela 2 (25s).</b> Se tiver tempo, demonstre aqui: BEN-001 + AGR-001 → “Convênio autorizado” e a tela muda sozinha para a agenda.</p>
+  </aside>
+</section>
+
+<!-- 20 ─ AGENDA ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Agenda">
+  <div class="shead">
+    <div class="eyebrow">17 · telas aprovadas · 03/07</div><div class="tag">agenda · elegibilidade</div>
+  </div>
+  <div class="main" style="grid-template-columns:430px 1fr; gap:28px">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h3 style="font-size:30px">O dado denso tratado como cidadão de primeira classe.</h3>
+      <ul class="clean">
+        <li><b>Tabela hairline, numérico mono.</b> Valor, data e situação alinhados para comparação.</li>
+        <li><b>Parcela inelegível não desaparece:</b> fica visível e desabilitada com o motivo.</li>
+        <li><b>Total recalcula a cada seleção</b> e a seleção viaja na URL — a tela é endereçável.</li>
+      </ul>
+      <div class="card flat" style="border-left:2px solid var(--mint); border-radius:0; padding:8px 0 8px 16px">
+        <p style="font-size:14.5px; color:var(--text)"><b>Na engenharia:</b> a agenda vem da Central filtrada por <code>OPEN</code>; sem opt-in a API devolve <code>403 AUTHORIZATION_REQUIRED</code> e a tela oferece o atalho para autorizar.</p>
+      </div>
+    </div>
+    <figure class="shot ratio" data-full="../design/stitch/03-agenda.png">
+      <div class="bar"><i></i><i></i><i></i><em>consigport.app/agenda?beneficiaryId=BEN-001</em></div>
+      <img src="assets/shots/agenda.jpg" alt="Agenda de descontos">
+      <div class="cap">PAR-001 450,00 · PAR-002 300,00 · PAR-003 inelegível</div>
+    </figure>
+  </div>
+  <aside class="notes">
+    <p><b>Tela 3 (30s).</b> Esta é a tela que ganha o cliente: mostra que o sistema conhece a regra de negócio (elegibilidade) e não só lê um JSON.</p>
+  </aside>
+</section>
+
+<!-- 21 ─ PORTABILIDADE ──────────────────────────────────────── -->
+<section class="slide" data-title="Portabilidade">
+  <div class="shead">
+    <div class="eyebrow">17 · telas aprovadas · 04/07</div><div class="tag">portabilidade · envio</div>
+  </div>
+  <div class="main" style="grid-template-columns:430px 1fr; gap:28px">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h3 style="font-size:30px">Resumo antes do envio — e idempotência explicada em uma frase.</h3>
+      <ul class="clean">
+        <li><b>Snapshot do que está sendo levado:</b> parcelas somadas, sem surpresa depois.</li>
+        <li><b><code>Idempotency-Key</code> visível</b> na tela: o operador entende por que pode tentar de novo.</li>
+        <li><b>Erros nomeados:</b> <code>409</code> conflito, <code>422</code> parcela inelegível, <code>503</code> Central indisponível.</li>
+      </ul>
+      <div class="card flat" style="border-left:2px solid var(--mint); border-radius:0; padding:8px 0 8px 16px">
+        <p style="font-size:14.5px; color:var(--text)"><b>Na engenharia:</b> o <code>202</code> volta antes da confirmação. A tela não espera — ela entrega protocolo e leva o operador para o acompanhamento.</p>
+      </div>
+    </div>
+    <figure class="shot ratio" data-full="../design/stitch/04-portabilidade.png">
+      <div class="bar"><i></i><i></i><i></i><em>consigport.app/portabilidade?installments=PAR-001</em></div>
+      <img src="assets/shots/portabilidade.jpg" alt="Tela de portabilidade">
+      <div class="cap">conta de recebimento · chave de idempotência · confirmação</div>
+    </figure>
+  </div>
+  <aside class="notes">
+    <p><b>Tela 4 (25s).</b> Se puder, mostre o duplo clique: mesma chave, sem segunda operação. É a prova visível da idempotência.</p>
+  </aside>
+</section>
+
+<!-- 22 ─ STATUS ─────────────────────────────────────────────── -->
+<section class="slide" data-title="Operações">
+  <div class="shead">
+    <div class="eyebrow">17 · telas aprovadas · 05/07</div><div class="tag">status · polling</div>
+  </div>
+  <div class="main" style="grid-template-columns:430px 1fr; gap:28px">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h3 style="font-size:30px">A espera é um estado de produto, não um spinner.</h3>
+      <ul class="clean">
+        <li><b>Steps derivados dos dados:</b> o que já aconteceu, o que está acontecendo, o que falta.</li>
+        <li><b>Polling a cada 2 s</b> honrando o <code>Retry-After</code>; para no estado terminal.</li>
+        <li><b>Conclusão tem próximo passo.</b> “Encerrada” com a trilha a um clique.</li>
+      </ul>
+      <div class="card flat" style="border-left:2px solid var(--mint); border-radius:0; padding:8px 0 8px 16px">
+        <p style="font-size:14.5px; color:var(--text)"><b>Na engenharia:</b> a confirmação muda a conta de recebimento na mesma transação do evento <code>ACCOUNT_UPDATED</code> — status e trilha nunca divergem.</p>
+      </div>
+    </div>
+    <figure class="shot ratio" data-full="../design/stitch/05-status.png">
+      <div class="bar"><i></i><i></i><i></i><em>consigport.app/operacoes?operationId=…</em></div>
+      <img src="assets/shots/status.jpg" alt="Painel de status da operação">
+      <div class="cap">PRT-20261129-0001 · em andamento → concluída</div>
+    </figure>
+  </div>
+  <aside class="notes">
+    <p><b>Tela 5 (25s).</b> O ponto de UX: “a tela muda sozinha”. O operador não atualiza nada.</p>
+  </aside>
+</section>
+
+<!-- 23 ─ AUDITORIA ──────────────────────────────────────────── -->
+<section class="slide" data-title="Auditoria">
+  <div class="shead">
+    <div class="eyebrow">17 · telas aprovadas · 06/07</div><div class="tag">auditoria · trilha</div>
+  </div>
+  <div class="main" style="grid-template-columns:430px 1fr; gap:28px">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h3 style="font-size:30px">A trilha legível por um humano — e auditável pelo banco.</h3>
+      <ul class="clean">
+        <li><b>Eventos agrupados por etapa</b>, com rail e ícone; transição visível de → para.</li>
+        <li><b>Detalhe expansível</b> traz o payload bruto da Central: diagnóstico sem abrir log.</li>
+        <li><b>Nota de imutabilidade na tela</b> — o operador sabe que aquilo não é editável.</li>
+      </ul>
+      <div class="card flat" style="border-left:2px solid var(--mint); border-radius:0; padding:8px 0 8px 16px">
+        <p style="font-size:14.5px; color:var(--text)"><b>Na engenharia:</b> lida no servidor, em ordem cronológica, sem endpoint de escrita. O trigger do PostgreSQL recusa qualquer mutação.</p>
+      </div>
+    </div>
+    <figure class="shot ratio" data-full="../design/stitch/06-auditoria.png">
+      <div class="bar"><i></i><i></i><i></i><em>consigport.app/auditoria?operationId=…</em></div>
+      <img src="assets/shots/auditoria.jpg" alt="Trilha de auditoria">
+      <div class="cap">evento → transição → payload da Central</div>
+    </figure>
+  </div>
+  <aside class="notes">
+    <p><b>Tela 6 (25s).</b> Frase: “isso não é tela de debug, é tela de operação — L3 vive disso”.</p>
+  </aside>
+</section>
+
+<!-- 24 ─ DESPERTAR ─────────────────────────────────────────── -->
+<section class="slide" data-title="Despertar">
+  <div class="shead">
+    <div class="eyebrow">17 · telas aprovadas · 07/07</div><div class="tag">despertar · free tier</div>
+  </div>
+  <div class="main" style="grid-template-columns:430px 1fr; gap:28px">
+    <div class="rows" style="justify-content:center; gap:16px">
+      <h3 style="font-size:30px">O plano free virou requisito de UX — não desculpa.</h3>
+      <ul class="clean">
+        <li><b>Silêncio não é erro.</b> 502/503/504 sem payload do contrato = “serviço acordando”, não “quebrou”.</li>
+        <li><b>ETA aprendida:</b> média dos 5 últimos despertares em <code>localStorage</code>, clamp 15–90 s.</li>
+        <li><b>Fila de reexecução:</b> o envio feito durante o sono roda uma vez quando a API acorda.</li>
+      </ul>
+      <div class="card flat" style="border-left:2px solid var(--mint); border-radius:0; padding:8px 0 8px 16px">
+        <p style="font-size:14.5px; color:var(--text)"><b>Na engenharia:</b> um único <code>role=status</code> no shell anuncia o estado — a ilha não anuncia de novo. Acessibilidade também é arquitetura.</p>
+      </div>
+    </div>
+    <figure class="shot ratio" data-full="../design/stitch/07-despertar.png">
+      <div class="bar"><i></i><i></i><i></i><em>consigport.app quando o Render está dormindo</em></div>
+      <img src="assets/shots/despertar.jpg" alt="Estado de despertar dos serviços">
+      <div class="cap">ETA ~40 s · checagem a cada 2 s · agenda em skeleton</div>
+    </figure>
+  </div>
+  <aside class="notes">
+    <p><b>Tela 7 (30s).</b> Conte o achado de campo: a API levou 118 s para bootar e a tela dizia “algo quebrou do nosso lado”. Depois da correção, o mesmo evento virou “acordando, ~40 s”.</p>
+  </aside>
+</section>
+
+<!-- 25 ─ QUALIDADE ─────────────────────────────────────────── -->
+<section class="slide" data-title="Qualidade">
+  <div class="shead">
+    <div class="eyebrow mint">18 · prova, não promessa</div><div class="tag">qualidade</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto auto 1fr">
+    <h2 style="font-size:42px">Nenhum número aqui foi digitado à mão no README.</h2>
+    <div class="grid4">
+      <div class="card"><div class="k">backend + mock</div><div class="v" style="font-size:44px; font-weight:700">521</div><p>testes JUnit + ArchUnit + Testcontainers</p></div>
+      <div class="card"><div class="k">frontend</div><div class="v" style="font-size:44px; font-weight:700">316</div><p>Vitest em 45 arquivos · lint · typecheck · build</p></div>
+      <div class="card"><div class="k">e2e</div><div class="v" style="font-size:44px; font-weight:700">60</div><p>10 specs × chromium, firefox e mobile 390px</p></div>
+      <div class="card lime"><div class="k">cobertura do núcleo</div><div class="v" style="font-size:44px; font-weight:700">98,1%</div><p>linhas · 99,7% branches · portão em 80%</p></div>
+    </div>
+    <div style="display:grid; grid-template-columns:1.15fr .85fr; gap:22px; align-content:start; min-height:0">
+      <table>
+        <tr><th>o que cada camada prova</th><th>ferramenta</th><th>número</th></tr>
+        <tr><td>Contrato estático e breaking change</td><td>Spectral + oasdiff</td><td class="num">0 erro</td></tr>
+        <tr><td>Contrato dinâmico (propriedade)</td><td>Schemathesis</td><td class="num">94 casos</td></tr>
+        <tr><td>Jornada no navegador de verdade</td><td>Playwright</td><td class="num">3 browsers</td></tr>
+        <tr><td>Carga e latência</td><td>k6 (5 VUs / 50 VUs)</td><td class="num">p95 &lt; 800 ms</td></tr>
+        <tr><td>Segurança e dependências</td><td>Gitleaks · Trivy · audit · Dependabot</td><td class="num">0 crítico</td></tr>
+        <tr><td>Arquitetura não foi furada</td><td>ArchUnit</td><td class="num">build</td></tr>
+      </table>
+      <div class="rows" style="gap:12px">
+        <div class="card mint"><div class="k">o teste que mais valeu</div><p style="color:var(--text); font-size:14.5px">O ciclo de vida completo contra PostgreSQL real, com rollback da trilha: <code>CREATED → COMPLETED</code>, <code>CREATED → REJECTED</code> e a prova de que o evento não é gravado se a transação falha.</p></div>
+        <div class="card"><div class="k">o teste que ninguém escreve</div><p style="font-size:14px">Contraste AA lendo os tokens do tema, e geometria mobile: <code>scrollWidth ≤ clientWidth</code> a 390px, alvo de 44px, piso de 13px.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Qualidade (50s).</b> “O que me dá sono não é ter teste — é ter teste que não prova nada. Cada linha desta tabela roda no PR ou no nightly.”</p>
+    <p>521 = 482 backend + 39 mock. Se perguntarem do E2E: 60 testes, 3 projetos, incluindo erro 409/422/400/404 e três idiomas.</p>
+  </aside>
+</section>
+
+<!-- 26 ─ ENTREGA ───────────────────────────────────────────── -->
+<section class="slide" data-title="Entrega">
+  <div class="shead">
+    <div class="eyebrow">19 · entrega contínua</div><div class="tag">ci/cd</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto auto 1fr">
+    <h2 style="font-size:40px">Do commit à produção sem ninguém digitando comando no servidor.</h2>
+    <div class="flow">
+      <div class="node"><div class="t">PR</div><div class="d">task → develop</div></div><div class="arw">→</div>
+      <div class="node on"><div class="t">13 checks</div><div class="d">todos verdes</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">release-please</div><div class="d">PR + tag + changelog</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">GHCR</div><div class="d">imagens por digest</div></div><div class="arw">→</div>
+      <div class="node"><div class="t">Render + Vercel</div><div class="d">api · mock · db · front</div></div><div class="arw">→</div>
+      <div class="node on"><div class="t">smoke público</div><div class="d">6 testes no ar</div></div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px; align-content:start; min-height:0">
+      <div class="rows" style="gap:12px">
+        <div class="card"><div class="k">produção real</div><h4>consigport.marcelinosandroni.com</h4><p>Jornada completa provada no navegador contra a stack pública: autorizar → agenda → portabilidade → operação concluída → trilha.</p></div>
+        <div class="card"><div class="k">vigia</div><h4>Smoke no CD + nightly</h4><p>Depois do deploy e toda noite: 6 testes contra a stack pública. A vigilância avisa antes do avaliador — e já achou 13 CVEs.</p></div>
+      </div>
+      <div class="rows" style="gap:12px">
+        <div class="card"><div class="k">staging sob demanda</div><h4>Sobe e desce por comando</h4><p><code>render-staging-up.sh</code> / <code>down.sh</code>, banco externo no Supabase, preview da Vercel com SSO. Cota free dividida — staging não fica de pé à toa.</p></div>
+        <div class="card" style="border-color:rgba(255,216,146,.3)"><div class="k">a lição que quase derrubou o ciclo</div><p style="font-size:14px; color:var(--text)">O Supabase entrega conexão direta <b>IPv6-only</b>; o Render não tem egresso IPv6. O boot morria com <code>Connection refused</code> — a rota virou o pooler IPv4. Diagnóstico por <code>getaddrinfo</code>, não por tentativa e erro.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Entrega (45s).</b> “Ninguém faz deploy à mão: o release-please cria tag, o digest vai para o GHCR, o Render puxa. Produção exige aprovação humana no ambiente — a IA não promove sozinha.”</p>
+    <p>A história do IPv6 vale ouro numa plateia de infra.</p>
+  </aside>
+</section>
+
+<!-- 27 ─ O QUE A IA ERROU ──────────────────────────────────── -->
+<section class="slide" data-title="O que a IA errou">
+  <div class="shead">
+    <div class="eyebrow" style="color:var(--err)">20 · o que ninguém coloca no slide</div><div class="tag">honestidade</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto 1fr">
+    <h2 style="font-size:40px">Cinco erros que a IA cometeu — e o que cada um virou.</h2>
+    <table>
+      <tr><th style="width:27%">erro</th><th style="width:37%">como apareceu</th><th>o que virou</th></tr>
+      <tr><td>Atribuição de modelo errada</td><td>O log dizia um modelo; o commit era de outro harness.</td><td>Correção registrada no diário; trailer passou a espelhar a sessão real.</td></tr>
+      <tr><td>13 CVEs na imagem (7 críticas)</td><td>O nightly rodou pela primeira vez e reprovou o próprio build.</td><td>11 fechadas por override cirúrgico (tomcat, jackson); 2 viraram task de migração ao Spring 7, com <code>.trivyignore</code> datado.</td></tr>
+      <tr><td>502 HTML tratado como erro de negócio</td><td>Cold start de 118 s; a tela dizia “algo quebrou do nosso lado”.</td><td>Doutrina do silêncio: resposta sem payload do contrato = acordando, não falha.</td></tr>
+      <tr><td>Contrato mais frouxo que a API</td><td><code>400</code>, <code>403</code> e <code>503</code> existem no código e não no YAML.</td><td>Dívida aberta no BACKLOG com o motivo — e o fuzzing desligado até resolver.</td></tr>
+      <tr><td>Explorador erra por omissão</td><td>Um agente de análise listou 14 de 17 dependências do pom e “jurou” que era tudo.</td><td>Contagem explícita (<code>arquivo:linha</code>) como regra de aceite de relatório de agente.</td></tr>
+    </table>
+    <p class="small" style="margin-top:6px">O padrão: <b>a IA não mente de propósito — ela preenche lacuna.</b> A resposta é sempre a mesma: fechar a lacuna com spec, teste ou dado real.</p>
+  </div>
+  <aside class="notes">
+    <p><b>Honestidade (60s).</b> Esta slide é o que faz a apresentação ser levada a sério. Não leia a tabela: conte duas — o CVE do nightly e o 502 do cold start. As outras ficam para pergunta.</p>
+    <p>Se o tempo apertar, esta é a slide que você <b>não</b> corta.</p>
+  </aside>
+</section>
+
+<!-- 28 ─ TRAJETÓRIA / NÚMEROS ───────────────────────────────── -->
+<section class="slide" data-title="Trajetória">
+  <div class="shead">
+    <div class="eyebrow">21 · a trajetória em três dias</div><div class="tag">linha do tempo</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto 1fr auto">
+    <h2 style="font-size:40px">Cada fase terminou em tag — e toda tag passou pelo mesmo portão.</h2>
+    <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:10px; align-content:start">
+      <div class="card tight"><div class="k">26/11</div><h4>Fundação</h4><p>Docker, contratos, CI/CD, harness. <b class="mono hl">v0.1.0</b><br>12 tasks</p></div>
+      <div class="card tight"><div class="k">26/11</div><h4>Central mock</h4><p>202/204, HMAC, caos determinístico. <b class="mono hl">v0.2.0</b><br>7 tasks</p></div>
+      <div class="card tight"><div class="k">28/11</div><h4>Backend core</h4><p>DDD, hexagonal, ACL, polling. <b class="mono hl">v0.3.0</b><br>18 tasks</p></div>
+      <div class="card tight"><div class="k">28/11</div><h4>Frontend RSC</h4><p>Ilhas, i18n, fluxo completo. <b class="mono hl">v0.4.0</b><br>10 tasks</p></div>
+      <div class="card tight"><div class="k">29/11</div><h4>Qualidade</h4><p>E2E, k6, segurança, entrega. <b class="mono hl">v1.0.0</b><br>7 tasks</p></div>
+      <div class="card tight"><div class="k">01/12</div><h4>Produto</h4><p>Stitch, despertar, staging. <b class="mono hl">v1.1.0</b><br>16 tasks</p></div>
+    </div>
+    <div class="grid4" style="align-content:end">
+      <div class="kpi"><div class="u">commits</div><div class="v">323</div></div>
+      <div class="kpi"><div class="u">pull requests</div><div class="v">83</div></div>
+      <div class="kpi"><div class="u">sessões de ia registradas</div><div class="v">86</div></div>
+      <div class="kpi"><div class="u">linhas de código</div><div class="v">55k</div></div>
+    </div>
+    <p class="small">três dias de execução em seis de calendário · 70 tasks em 6 fases · 86 documentos com link validado no CI · 725 arquivos versionados · depois da v1.1.0 o projeto seguiu com specs do app (busca, simulador, atendimento) e reestruturação de módulos — já em 07/12.</p>
+  </div>
+  <aside class="notes">
+    <p><b>Trajetória (40s).</b> Não leia a tabela: mostre o ritmo — duas fases por dia, cada uma com tag. “Não é velocidade de digitação, é velocidade de decisão.”</p>
+    <p>Se pedirem “três dias é realista?”: com spec pronta, sim; sem spec, não — e é isso que a apresentação defende. Três dias de execução; seis de calendário entre o primeiro commit e a v1.1.0.</p>
+  </aside>
+</section>
+
+<!-- 29 ─ LIÇÕES ────────────────────────────────────────────── -->
+<section class="slide" data-title="Lições">
+  <div class="shead">
+    <div class="eyebrow mint">22 · lições</div><div class="tag">lições</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="gap:12px">
+      <h2 style="font-size:40px">Cinco regras que eu aplicaria de novo amanhã.</h2>
+      <ol class="steps">
+        <li><b>O método é o produto; o modelo é commodity.</b> Troquei de modelo três vezes; o harness não mudou uma linha.</li>
+        <li><b>Portão automatizado &gt; instrução no prompt.</b> Regra que depende de disciplina humana é regra que vai falhar na sexta-feira.</li>
+        <li><b>Tarefa pequena é o único controle de qualidade que escala.</b> Grande, ninguém revisa — nem humano, nem agente.</li>
+        <li><b>A IA preenche lacuna com invenção.</b> Feche a lacuna com spec, ou com dado real. Não com confiança.</li>
+        <li><b>Humano onde dói:</b> risco de produção, contrato e promoção de release. O resto pode ser automático.</li>
+      </ol>
+    </div>
+    <div class="rows" style="gap:12px; justify-content:center">
+      <div class="card" style="border-color:rgba(255,216,146,.3)"><div class="k">o que eu faria diferente</div>
+        <p style="font-size:14px">Spotless desde o dia 1 (o portão existia, o plugin não). Declarar <b>todas</b> as respostas no contrato na primeira versão. E lock distribuído no worker antes de comemorar o k6.</p></div>
+      <div class="card lime"><div class="k">a pergunta que fica</div>
+        <p style="color:var(--text); font-size:15px">Se a IA escreve o código, o que sobra para o engenheiro? <b>Especificar, decidir e provar.</b> É mais difícil do que digitar — e é por isso que funciona.</p></div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Lições (40s).</b> Fale as duas primeiras devagar; as outras três são leitura. Termine com a pergunta que fica — ela prepara o fechamento.</p>
+  </aside>
+</section>
+
+<!-- 30 ─ FECHAMENTO ────────────────────────────────────────── -->
+<section class="slide" data-title="Fechamento">
+  <div class="shead">
+    <div class="eyebrow">23 · obrigado</div><div class="tag">perguntas</div>
+  </div>
+  <div class="main" style="grid-template-columns:1fr .82fr; gap:40px">
+    <div class="rows" style="justify-content:center; gap:22px">
+      <h1 style="font-size:64px">Três dias,<br>70 tasks,<br>zero token pago.</h1>
+      <p class="lead">O que está no ar não é uma demo de IA: é uma plataforma com contrato, auditoria imutável e 13 portões por PR. A IA foi o teclado — o método foi a mão.</p>
+    </div>
+    <div class="rows" style="justify-content:center; gap:10px">
+      <div class="card"><div class="k">repositório</div><h4 class="mono" style="font-size:16.5px">github.com/marcelinosandroni/consigport-platform</h4></div>
+      <div class="card"><div class="k">produção</div><h4 class="mono" style="font-size:16.5px">consigport.marcelinosandroni.com</h4><p style="font-size:13.5px">Vercel · cota free · central simulada em <span class="mono">payrollhub.marcelinosandroni.com</span></p></div>
+      <div class="card"><div class="k">api pública</div><h4 class="mono" style="font-size:16.5px">/v3/api-docs · /swagger-ui.html</h4></div>
+      <div class="card lime"><div class="k">para levar</div>
+        <p style="color:var(--text); font-size:14px"><code>SDD/</code> — o método</p>
+        <p style="color:var(--text); font-size:14px"><code>docs/adr/</code> — 6 decisões com trade-off</p>
+        <p style="color:var(--text); font-size:14px"><code>docs/ai-harness/</code> — 86 sessões auditáveis</p></div>
+      <p class="small">Este deck também foi gerado por agente, com os tokens do produto: fonte única, uma task, evidência no fim.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><b>Fechamento (30s).</b> Pare de falar depois da frase “a IA foi o teclado, o método foi a mão”. Abra para perguntas.</p>
+    <p>Se a reunião for de avaliação técnica, a primeira pergunta costuma ser “e se o modelo errar?” — responda com a slide 27, não com teoria.</p>
+  </aside>
+</section>
+
+<!-- 31 ─ APÊNDICE A1 · stack e testes Java ────────────────── -->
+<section class="slide" data-title="Apêndice · rodar a stack">
+  <div class="shead">
+    <div class="eyebrow dim">apêndice a · como rodar</div><div class="tag">backend · java 21</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="gap:12px">
+      <h3 style="font-size:26px">Com Docker — ou direto no Java, sem container</h3>
+      <pre><span class="c"># tudo de uma vez: postgres, central mock, backend, frontend</span>
+docker compose up -d --build --wait --wait-timeout 300
+docker compose ps        <span class="c"># 4 serviços healthy</span>
+<span class="c"># front :5173 · api :8080 · central mock :8081 · painel :5174</span></pre>
+      <pre><span class="c"># sem Docker: sobe só o banco e roda os dois jars na mão</span>
+docker compose up -d postgres
+./mvnw -pl central-convenios-mock-api spring-boot:run   <span class="c"># :8081</span>
+./mvnw -pl backend spring-boot:run                      <span class="c"># :8080</span>
+<span class="c"># .env na raiz: DATABASE_URL, HMAC_SECRET, CENTRAL_BASE_URL</span>
+<span class="c"># fora do compose: CENTRAL_BASE_URL=http://localhost:8081</span></pre>
+    </div>
+    <div class="rows" style="gap:12px; justify-content:center">
+      <h3 style="font-size:26px">Testes do Java</h3>
+      <pre><span class="c"># suíte completa do reactor (backend 482 + mock 39)</span>
+./mvnw -B verify
+
+<span class="c"># só o backend: unit + ArchUnit</span>
+./mvnw -pl backend test
+
+<span class="c"># só a fronteira arquitetural</span>
+./mvnw -pl backend test -Dtest=HexagonalArchitectureTest</pre>
+      <div class="card tight"><div class="k">o que o verify cobre</div>
+        <p style="font-size:13.5px">JUnit 5 + AssertJ, ArchUnit (domínio sem Spring/JPA), Testcontainers com PostgreSQL 16 real e o portão JaCoCo de 80% de linhas e branches — o núcleo está em 98%.</p></div>
+      <div class="card tight"><div class="k">reports</div>
+        <p style="font-size:13.5px" class="mono">backend/target/site/jacoco/index.html · target/surefire-reports</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Slide de apoio. Se alguém pedir para rodar na hora: docker compose é o caminho curto; o Java direto serve para mostrar que a aplicação não depende do container.</p></aside>
+</section>
+
+<!-- 32 ─ APÊNDICE A2 · frontend, swagger e domínios ───────────── -->
+<section class="slide" data-title="Apêndice · front, swagger, domínios">
+  <div class="shead">
+    <div class="eyebrow dim">apêndice a · como rodar</div><div class="tag">frontend · react 19</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="gap:12px">
+      <h3 style="font-size:26px">Frontend: rodar, testar e gerar tipos</h3>
+      <pre>pnpm install --prefix frontend
+pnpm --prefix frontend dev          <span class="c"># http://localhost:5173</span>
+
+<span class="c"># qualidade</span>
+pnpm --prefix frontend typecheck    <span class="c"># tsc --noEmit</span>
+pnpm --prefix frontend lint         <span class="c"># eslint</span>
+pnpm --prefix frontend test:unit    <span class="c"># vitest (316 testes)</span>
+pnpm --prefix frontend test:coverage
+
+<span class="c"># e2e: playwright, 3 projetos (chromium, firefox, mobile 390px)</span>
+pnpm --prefix frontend test:e2e
+
+<span class="c"># tipos do contrato — o cliente não é escrito à mão</span>
+pnpm --prefix frontend generate:types</pre>
+    </div>
+    <div class="rows" style="gap:12px; justify-content:center">
+      <div class="card tight"><div class="k">swagger local</div>
+        <p class="mono" style="font-size:13.5px; color:var(--text)">localhost:8080/swagger-ui.html<br>localhost:8080/v3/api-docs<br>localhost:8081/swagger-ui.html <span style="color:var(--sec)">(central mock)</span></p></div>
+      <div class="card tight"><div class="k">domínios</div>
+        <table style="font-size:13px">
+          <tr><td class="mono" style="font-weight:400; color:var(--lime)">consigport.marcelinosandroni.com</td><td>produção · Vercel</td></tr>
+          <tr><td class="mono" style="font-weight:400">consigport.dev.marcelinosandroni.com</td><td>DEV · branch develop</td></tr>
+          <tr><td class="mono" style="font-weight:400">payrollhub.marcelinosandroni.com</td><td>central simulada (mock)</td></tr>
+        </table></div>
+      <div class="card tight"><div class="k">se o front não falar com a api</div>
+        <p style="font-size:13.5px"><code>VITE_API_BASE_URL</code> é embutida no build. Local: <code>http://localhost:8080</code>. No domínio de produção o mesmo host serve os dois, então o path vai por <code>/api</code>.</p></div>
+    </div>
+  </div>
+  <aside class="notes"><p>Slide de apoio. Se pedirem demonstração ao vivo, o caminho curto é <code>docker compose up</code> e abrir o domínio de produção — o local só vale se o notebook estiver com a stack quente.</p></aside>
+</section>
+
+<!-- 33 ─ APÊNDICE B ────────────────────────────────────────── -->
+<section class="slide" data-title="Apêndice · ADRs">
+  <div class="shead">
+    <div class="eyebrow dim">apêndice b · decisões registradas</div><div class="tag">6 adrs</div>
+  </div>
+  <div class="main" style="grid-template-rows:auto 1fr">
+    <h3 style="font-size:28px">Seis decisões, cada uma com o custo assumido</h3>
+    <table>
+      <tr><th style="width:9%">adr</th><th style="width:30%">decisão</th><th>trade-off que aceitei</th></tr>
+      <tr><td>0001</td><td>Hexagonal + DDD + ACL + mock isolado</td><td>Mais linhas de mapeamento e mais arquivos por task; em troca, domínio testável sem o terceiro.</td></tr>
+      <tr><td>0002</td><td>HMAC canônico + idempotência no banco</td><td>Cliente precisa gerar UUID e reenviar igual; em troca, duplo clique nunca duplica.</td></tr>
+      <tr><td>0003</td><td>Assincronismo por polling + trilha imutável</td><td>Latência mínima de um ciclo de poll; em troca, estado nunca perdido e auditável.</td></tr>
+      <tr><td>0004</td><td>OpenAPI versionado + i18n por código</td><td>Mais contrato para manter; em troca, três idiomas sem traduzir o erro.</td></tr>
+      <tr><td>0005</td><td>React RSC sem Next + design Matrix</td><td>Mais trabalho de build; em troca, zero cache implícito em dado transacional.</td></tr>
+      <tr><td>0006</td><td>Gitflow + CI/CD Docker + performance</td><td>13 checks por PR custam tempo de fila; em troca, <code>main</code> nunca quebrou.</td></tr>
+    </table>
+  </div>
+  <aside class="notes"><p>Slide de apoio — abra se perguntarem “por que essa escolha?”.</p></aside>
+</section>
+
+<!-- 34 ─ APÊNDICE C ────────────────────────────────────────── -->
+<section class="slide" data-title="Apêndice · dívidas">
+  <div class="shead">
+    <div class="eyebrow dim">apêndice c · o que está aberto</div><div class="tag">dívidas</div>
+  </div>
+  <div class="main cols-58">
+    <div class="rows" style="gap:12px">
+      <h3 style="font-size:26px">O que eu sei que não está pronto</h3>
+      <ul class="clean err">
+        <li><b>Contrato mais frouxo que a API</b> — 400/403/503 fora do YAML; fuzzing desligado até corrigir.</li>
+        <li><b>Worker não escala horizontal</b> — falta lock distribuído; 20/2 s é o teto atual.</li>
+        <li><b>2 CVEs do <code>spring-webmvc</code></b> — cura só no Spring 7; <code>.trivyignore</code> com data de reavaliação.</li>
+        <li><b><code>VITE_API_BASE_URL</code> presa no build</b> — staging e produção dependem de injeção no build.</li>
+        <li><b>Spotless declarado e não implementado</b> — o portão existe no doc, o plugin não.</li>
+      </ul>
+    </div>
+    <div class="rows" style="gap:12px; justify-content:center">
+      <div class="card"><div class="k">por que mostro isso</div><p style="font-size:14.5px; color:var(--text)">Porque dívida escondida vira incidente em produção. Todas estão no <code>BACKLOG.md</code> com o motivo e a evidência que as originou.</p></div>
+      <div class="card mint"><div class="k">higiene de credencial</div><p style="font-size:14px">Uma senha de staging apareceu uma vez no log do terminal. A regra que ficou: projeto de banco de homologação é destruído ao fim do ciclo — o <code>down.sh</code> não o apaga por design.</p></div>
+      <p class="small">O oposto de “está tudo pronto” é o que permite dizer “isto está pronto” com alguma credibilidade.</p>
+    </div>
+  </div>
+  <aside class="notes"><p>Slide de apoio para perguntas difíceis. Mostrar dívida declarada aumenta a confiança, não diminui.</p></aside>
+</section>
+
+</div><!-- /stage -->
+
+<div id="chrome">
+  <div id="prog"></div>
+  <div id="mark">CONSIGPORT · DARK ONLY · MATRIX</div>
+  <div id="hud">
+    <button id="btn-notes" title="Notas do apresentador (N)">notas</button>
+    <span><b id="cur">01</b> / <span id="tot">01</span></span>
+    <button id="btn-full" title="Tela cheia (F)">tela cheia</button>
+  </div>
+</div>
+
+<div id="notes"><h5>Roteiro deste slide</h5><div id="notes-body"></div></div>
+<div id="lb"></div>
+<div id="help"><div class="box">
+  <h5>Teclas</h5>
+  <dl>
+    <dt>→ / espaço</dt><dd>próximo slide</dd>
+    <dt>←</dt><dd>slide anterior</dd>
+    <dt>Home / End</dt><dd>primeiro / último</dd>
+    <dt>N</dt><dd>notas do apresentador</dd>
+    <dt>F</dt><dd>tela cheia</dd>
+    <dt>1 2 3 … ↵</dt><dd>ir para o slide</dd>
+    <dt>Esc</dt><dd>fecha zoom / ajuda</dd>
+  </dl>
+</div></div>
+
+<script>
+(function(){
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var cur = 0, numBuf = '';
+  var elCur = document.getElementById('cur'), elTot = document.getElementById('tot');
+  var prog = document.getElementById('prog'), notes = document.getElementById('notes');
+  var notesBody = document.getElementById('notes-body'), lb = document.getElementById('lb');
+  var help = document.getElementById('help');
+
+  elTot.textContent = String(slides.length).padStart(2,'0');
+
+  function fit(){
+    var s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+    stage.style.transform = 'translate(-50%,-50%) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fit); fit();
+
+  function render(){
+    slides.forEach(function(s,i){ s.classList.toggle('active', i===cur); });
+    elCur.textContent = String(cur+1).padStart(2,'0');
+    prog.style.width = ((cur)/(slides.length-1)*100) + '%';
+    var n = slides[cur].querySelector('.notes');
+    notesBody.innerHTML = n ? n.innerHTML : '<p>—</p>';
+    try{ if (location.hash !== '#'+(cur+1)) history.replaceState(null,'','#'+(cur+1)); }catch(e){}
+  }
+  function go(i){ cur = Math.max(0, Math.min(slides.length-1, i)); render(); }
+
+  document.addEventListener('keydown', function(e){
+    if (e.metaKey || e.ctrlKey) return;
+    var k = e.key;
+    if (k === 'Escape'){ lb.classList.remove('on'); help.classList.remove('on'); return; }
+    if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'j'){ e.preventDefault(); go(cur+1); numBuf=''; }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'k'){ e.preventDefault(); go(cur-1); numBuf=''; }
+    else if (k === 'Home'){ e.preventDefault(); go(0); }
+    else if (k === 'End'){ e.preventDefault(); go(slides.length-1); }
+    else if (k === 'n' || k === 'N'){ notes.classList.toggle('on'); }
+    else if (k === 'f' || k === 'F'){ toggleFull(); }
+    else if (k === '?' || k === 'h' || k === 'H'){ help.classList.toggle('on'); }
+    else if (/^[0-9]$/.test(k)){ numBuf += k; }
+    else if (k === 'Enter' && numBuf){ go(parseInt(numBuf,10)-1); numBuf=''; }
+    else if (k === '0' && !numBuf){ go(0); }
+  });
+
+  function toggleFull(){
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(function(){});
+    else document.exitFullscreen();
+  }
+  document.getElementById('btn-notes').addEventListener('click', function(){ notes.classList.toggle('on'); });
+  document.getElementById('btn-full').addEventListener('click', toggleFull);
+
+  /* zoom da screenshot: clique abre a página inteira */
+  document.addEventListener('click', function(e){
+    var fig = e.target.closest && e.target.closest('.shot');
+    if (fig){
+      var img = fig.querySelector('img');
+      var full = fig.dataset.full || (img && img.dataset.full);
+      if (full){
+        lb.innerHTML = '<img src="'+full+'" alt="">';
+        lb.classList.add('on'); lb.scrollTop = 0;
+        return;
+      }
+    }
+    if (e.target === lb){ lb.classList.remove('on'); }
+  });
+
+  var start = parseInt((location.hash||'#1').slice(1),10);
+  go(isNaN(start) ? 0 : start-1);
+})();
+</script>
+</body>
+</html>

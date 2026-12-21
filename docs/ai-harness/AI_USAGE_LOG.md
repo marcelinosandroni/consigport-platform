@@ -299,12 +299,12 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 
 ### Atividades Realizadas:
 1. **Dependências do Mock:**
-   - [`../../central-convenios-mock/pom.xml`](../../central-convenios-mock/pom.xml) com `web`, `validation`, `actuator`, springdoc e `spring-boot-starter-test`.
+   - [`../../central-convenios-mock-api/pom.xml`](../../central-convenios-mock-api/pom.xml) com `web`, `validation`, `actuator`, springdoc e `spring-boot-starter-test`.
    - Nenhum JPA, Flyway ou driver de banco: o estado é em memória e resetável, o que preserva o determinismo dos testes.
 2. **Aplicação:**
    - Criação de `central-convenios-mock/src/main/java/br/com/consigport/central/CentralConveniosMockApplication.java`.
 3. **Configuração:**
-   - [`../../central-convenios-mock/src/main/resources/application.yml`](../../central-convenios-mock/src/main/resources/application.yml) com porta `8081`, `shutdown: graceful`, actuator com probes, Swagger em `/swagger-ui.html` e springdoc em `openapi_3_1`.
+   - [`../../central-convenios-mock-api/src/main/resources/application.yml`](../../central-convenios-mock-api/src/main/resources/application.yml) com porta `8081`, `shutdown: graceful`, actuator com probes, Swagger em `/swagger-ui.html` e springdoc em `openapi_3_1`.
    - Perfil `local` com log `DEBUG` de `br.com.consigport.central`.
 4. **Testes e Prova em Processo Real:**
    - `CentralConveniosMockApplicationTests` prova `GET /actuator/health` → `UP` e `GET /v3/api-docs` → `3.1.0`.
@@ -2880,3 +2880,269 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    só têm cura no Spring 7 (Boot 4) — migração maior, virou task no BACKLOG e
    os dois estão em `.trivyignore` COM razão e data de reavaliação
   (15/12/2026), lido pelos dois scans.
+
+---
+
+## Sessão #81 — Specs da parte app: busca de beneficiário, operações, chat e simulador
+
+- **Data:** 2026-12-03
+- **Agente / Modelo:** Hermes Agent — Step 5 Preview (`stepfun-ai/step-5-preview`, provider NVIDIA via gateway)
+- **Branch:** `docs/app-beneficiary-ops`
+- **Papel:** operação delegada a um subagente pelo orquestrador; escopo restrito a documentação.
+- **Objetivo:** escrever as specs de produto (formato SDD) da parte app da
+  plataforma, sem tocar em código.
+
+### Atividades Realizadas:
+1. **Busca de beneficiário (substitui o login):**
+   - [`../spec/beneficiary-search.md`](../spec/beneficiary-search.md) — campo de
+     busca com autocomplete (código, CPF ou nome), navegação por teclado, modal
+     de pesquisa avançada com o filtro "apenas com autorização ativa",
+     requisitos FR-xx, critérios de aceite, contrato `GET /api/v1/beneficiaries`
+     e textos pt-BR.
+2. **Minhas operações:**
+   - [`../spec/my-operations.md`](../spec/my-operations.md) — lista das operações
+     do beneficiário com filtros (status, período), busca por protocolo, ações
+     `Ver trilha` e `Baixar comprovante` (PDF), estado vazio; depende de
+     beneficiary-search e das rotas de leitura já existentes.
+3. **Chat de atendimento por IA:**
+   - [`../spec/ai-support-chat.md`](../spec/ai-support-chat.md) — painel acoplado,
+     contexto do beneficiário da sessão, quick replies (`Falar com atendente`,
+     `Baixar comprovante`, `Nova portabilidade`), guardrails (sem aconselhamento
+     financeiro, sem dado fabricado, fallback humano, sem mutação) e leitura pela
+     mesma API, sem novo endpoint.
+4. **Simulador de economia:**
+   - [`../spec/savings-simulator.md`](../spec/savings-simulator.md) — credor
+     atual vs. novo, economia mensal e total, barras de comparação de CET,
+     CTA `Continuar para portabilidade`; cálculo 100% cliente-side sobre a
+     agenda, sem chamada à Central.
+5. **Inventário de telas (parte app):**
+   - [`../design/stitch/app-screen-inventory.md`](../design/stitch/app-screen-inventory.md) —
+     projeto Stitch `17292363377025621223`; 9 telas (Landing, Busca de
+     Beneficiário, Autorizar Convênio, Agenda de Descontos, Solicitar
+     Portabilidade + Simulador, Status da Operação, Trilha de Eventos, Minhas
+     Operações, Chat de Atendimento IA) com propósito, elementos-chave, CTA
+     principal e o encadeamento até a próxima tela.
+6. **Restrições do prompt honradas:** tudo no repo em inglês (prosa,
+   identificadores, commits); textos de UI em pt-BR dentro das specs; escopo
+   docs-only — nenhum arquivo fora `docs/` foi tocado, nenhum teste, build ou
+   alteração em `SDD/`, `backend/` ou `frontend/`.
+7. **Validação:** `git status` limpo antes e depois; apenas os 5 arquivos novos
+   e este log alterados; commits convencionais em inglês.
+
+---
+
+## Sessão #82 — Reestruturação dos módulos, CI verde e fluxo develop → DEV
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `develop`
+- **Objetivo:** devolver ao repositório a estrutura pedida pelo responsável —
+  `frontend/` + `backend/` (app ConsigPort), `central-convenios-mock-api/` +
+  `central-convenios-mock-web/` (mock e seu painel) —, consertar o CI que
+  referenciava os caminhos antigos, garantir E2E dos quatro módulos e
+  implementar o fluxo `develop` → `main` com release apenas por pedido.
+
+### Atividades Realizadas:
+1. **Renomes:** `central-convenios-mock-web/` (front do ConsigPort) voltou a ser
+   `frontend/`; `payroll-hub-panel/` virou `central-convenios-mock-web/`; o mock
+   Java continua `central-convenios-mock-api/` (artifactId alinhado).
+2. **Compose e Dockerfiles:** `compose.yaml` agora sobe `frontend`, `backend`,
+   `central-convenios-mock-api` e `central-convenios-mock-web`; o Dockerfile do
+   painel copia o template do nginx (proxy `/_panel` → mock).
+3. **CI:** `-pl central-convenios-mock-api`, novo job `mock-web`, novo job
+   `e2e-mock-web`, caminhos de relatório do Playwright, `pnpm --dir` no lugar de
+   `--prefix`, contrato `EditarParcela` que faltava no `central-api.yaml`.
+4. **Frontend/painel:** TypeScript fixado em 5.9.3 (o 7 quebrava o
+   `typescript-eslint`), MSW 3 (`onUnhandledFrame`), correção do
+   `PortabilityPage` duplicado e do typecheck, remoção de código morto do painel
+   (componentes e i18n antigos), testes E2E do painel.
+5. **Fluxo de branches:** `cd-staging.yml` removido, `staging` fora do CI,
+   `cd-develop.yml` novo (imagens `sha-<short>` + DEV na VM), `compose.dev.yaml`
+   novo, `cd-production` só por `workflow_dispatch`, `GITFLOW.md`/`RELEASE.md`/
+   `DEPLOY.md` e `AGENTS.md` atualizados com a regra “agentes só atuam na
+   `develop`; `main` só com pedido explícito do owner”.
+6. **Validação:** `./mvnw -B verify` verde (600 testes no backend, 189 no mock,
+   cobertura ok), `pnpm` lint/typecheck/unit/build verdes nos dois web apps
+   (527 + 11 testes), Playwright 153/153 no ConsigPort e 3/3 no painel,
+   `docker compose config -q` verde nos três compose files e Spectral sem
+   findings.
+
+---
+
+## Sessão #83 — Dependabot sem AI log e PRs de QA rebaseados na estrutura nova
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `chore/ci-ai-log-dependabot`
+- **Objetivo:** desbloquear os PRs parados contra a `develop` depois da
+  reestruturação dos módulos e impedir que bumps automáticos do Dependabot
+  falhem no gate do AI usage log.
+
+### Atividades Realizadas:
+1. **Gate do AI log:** o job `docs` do `ci.yml` agora pula a validação do
+   `AI_USAGE_LOG.md` quando o autor do PR é `dependabot[bot]` — um bump
+   automático não carrega sessão de agente.
+2. **Dependabot:** os PRs #119–#122 foram rebaseados sobre a `develop` nova
+   (`@dependabot rebase`); o único vermelho restante era o gate do AI log.
+3. **QA happy path (#117):** specs movidos de
+   `central-convenios-mock-web/e2e/happy-path/` para `frontend/e2e/happy-path/`;
+   três asserções ajustadas à UI de review (sem `Operação criada` imediata,
+   `columnheader` para o comparativo de CET e `heading` em Minhas operações).
+4. **QA exception paths (#118):** specs movidos para
+   `frontend/e2e/exception-paths/`; `selectFirstInstallment` e os beneficiários
+   de margem/timeout adicionados ao `journey.ts`; a config ganhou o modo
+   `E2E_BASE_URL`; os cinco specs duplicados da suíte verde foram removidos e
+   restaram `margin` e `audit`, alinhados ao fluxo atual.
+5. **PO (#116):** matriz de aceitação rebaseada; 86 documentos com links
+   relativos válidos.
+6. **Evidência local:** happy path 9/9 no Chromium; exception paths 2/2
+   (`margin` e `audit`) contra a stack real; `check-docs`, `check-specs`,
+   `check-architecture`, `check-theme-tokens` e `check-ai-log` verdes.
+
+---
+
+## Sessão #84 — Matriz de aceitação do PO rebaseada na develop atual
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `po/acceptance-criteria`
+- **Objetivo:** publicar a matriz de critérios de aceitação (90 ACs) sobre a
+  `develop` reestruturada.
+
+### Atividades Realizadas:
+1. **Rebase:** o arquivo `docs/acceptance-criteria/matriz-aceitacao.md` foi
+   reaplicado sobre a `develop` que já contém `frontend/`, `backend/`,
+   `central-convenios-mock-api/` e `central-convenios-mock-web/`.
+2. **Links:** `node SDD/SKILLS/check-docs/check-docs.mjs .` → 86 documentos,
+   todos os links relativos resolvem.
+3. **Escopo:** apenas documentação; nenhum código, contrato ou workflow tocado.
+
+---
+
+## Sessão #85 — E2E do happy path na estrutura nova (frontend/)
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `qa/e2e-happy-path`
+- **Objetivo:** trazer os specs E2E do caminho feliz para `frontend/e2e/happy-path/`
+  e alinhá-los à tela de review + simulador.
+
+### Atividades Realizadas:
+1. **Movimentação:** os 7 specs saíram de `central-convenios-mock-web/e2e/happy-path/`
+   (layout antigo, quando essa pasta era o front) para `frontend/e2e/happy-path/`.
+2. **Alinhamento com a UI atual:** removida a checagem imediata de `Operação
+   criada`; `columnheader` para `Credor atual`/`Novo credor`; `heading` para
+   “Minhas operações”; `Taxa mensal` é `input[type=number]` e normaliza `2.0` → `2`.
+3. **Evidência local:** `playwright test e2e/happy-path --project=chromium` →
+   **9/9** contra a stack real; `typecheck` ok; `lint` sem erros.
+
+---
+
+## Sessão #86 — E2E dos caminhos de exceção na estrutura nova
+
+- **Data:** 2026-12-07
+- **Agente / Modelo:** OpenCode (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `qa/e2e-exception-paths`
+- **Objetivo:** manter no PR apenas os cenários de exceção únicos e alinhá-los ao
+  fluxo de review + simulador.
+
+### Atividades Realizadas:
+1. **Movimentação:** specs para `frontend/e2e/exception-paths/`.
+2. **Journey:** `selectFirstInstallment` (primeira parcela pela accessible name,
+   sem id fixo) e os beneficiários `BEN-MARGIN`/`BEN-TIMEOUT`.
+3. **Config:** `E2E_BASE_URL` permite rodar contra um ambiente externo sem subir
+   o preview local.
+4. **Duplicatas removidas:** `idempotency`, `rejection`, `timeout`, `validation`
+   e `wake` já são cobertos pela suíte verde; restaram `margin` (rejeição por
+   margem) e `audit` (trilha de uma operação rejeitada).
+5. **Evidência local:** `playwright test e2e/exception-paths --project=chromium`
+   → **2/2** contra a stack real.
+
+---
+
+## Sessão #87 — Lote de 17/12: mock realista, Payroll Hub v2, jornada guiada, aliases locais e Fase 7
+
+- **Data:** 2026-12-17
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `chore/phase-7-close-develop` (PR #136)
+- **Objetivo:** commitar em blocos o lote que estava sujo desde 07/12, limpar o
+  instalador de 432 MB, colocar o stack em Docker com aliases locais, provar tudo
+  com teste e abrir a Fase 7 no PLAN.
+
+### Atividades Realizadas:
+1. **Higiene:** `open-design-0.27.3-mac-arm64.dmg` (432 MB) apagado; `*.dmg` no `.gitignore`.
+2. **Nove commits em bloco:** infra (gateway), mock, Payroll Hub v2, frontend, C4,
+   apresentação, protótipo, fix de lint do helper de hidratação e specs.
+3. **Gateway de aliases** (`docker/gateway/nginx.conf`): `consigport.localhost`,
+   `payrollhub.localhost`, `consigportapi.localhost`, `payrollhubapi.localhost` na
+   porta 80; o frontend passou a usar o `frontend/Dockerfile` (o `node_modules` do
+   macOS montado no container quebrava o binding nativo do rolldown).
+4. **Fase 7** criada em `PLAN.md`/`BACKLOG.md`, `ROADMAP.md` reconciliado.
+5. **7.3:** dezoito testes novos no Payroll Hub (Dashboard, Log, Chaos).
+6. **7.4:** `docs/process/LOCAL-STACK.md` + README.
+7. **7.7:** decisão sobre artefatos pesados em `SDD/docs/PLANNING.md`.
+8. **7.9:** perfil `e2e` do mock (`application-e2e.yml`); o CI sobe o mock com
+   `--spring.profiles.active=e2e`.
+9. **Evidência:** bloco novo em `SDD/docs/EVIDENCE.md`.
+10. **CD Develop (7.5):** o pipeline estava vermelho desde 07/12 porque as imagens
+    Java copiam `target/*.jar` e o workflow não rodava Maven. Adicionados
+    `setup-java` + `./mvnw -DskipTests package -pl <módulo> -am` para as duas
+    linhas Java da matriz.
+
+---
+
+## Sessão #88 — CD Develop: build do jar antes das imagens Java
+
+- **Data:** 2026-12-17
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/cd-develop-java-images` (PR #137)
+- **Objetivo:** o CD Develop estava vermelho desde 07/12 porque as imagens
+  `backend` e `central-convenios-mock-api` copiam `target/*.jar` e o workflow
+  não rodava Maven.
+
+### Atividades Realizadas:
+1. `JAVA_VERSION: '21'` no env do workflow.
+2. Matriz ganhou `module` (backend, central-convenios-mock-api, vazio para os web).
+3. Novos passos condicionais a `matrix.web == ''`: `actions/setup-java@v6` (temurin,
+   cache maven) e `./mvnw -B -DskipTests package -pl ${{ matrix.module }} -am`.
+
+---
+
+## Sessão #89 — Fase 7: fechamento do develop no CI/CD
+
+- **Data:** 2026-12-17
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `docs/phase-7-status` (PR → `develop`)
+- **Objetivo:** registrar o estado real das tasks da Fase 7 depois do merge dos PRs #136 e #137.
+
+### Atividades Realizadas:
+1. **7.1** PR #136 mergeado; CI da `develop` verde nos quatro módulos (backend, mock, frontend, mock-web) e nos contratos.
+2. **7.2** E2E do `develop`: `183 passed` nos três projetos (chromium, firefox, mobile-390px) e `E2E — Central Mock Web` verde.
+3. **7.5** CD Develop verde nas imagens (4 publicadas com `sha-<full>`), mas o job de deploy é pulado: faltam a variável `DEV_DEPLOY_ENABLED=true` e os secrets `EC2_HOST`, `EC2_USER`, `EC2_SSH_KEY`.
+4. **7.6** release `v1.1.0` continua aguardando decisão do owner.
+
+---
+
+## Sessão #90 — CD Develop: deploy DEV endurecido e runbook
+
+- **Data:** 2026-12-17
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/cd-develop-deploy-hardening` (PR → `develop`)
+- **Objetivo:** deixar o job de deploy do DEV completo e com secrets tratadas
+  com segurança, e documentar o bootstrap da VM.
+
+### Atividades Realizadas:
+1. **Secrets por `env:`** nos steps (nunca `${{ secrets.X }}` dentro de `run:`),
+   `umask 077`, chave e `known_hosts` em modo 600.
+2. **`EC2_SSH_HOST_KEY` opcional:** quando existe, o `known_hosts` é a chave
+   fixada (sem trust-on-first-use); ausente, cai no `ssh-keyscan` com aviso.
+3. **`ssh -o BatchMode=yes`** em todos os passos.
+4. **Probes que falham de verdade:** antes, o loop terminava sem `exit 1` se
+   nenhum `curl` respondesse. Agora cada probe marca `failed=1` e o job sai 1.
+5. **Checagem da imagem em execução:** o último passo compara `docker inspect`
+   dos quatro serviços com `sha-<commit>`; a VM com tag antiga derruba o job.
+6. **Runbook em `docs/process/DEPLOY.md`:** pré-requisitos, bootstrap da VM
+   (Docker, `/opt/consigport`, `/etc/consigport/dev.env` com `openssl rand`),
+   PAT do GHCR só com `read:packages`, comandos `gh secret/variable/environment`,
+   tabela de regras de segurança, rotação, verificação e rollback.
+7. **PLAN 7.5** atualizada: bloqueio é só a criação dos registros pelo owner.

@@ -29,6 +29,10 @@
       "description": "Agenda de descontos futuros de um beneficiário autorizado."
     },
     {
+      "name": "Beneficiaries",
+      "description": "Consulta de beneficiários por código, CPF ou nome."
+    },
+    {
       "name": "Authorizations",
       "description": "Opt-in do beneficiário para consulta da agenda."
     },
@@ -440,6 +444,126 @@
           },
           "404": {
             "description": "Recurso não encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno inesperado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/beneficiaries": {
+      "get": {
+        "tags": [
+          "Beneficiaries"
+        ],
+        "summary": "Lista beneficiários por código, CPF ou nome",
+        "description": "Lista beneficiários correspondentes ao fragmento informado. `code` e `cpf`\nsão correspondência exata; `query` e `name` são busca por prefixo ou trecho\ndo nome. A resposta é limitada a vinte itens por página.\n",
+        "operationId": "listBeneficiaries",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cpf",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "activeAuthorizationOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "Accept-Language",
+            "in": "header",
+            "description": "Idioma das mensagens humanas. Códigos de erro nunca são traduzidos.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "pt-BR",
+              "enum": [
+                "pt-BR",
+                "en",
+                "es"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de beneficiários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BeneficiaryPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Requisição inválida.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1063,6 +1187,64 @@
           "events",
           "operationId"
         ]
+      },
+      "BeneficiaryPageResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BeneficiarySummaryResponse"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "BeneficiarySummaryResponse": {
+        "type": "object",
+        "properties": {
+          "beneficiaryId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "cpfMasked": {
+            "type": "string"
+          },
+          "agreementId": {
+            "type": "string"
+          },
+          "activeAuthorization": {
+            "type": "boolean"
+          },
+          "openInstallments": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "AgendaResponse": {
         "type": "object",

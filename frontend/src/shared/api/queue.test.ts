@@ -66,6 +66,14 @@ describe('readQueue', () => {
 
     expect(readQueue(storage)).toEqual([submission()])
   })
+
+  it('drops an entry that is not an object at all', () => {
+    const storage = fakeStorage()
+
+    storage.setItem(QUEUE_KEY, JSON.stringify([submission(), null, 42]))
+
+    expect(readQueue(storage)).toEqual([submission()])
+  })
 })
 
 describe('enqueueSubmission', () => {
@@ -124,6 +132,10 @@ describe('dequeueSubmission', () => {
 
     expect(dequeueSubmission(storage, 'first')).toEqual([submission({ key: 'second' })])
     expect(readQueue(storage)).toHaveLength(1)
+  })
+
+  it('stays empty and honest without a storage', () => {
+    expect(dequeueSubmission(null, 'first')).toEqual([])
   })
 })
 

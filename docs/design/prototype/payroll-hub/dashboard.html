@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Payroll Hub</title>
+<meta name="description" content="Protótipo navegável — ConsigPort / Payroll Hub">
+<link rel="stylesheet" href="../assets/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<div class="console">
+<aside class="sidebar">
+  <a class="brand" href="../index.html" aria-label="Payroll Hub — início">
+    <span class="brand-mark" aria-hidden="true">PH</span>
+    <span>Payroll Hub</span>
+  </a>
+  <p class="brand-sub" style="margin-top:6px">Central de convênios · mock</p>
+  <nav class="side-group" aria-label="Seções do painel"><a class="side-link" href="dashboard.html" aria-current="page">Dashboard<span class="side-key">visão geral</span></a><a class="side-link" href="beneficiarios.html">Beneficiários<span class="side-key">cadastro</span></a><a class="side-link" href="convenios.html">Convênios<span class="side-key">cadastro</span></a><a class="side-link" href="parcelas.html">Parcelas<span class="side-key">cadastro</span></a><a class="side-link" href="autorizacoes.html">Autorizações<span class="side-key">cadastro</span></a><a class="side-link" href="chaos.html">Simulação de falhas<span class="side-key">chaos</span></a><a class="side-link" href="log.html">Log de requisições<span class="side-key">stream</span></a></nav>
+  <div class="side-group">
+    <a class="side-link" href="../consigport/index.html">ConsigPort (titular)<span class="side-key">↗</span></a>
+    <a class="side-link" href="../index.html">Voltar ao índice</a>
+  </div>
+  <div class="banner banner-warn" style="margin-top:var(--s-lg)">
+    <span class="mono" style="font-size:10px">AMBIENTE</span>
+    <span class="small">DEV · MOCK. Não afeta produção.</span>
+  </div>
+</aside>
+<div class="console-main"><nav class="mobile-nav" aria-label="Seções do painel"><a href="dashboard.html" aria-current="page">Dashboard</a><a href="beneficiarios.html">Beneficiários</a><a href="convenios.html">Convênios</a><a href="parcelas.html">Parcelas</a><a href="autorizacoes.html">Autorizações</a><a href="chaos.html">Simulação de falhas</a><a href="log.html">Log de requisições</a></nav>
+
+<header class="console-head">
+  <div class="wrap">
+    <div class="row-between">
+      <div class="stack">
+        <p class="label label-accent">Payroll Hub</p>
+        <h1 class="h2">Dashboard</h1>
+        <p class="small">Monitoramento da Central de Convênios simulada em tempo real.</p>
+      </div>
+      <div class="row"><span class="badge badge-ok"><span class="dot"></span>Telemetria ativa</span><span class="badge">janela 30 min</span></div>
+    </div>
+  </div>
+</header>
+<div class="wrap" style="padding-block:var(--s-lg)">
+  <div class="stack-lg">
+    <div class="kpi-grid">
+      <div class="kpi">
+        <p class="label">Requisições hoje</p>
+        <p class="kpi-value">1.284</p>
+        <p class="kpi-delta mint">+12% vs ontem</p>
+      </div>
+      <div class="kpi">
+        <p class="label">Latência p50</p>
+        <p class="kpi-value">42 ms</p>
+        <p class="kpi-delta ">-4 ms</p>
+      </div>
+      <div class="kpi">
+        <p class="label">Latência p95</p>
+        <p class="kpi-value">118 ms</p>
+        <p class="kpi-delta danger">+6 ms</p>
+      </div>
+      <div class="kpi">
+        <p class="label">Polls ativos</p>
+        <p class="kpi-value">7</p>
+        <p class="kpi-delta ">em execução</p>
+      </div>
+    </div>
+
+    <div class="grid g-side" style="align-items:start">
+      <div class="card">
+        <div class="row-between"><p class="label">Requisições por minuto · últimos 30 min</p>
+          <span class="badge">pico 64 req/min</span></div>
+        <svg class="spark" viewBox="0 0 600 90" preserveAspectRatio="none" role="img"
+             aria-label="Série de requisições por minuto nos últimos 30 minutos">
+          <polyline fill="none" stroke="#baf336" stroke-width="2"
+            points="0,72 40,64 80,70 120,52 160,58 200,40 240,46 280,30 320,38 360,24 400,34 440,20 480,26 520,14 560,20 600,10"/>
+          <polyline fill="rgba(186,243,54,0.10)" stroke="none"
+            points="0,72 40,64 80,70 120,52 160,58 200,40 240,46 280,30 320,38 360,24 400,34 440,20 480,26 520,14 560,20 600,10 600,90 0,90"/>
+        </svg>
+        <p class="hint">Amostra: 30 pontos · 1 min cada. p95 calculado sobre 1.284 requisições.</p>
+      </div>
+
+      <div class="stack">
+        <div class="card">
+          <div class="row-between"><p class="label">Saúde dos serviços</p><span class="badge badge-ok">3/3</span></div>
+          <div class="stack" style="margin-top:var(--s-md)">
+            <div class="row-between"><span class="small">API mock</span><span class="badge badge-ok">UP · 42 ms</span></div>
+            <div class="row-between"><span class="small">Frontend ConsigPort</span><span class="badge badge-ok">UP · 89 ms</span></div>
+            <div class="row-between"><span class="small">Banco de dados</span><span class="badge badge-ok">UP · 12 ms</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row-between"><p class="label">Cenários ativos</p>
+            <a class="btn btn-ghost btn-sm" href="chaos.html">Abrir →</a></div>
+          <p class="badge badge-neutral" id="chaos-active" style="margin-top:var(--s-md)">Nenhum cenário ativo</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-flush">
+      <div class="row-between" style="padding:var(--s-md) var(--s-lg)">
+        <p class="label">Últimos eventos · stream HTTP</p>
+        <span class="badge badge-ok"><span class="dot"></span>Ao vivo</span>
+      </div>
+      <hr class="divider">
+      
+      <div class="logline">
+        <span class="muted">14:31:58</span><span class="m GET">GET</span>
+        <span>/beneficiarios/BEN-001/agenda</span><span class="s-2xx">200</span><span class="muted">38 ms</span>
+      </div>
+      <div class="logline">
+        <span class="muted">14:31:52</span><span class="m POST">POST</span>
+        <span>/operacoes-portabilidade</span><span class="s-2xx">202</span><span class="muted">61 ms</span>
+      </div>
+      <div class="logline">
+        <span class="muted">14:31:47</span><span class="m GET">GET</span>
+        <span>/operacoes-portabilidade/PRT-20261207-0031</span><span class="s-2xx">204</span><span class="muted">29 ms</span>
+      </div>
+      <div class="logline">
+        <span class="muted">14:31:40</span><span class="m POST">POST</span>
+        <span>/autorizacoes</span><span class="s-2xx">201</span><span class="muted">44 ms</span>
+      </div>
+    </div>
+    <p class="small">Dados de demonstração: as métricas vêm do SSE do mock em execução, não deste HTML.</p>
+  </div>
+</div>
+</div></div>
+<div class="demo-bar" role="group" aria-label="Simulação">
+  <span>protótipo · payroll hub</span>
+  <span class="sep"></span>
+  <a class="chip" href="chaos.html">cenários de falha</a>
+  <a class="chip" href="log.html">log ao vivo</a>
+  <span class="sep"></span>
+  <a class="chip" href="../consigport/index.html">consigport</a>
+  <a class="chip" href="../index.html">índice</a>
+</div>
+
+<script src="../assets/js/proto.js" defer></script>
+</body>
+</html>

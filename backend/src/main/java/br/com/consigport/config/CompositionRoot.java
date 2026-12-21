@@ -1,5 +1,6 @@
 package br.com.consigport.config;
 
+import br.com.consigport.adapters.out.beneficiary.InMemoryBeneficiaryGateway;
 import br.com.consigport.adapters.out.central.CentralHttpClient;
 import br.com.consigport.adapters.out.central.CentralProperties;
 import br.com.consigport.adapters.out.central.HmacSigner;
@@ -10,6 +11,7 @@ import br.com.consigport.application.agenda.QueryAgenda;
 import br.com.consigport.application.audit.ListOperationEvents;
 import br.com.consigport.application.authorization.FindAuthorization;
 import br.com.consigport.application.authorization.RegisterAuthorization;
+import br.com.consigport.application.beneficiary.QueryBeneficiaries;
 import br.com.consigport.application.portability.CompleteOperation;
 import br.com.consigport.application.portability.FindOperation;
 import br.com.consigport.application.portability.IntegrationBackoff;
@@ -21,6 +23,7 @@ import br.com.consigport.domain.agenda.AgendaGateway;
 import br.com.consigport.domain.audit.OperationEventRepository;
 import br.com.consigport.domain.authorization.AuthorizationRepository;
 import br.com.consigport.domain.authorization.CentralAuthorizationPort;
+import br.com.consigport.domain.beneficiary.BeneficiaryGateway;
 import br.com.consigport.domain.portability.CentralPortabilityPort;
 import br.com.consigport.domain.portability.CentralStatusPort;
 import br.com.consigport.domain.portability.OperationPolicy;
@@ -279,6 +282,18 @@ public class CompositionRoot {
   @Bean
   public QueryAgenda queryAgenda(AgendaGateway agenda) {
     return new QueryAgenda(agenda);
+  }
+
+  /** The consultation of the roster of beneficiaries. */
+  @Bean
+  public QueryBeneficiaries queryBeneficiaries(BeneficiaryGateway beneficiaryGateway) {
+    return new QueryBeneficiaries(beneficiaryGateway);
+  }
+
+  /** The fixed store of the beneficiaries of the mock. */
+  @Bean
+  public BeneficiaryGateway beneficiaryGateway() {
+    return new InMemoryBeneficiaryGateway();
   }
 
   /**

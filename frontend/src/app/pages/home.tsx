@@ -4,6 +4,7 @@ import { GuidedFlow } from '../guided-flow.tsx'
 import { Badge } from '../../shared/ui/badge.tsx'
 import { buttonClasses } from '../../shared/ui/button.tsx'
 import { Card } from '../../shared/ui/card.tsx'
+import { StatusBadge } from '../../shared/ui/status-badge.tsx'
 import type { Translator } from '../../shared/i18n/server.ts'
 
 /**
@@ -54,12 +55,72 @@ function GuaranteeCard({
   )
 }
 
+/**
+ * A operação concluída, como vitrine.
+ *
+ * É o único bloco da landing que mostra o produto funcionando: protocolo,
+ * estado terminal, a economia da portabilidade e a chave que impede envio
+ * duplicado. Os números são de referência e a legenda diz isso — a página não
+ * inventa métrica de produção (regra do §7 do DESIGN.md).
+ */
+function OperationPreview({ t }: { readonly t: Translator }) {
+  const rows = [
+    { label: t('home.previewInstallment'), value: 'R$ 1.480,00' },
+    { label: t('home.previewNew'), value: 'R$ 1.137,20', accent: true },
+    { label: t('home.previewSavings'), value: 'R$ 342,80', accent: true },
+    { label: t('home.previewCet'), value: '1,85% → 1,19%' },
+    { label: t('home.previewAccount'), value: 'Itaú · 1234 · 55678-9' },
+  ]
+
+  return (
+    <Card data-demo="true" className="flex flex-col gap-space-md p-space-lg">
+      <div className="flex flex-wrap items-center justify-between gap-space-sm">
+        <div className="flex flex-col">
+          <p className="font-mono text-label-mono uppercase tracking-[0.06em] text-text-secondary">
+            {t('home.previewTitle')}
+          </p>
+          <p className="font-mono text-body-sm text-text-primary">PRT-20261207-0001</p>
+        </div>
+        <StatusBadge tone="success">{t('home.previewStatus')}</StatusBadge>
+      </div>
+
+      <dl className="flex flex-col gap-space-sm">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-baseline justify-between gap-space-md border-b border-border-subtle pb-space-xs last:border-0">
+            <dt className="text-body-sm text-text-secondary">{row.label}</dt>
+            <dd
+              className={[
+                'font-mono text-body-sm tabular-nums',
+                row.accent ? 'text-secondary' : 'text-text-primary',
+              ].join(' ')}
+            >
+              {row.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="flex flex-wrap items-center justify-between gap-space-sm rounded border border-primary/35 bg-primary/8 px-space-sm py-space-xs">
+        <span className="font-mono text-label-mono uppercase tracking-[0.06em] text-primary">
+          {t('home.previewIdem')}
+        </span>
+        <span className="font-mono text-body-sm text-text-primary">k10-3313274-0</span>
+      </div>
+
+      <p className="font-mono text-label-mono uppercase tracking-[0.06em] text-text-muted">
+        {t('home.previewNote')}
+      </p>
+    </Card>
+  )
+}
+
 export function HomePage({ t, systemState }: HomePageProps) {
   return (
     <section className="flex flex-col gap-space-2xl md:gap-space-3xl">
       {/* A `div`, not a `header`: the shell already owns the banner, and two
           banners on one page confuse the landmarks a screen reader lists. */}
-      <div className="flex flex-col gap-space-md">
+      <div className="grid grid-cols-1 items-center gap-space-xl lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="flex flex-col gap-space-md">
         <Badge tone="highlight">{t('home.eyebrow')}</Badge>
         <h1 className="max-w-[24ch] text-display-hero-mobile md:text-display-hero">{t('home.title')}</h1>
         <p className="max-w-[64ch] text-body-lg text-text-secondary">{t('home.subtitle')}</p>
@@ -68,15 +129,18 @@ export function HomePage({ t, systemState }: HomePageProps) {
               button that changes the address lies to the keyboard and to the
               screen reader. One primary per screen: the other action is a
               quiet anchor to the steps, not a second door. */}
-          <a href="/autorizacao" className={buttonClasses({ variant: 'primary' })}>
-            {t('home.ctaStart')}
-            <span aria-hidden="true">→</span>
+          <a href='/busca' className={buttonClasses({ variant: 'primary' })}>
+            {t('search.landing.cta')}
+            <span aria-hidden='true'>→</span>
           </a>
           <a href="#etapas" className={buttonClasses({ variant: 'secondary' })}>
             {t('home.ctaHow')}
             <span aria-hidden="true">↓</span>
           </a>
         </div>
+        </div>
+
+        <OperationPreview t={t} />
       </div>
 
       {/* The flow, from the beginning: nobody has authorized anything yet, so

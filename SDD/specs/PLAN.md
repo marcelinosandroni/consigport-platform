@@ -273,6 +273,52 @@ aprovação (plano → design system → telas → homologação).
 
 ---
 
+## Fase 6 — Reestruturação de módulos e fluxo develop → DEV: concluída ✅
+
+> Executada em 07/12/2026 na branch `develop`, a pedido do responsável.
+
+### Tasks
+
+- [x] **6.1 — Módulos na estrutura pedida**
+      `frontend/` (app ConsigPort) e `backend/` restaurados; `central-convenios-mock-api/`
+      e `central-convenios-mock-web/` (painel) separados; compose, Dockerfiles, pnpm e
+      scripts alinhados.
+- [x] **6.2 — CI alinhado à estrutura**
+      `-pl central-convenios-mock-api`, jobs `mock-web` e `e2e-mock-web`, `pnpm --dir`,
+      contrato `EditarParcela` no `central-api.yaml`, MSW 3 e TypeScript 5.9.
+- [x] **6.3 — E2E dos quatro módulos**
+      Backend e mock no `verify`; frontend e painel no lint/typecheck/unit/build;
+      Playwright do painel e suíte completa do ConsigPort contra a stack real.
+- [x] **6.4 — Fluxo `develop` → DEV e release manual**
+      `cd-staging.yml` removido, `staging` fora do CI, `cd-develop.yml` e
+      `compose.dev.yaml` criados, `cd-production` só por dispatch; agentes atuam
+      apenas na `develop` e `main` só recebe release com pedido explícito do owner.
+
+---
+
+## Fase 7 — Fechamento do develop: planejada (fila)
+
+> Nada em voo: a `develop` tem 10 commits (Fases 5 e 6 + lote de 17/12) sem push e sem
+> CI. O catálogo das tasks está em [`BACKLOG.md`](./BACKLOG.md) (§ Fase 7).
+
+- [x] **7.1** — push do `develop` e CI verde nos quatro módulos (PR #136 mergeado)
+- [x] **7.2** — suíte E2E completa (3 projetos) no CI (183 testes verdes em `develop`)
+- [x] **7.3** — cobrir o Payroll Hub v2 com testes de comportamento (18 testes novos; 29 no total)
+- [x] **7.4** — documentar o stack local com aliases (`docs/process/LOCAL-STACK.md`)
+- [ ] **7.5** — deploy DEV e smoke em `consigport.dev` — **bloqueada no owner:** o CD
+      Develop publica as 4 imagens (`success`) e o job de deploy está endurecido
+      (secrets por `env:`, chave do host fixável, probes que derrubam o job, checagem
+      da imagem em execução) e com runbook em `docs/process/DEPLOY.md`; falta criar
+      `DEV_DEPLOY_ENABLED=true` + `EC2_HOST`/`EC2_USER`/`EC2_SSH_KEY` (e o opcional
+      `EC2_SSH_HOST_KEY`) no repositório
+- [ ] **7.6** — release `v1.1.0` (só com pedido do owner)
+- [x] **7.7** — decidir o destino dos artefatos pesados (`SDD/docs/PLANNING.md`)
+- [x] **7.8** — reconciliar `ROADMAP.md`/`BACKLOG.md` com o estado real
+- [x] **7.9** — janela do mock determinística num só lugar (`application-e2e.yml`)
+- [x] **7.10** — evidência do lote de 17/12 em `SDD/docs/EVIDENCE.md`
+
+---
+
 ## 📋 Checklist de entrega (colar ao fim de cada task)
 
 ```markdown

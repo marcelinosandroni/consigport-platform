@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsigPort — Arquitetura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d12;
+    --card: #111319;
+    --line: #1e2633;
+    --line-strong: #2d384b;
+    --text: #f4f1ea;
+    --text-2: #94a3b8;
+    --muted: #7c8ba1;
+    --primary: #baf336;
+    --mint: #45dfa4;
+    --cyan: #67e8f9;
+    --violet: #c4b5fd;
+    --amber: #fcd34d;
+    --rose: #fda4af;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: Manrope, system-ui, sans-serif; padding: 40px 32px 56px;
+  }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--primary); box-shadow: 0 0 0 4px rgba(186,243,54,.12); }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+  .sub { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 26px 22px; }
+  .frame { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 16px 18px; }
+  .card h3 { margin: 0 0 10px; font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--primary); font-weight: 600; }
+  .card ul { margin: 0; padding-left: 16px; }
+  .card li { font-size: 13px; line-height: 1.65; color: var(--text-2); }
+  .card li strong { color: var(--text); font-weight: 600; }
+  footer { margin-top: 22px; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+  svg { display: block; width: 100%; height: auto; }
+  .lbl { font-family: 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="dot"></span><h1>ConsigPort — arquitetura em produção</h1></header>
+  <p class="sub">Hexagonal · contract-first · idempotente · append-only</p>
+
+  <div class="frame">
+  <svg viewBox="0 0 1340 700" role="img" aria-label="Arquitetura do ConsigPort: navegador, frontend React com RSC, backend Java hexagonal, PostgreSQL e a Central de Convênios simulada">
+    <defs>
+      <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#12181f" stroke-width="0.5"/>
+      </pattern>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#7c8ba1"/>
+      </marker>
+      <marker id="arrowLime" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#baf336"/>
+      </marker>
+      <marker id="arrowRose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#fda4af"/>
+      </marker>
+    </defs>
+
+    <rect width="1340" height="700" fill="url(#grid)"/>
+
+    <!-- ── setas (atrás dos cards) ────────────────────────────── -->
+    <!-- frontend <-> backend -->
+    <line x1="360" y1="196" x2="470" y2="196" stroke="#7c8ba1" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <line x1="470" y1="222" x2="360" y2="222" stroke="#7c8ba1" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="415" y="186" text-anchor="middle" class="lbl" font-size="9" fill="#94a3b8">HTTPS</text>
+    <text x="415" y="242" text-anchor="middle" class="lbl" font-size="9" fill="#94a3b8">JSON</text>
+
+    <!-- backend -> postgres -->
+    <line x1="800" y1="330" x2="800" y2="404" stroke="#7c8ba1" stroke-width="1.5" marker-end="url(#arrow)"/>
+    <text x="812" y="372" class="lbl" font-size="9" fill="#94a3b8">JDBC · Flyway</text>
+
+    <!-- backend -> central -->
+    <line x1="1080" y1="290" x2="1190" y2="290" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrowRose)"/>
+    <text x="1132" y="280" text-anchor="middle" class="lbl" font-size="8.5" fill="#fda4af">HMAC-SHA256</text>
+    <text x="1132" y="308" text-anchor="middle" class="lbl" font-size="8" fill="#94a3b8">±300 s</text>
+
+    <!-- polling -->
+    <path d="M 1190 336 Q 1130 380 1080 344" fill="none" stroke="#7c8ba1" stroke-width="1.2" stroke-dasharray="3,4" marker-end="url(#arrow)"/>
+    <text x="1148" y="372" text-anchor="middle" class="lbl" font-size="8" fill="#94a3b8">polling 202/204</text>
+
+    <!-- ── 1. Cliente ─────────────────────────────────────────── -->
+    <rect x="40" y="120" width="290" height="180" rx="10" fill="#0f172a" opacity="1"/>
+    <rect x="40" y="120" width="290" height="180" rx="10" fill="rgba(8,51,68,0.35)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="60" y="146" class="lbl" font-size="10" letter-spacing="1.2" fill="#67e8f9">NAVEGADOR</text>
+    <text x="60" y="176" font-family="Manrope" font-size="13" font-weight="600" fill="#f4f1ea">Titular do benefício</text>
+    <text x="60" y="200" font-size="11.5" fill="#94a3b8">sem login · sem cadastro</text>
+    <text x="60" y="222" font-size="11.5" fill="#94a3b8">busca por código, CPF ou nome</text>
+    <text x="60" y="252" class="lbl" font-size="9.5" fill="#7c8ba1">SSR + ilhas de cliente</text>
+    <text x="60" y="272" class="lbl" font-size="9.5" fill="#7c8ba1">dark only · 390 → 1440 px</text>
+
+    <!-- ── 2. Frontend ────────────────────────────────────────── -->
+    <rect x="470" y="120" width="290" height="180" rx="10" fill="#0f172a"/>
+    <rect x="470" y="120" width="290" height="180" rx="10" fill="rgba(8,51,68,0.35)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="490" y="146" class="lbl" font-size="10" letter-spacing="1.2" fill="#67e8f9">FRONTEND · 5173</text>
+    <text x="490" y="176" font-family="Manrope" font-size="13" font-weight="600" fill="#f4f1ea">React 19 + RSC (Vite)</text>
+    <text x="490" y="200" font-size="11.5" fill="#94a3b8">jornada do titular em 5 etapas</text>
+    <text x="490" y="222" font-size="11.5" fill="#94a3b8">stepper único · i18n pt/en/es</text>
+    <rect x="490" y="240" width="120" height="22" rx="4" fill="rgba(186,243,54,0.10)" stroke="#baf336" stroke-width="1"/>
+    <text x="550" y="255" text-anchor="middle" class="lbl" font-size="9" fill="#baf336">contrato OpenAPI</text>
+    <rect x="620" y="240" width="120" height="22" rx="4" fill="none" stroke="#2d384b" stroke-width="1"/>
+    <text x="680" y="255" text-anchor="middle" class="lbl" font-size="9" fill="#94a3b8">sem código do back</text>
+    <text x="490" y="284" class="lbl" font-size="9" fill="#7c8ba1">payload: /api/v1 (JSON)</text>
+
+    <!-- ── 3. Backend ─────────────────────────────────────────── -->
+    <rect x="800" y="96" width="300" height="238" rx="12" fill="#0f172a"/>
+    <rect x="800" y="96" width="300" height="238" rx="12" fill="rgba(6,78,59,0.35)" stroke="#34d399" stroke-width="1.5"/>
+    <text x="820" y="122" class="lbl" font-size="10" letter-spacing="1.2" fill="#45dfa4">BACKEND · 8080 · HEXAGONAL</text>
+    <text x="820" y="148" font-family="Manrope" font-size="13" font-weight="600" fill="#f4f1ea">Java 21 · Spring Boot</text>
+
+    <!-- anéis: adapters in / application / domain / adapters out -->
+    <rect x="820" y="162" width="260" height="34" rx="6" fill="none" stroke="#2d384b"/>
+    <text x="834" y="184" class="lbl" font-size="9.5" fill="#94a3b8">adapters/in · REST · validação</text>
+
+    <rect x="820" y="204" width="260" height="34" rx="6" fill="none" stroke="#2d384b"/>
+    <text x="834" y="226" class="lbl" font-size="9.5" fill="#94a3b8">application · casos de uso</text>
+
+    <rect x="820" y="246" width="260" height="34" rx="6" fill="rgba(186,243,54,0.07)" stroke="#baf336"/>
+    <text x="834" y="268" class="lbl" font-size="9.5" fill="#baf336">domain · 4 contextos · invariantes</text>
+
+    <rect x="820" y="288" width="260" height="34" rx="6" fill="none" stroke="#2d384b"/>
+    <text x="834" y="310" class="lbl" font-size="9.5" fill="#94a3b8">adapters/out · JDBC · ACL Central</text>
+
+    <!-- ── 4. Banco ───────────────────────────────────────────── -->
+    <rect x="650" y="404" width="300" height="140" rx="10" fill="#0f172a"/>
+    <rect x="650" y="404" width="300" height="140" rx="10" fill="rgba(76,29,149,0.35)" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="670" y="430" class="lbl" font-size="10" letter-spacing="1.2" fill="#c4b5fd">POSTGRESQL 16 · 5432</text>
+    <text x="670" y="456" font-size="11.5" fill="#94a3b8">authorizations · unique (beneficiário, convênio)</text>
+    <text x="670" y="478" font-size="11.5" fill="#94a3b8">portability_operations · idempotency_key</text>
+    <text x="670" y="500" font-size="11.5" fill="#94a3b8">operation_events · append-only (sem UPDATE)</text>
+    <text x="670" y="526" class="lbl" font-size="9" fill="#7c8ba1">migrações versionadas (Flyway)</text>
+
+    <!-- ── 5. Central mock ───────────────────────────────────── -->
+    <rect x="1080" y="200" width="230" height="190" rx="12" fill="#0f172a"/>
+    <rect x="1080" y="200" width="230" height="190" rx="12" fill="rgba(30,41,59,0.55)" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,4"/>
+    <text x="1098" y="226" class="lbl" font-size="10" letter-spacing="1.2" fill="#cbd5e1">CENTRAL SIMULADA · 8081</text>
+    <text x="1098" y="252" font-size="11.5" fill="#94a3b8">agenda, autorizações e operações</text>
+    <text x="1098" y="274" font-size="11.5" fill="#94a3b8">verifica a assinatura HMAC</text>
+    <text x="1098" y="296" font-size="11.5" fill="#94a3b8">cenários de falha (chaos)</text>
+    <text x="1098" y="322" class="lbl" font-size="9" fill="#7c8ba1">painel do operador · 5174</text>
+    <text x="1098" y="342" class="lbl" font-size="9" fill="#7c8ba1">mesma origem · /_panel /_admin</text>
+    <text x="1098" y="368" class="lbl" font-size="8.5" fill="#fda4af">DEV · MOCK — não afeta produção</text>
+
+    <!-- ── faixa de deploy ───────────────────────────────────── -->
+    <rect x="40" y="580" width="1270" height="82" rx="10" fill="rgba(120,53,15,0.20)" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="8,4"/>
+    <text x="60" y="606" class="lbl" font-size="10" letter-spacing="1.2" fill="#fcd34d">EXECUÇÃO E ENTREGA</text>
+    <text x="60" y="630" font-size="11.5" fill="#cbd5e1">Docker Compose (dev) · Render (API + mock + banco) · Vercel (front) · imagens por digest no GHCR</text>
+    <text x="60" y="650" class="lbl" font-size="9" fill="#94a3b8">gate de contrato · Schemathesis · Playwright · k6 · OWASP · Gitleaks · Trivy</text>
+
+    <!-- ── legenda ───────────────────────────────────────────── -->
+    <g transform="translate(40,470)">
+      <text x="0" y="0" class="lbl" font-size="9" letter-spacing="1.1" fill="#7c8ba1">LEGENDA</text>
+      <rect x="0" y="12" width="12" height="10" rx="2" fill="rgba(8,51,68,0.5)" stroke="#22d3ee"/><text x="19" y="21" font-size="10.5" fill="#94a3b8">interface</text>
+      <rect x="100" y="12" width="12" height="10" rx="2" fill="rgba(6,78,59,0.5)" stroke="#34d399"/><text x="119" y="21" font-size="10.5" fill="#94a3b8">núcleo</text>
+      <rect x="190" y="12" width="12" height="10" rx="2" fill="rgba(76,29,149,0.5)" stroke="#a78bfa"/><text x="209" y="21" font-size="10.5" fill="#94a3b8">dados</text>
+      <rect x="270" y="12" width="12" height="10" rx="2" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-dasharray="3,2"/><text x="289" y="21" font-size="10.5" fill="#94a3b8">externo simulado</text>
+      <line x1="400" y1="17" x2="430" y2="17" stroke="#fda4af" stroke-dasharray="4,3"/><text x="437" y="21" font-size="10.5" fill="#94a3b8">fluxo assinado</text>
+    </g>
+  </svg>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>Uma operação, em 4 saltos</h3>
+      <ul>
+        <li><strong>1.</strong> Front lê a agenda do back (nunca da Central).</li>
+        <li><strong>2.</strong> Back assina e envia à Central com <strong>Idempotency-Key</strong>.</li>
+        <li><strong>3.</strong> Central responde <strong>202</strong> com protocolo; o estado chega por polling (204 + Retry-After).</li>
+        <li><strong>4.</strong> Cada transição vira evento imutável no Postgres.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Garantias que o desenho sustenta</h3>
+      <ul>
+        <li><strong>Consentimento</strong> antes de qualquer leitura (403 sem opt-in).</li>
+        <li><strong>Sem duplicata</strong>: chave única no banco, reenvio devolve a mesma operação.</li>
+        <li><strong>Trilha append-only</strong>: a tabela recusa UPDATE e DELETE.</li>
+        <li><strong>Fronteira</strong>: só o backend fala com a Central.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Decisões que aparecem no desenho</h3>
+      <ul>
+        <li><strong>Hexagonal</strong>: domínio sem framework; testado por regra de dependência.</li>
+        <li><strong>Sem Next</strong>: RSC no Vite, o front não carrega o domínio.</li>
+        <li><strong>ACL</strong> traduz PT ↔ EN na borda da Central.</li>
+        <li><strong>Mock separado</strong>: não compartilha banco nem código com o core.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <span>ConsigPort · arquitetura · fonte: SDD/ARCHITECTURE.md + código</span>
+    <span>dark only · v2</span>
+  </footer>
+</div>
+</body>
+</html>

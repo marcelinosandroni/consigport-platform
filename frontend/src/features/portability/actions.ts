@@ -28,6 +28,11 @@ const submissionSchema = z.object({
   installmentIds: z.array(z.string().trim().min(1)).min(1),
   assigneeCreditor: z.string().trim().min(1).max(255),
   receivingAccount: receivingAccountSchema,
+  /** The new-creditor proposal the simulator computed (client-side only). */
+  newCreditorRate: z.coerce.number().min(0).default(0),
+  newCreditorTerm: z.coerce.number().int().min(1).default(1),
+  newCreditorFees: z.coerce.number().min(0).default(0),
+  amortization: z.enum(['price', 'sac']).default('price'),
 })
 
 export type PortabilityFieldError = {

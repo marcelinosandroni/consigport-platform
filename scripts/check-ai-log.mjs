@@ -17,7 +17,7 @@ const MAX_SESSIONS_REPORTED = 3;
 
 const WORK_PATHS = [
   /^backend\//,
-  /^central-convenios-mock\//,
+  /^central-convenios-mock-api\//,
   /^frontend\//,
   /^contracts\//,
   /^scripts\//,

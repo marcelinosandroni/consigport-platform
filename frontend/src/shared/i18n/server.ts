@@ -10,17 +10,50 @@ import { DEFAULT_LOCALE, type SupportedLocale } from './locales.ts'
  * instance, no surprise.
  */
 
-const lookup = (catalog: unknown, key: string): string | undefined => {
-  let current: unknown = catalog
+const lookup = (catalog: Record<string, unknown>, key: string): string | undefined => {
+  const segments = key.split('.')
 
-  for (const segment of key.split('.')) {
-    if (typeof current !== 'object' || current === null || Array.isArray(current)) {
-      return undefined
+  // The catalogs mix two shapes and the translator must read both: most
+  // namespaces nest their keys (`errors.IDEMPOTENCY_CONFLICT`,
+  // `chat.statusLabel.pending`), while `search` keeps the dot inside the key
+  // (`'landing.cta'` inside the `search` object). The walk therefore tries the
+  // fully nested path first — the deepest split wins — and then the same path
+  // with the tail read as one flat key, so `search.landing.cta` resolves in
+  // every locale instead of rendering the raw key on the screen.
+  for (let split = segments.length; split > 0; split -= 1) {
+    let node: unknown = catalog
+
+    for (const segment of segments.slice(0, split)) {
+      if (typeof node !== 'object' || node === null || Array.isArray(node)) {
+        node = undefined
+        break
+      }
+      node = (node as Record<string, unknown>)[segment]
     }
-    current = (current as Record<string, unknown>)[segment]
+
+    if (node === undefined) {
+      continue
+    }
+
+    if (split === segments.length) {
+      if (typeof node === 'string') {
+        return node
+      }
+      continue
+    }
+
+    const tail = segments.slice(split).join('.')
+    const flat =
+      typeof node === 'object' && !Array.isArray(node)
+        ? (node as Record<string, unknown>)[tail]
+        : undefined
+
+    if (typeof flat === 'string') {
+      return flat
+    }
   }
 
-  return typeof current === 'string' ? current : undefined
+  return undefined
 }
 
 /**

@@ -52,26 +52,31 @@ flowchart TD
    - O arquivo [`../../SDD/specs/PLAN.md`](../../SDD/specs/PLAN.md) deve conter sempre exatamente **uma** tarefa marcada como `[-]`.
    - Se uma tarefa for muito extensa, ela **deve** ser fatiada no [`../../SDD/specs/BACKLOG.md`](../../SDD/specs/BACKLOG.md) antes de ser iniciada.
 
-2. **Registro Obrigatório de Evidências:**
+2. **Branches (regra do repositório):**
+   - Agentes atuam **apenas na `develop`**; o PR de saída é sempre `task → develop`.
+   - `main` só recebe release quando o owner pede expressamente. Nenhum agente faz merge, tag ou deploy de produção por conta própria.
+   - `staging` está aposentado: os branches longos são `develop` e `main`.
+
+3. **Registro Obrigatório de Evidências:**
    - Nenhum commit de feature ou refatoração é aceito sem execução dos testes e registro de saída no [`../../SDD/docs/EVIDENCE.md`](../../SDD/docs/EVIDENCE.md) e no checklist da tarefa no `PLAN.md`.
 
-3. **Fronteiras Arquiteturais Rígidas:**
+4. **Fronteiras Arquiteturais Rígidas:**
    - O módulo `backend/` implementa Arquitetura Hexagonal pura (Ports & Adapters).
    - O pacote `domain` não pode importar anotações de Spring (`@Component`, `@Service`, `@Transactional`, `@Entity`) nem frameworks de persistência.
    - O vocabulário externo da Central (em português) fica confinado exclusivamente aos adaptadores da ACL (`adapters/out/central/acl`).
 
-4. **Padrão de Mensagens de Commit:**
+5. **Padrão de Mensagens de Commit:**
    - Commits devem seguir o padrão Conventional Commits com anotação do agente:
      `type(scope): descrição detalhada. (Agent: NomeDoAgente - Modelo)`
    - `NomeDoAgente` e `Modelo` são os da sessão em que o commit foi escrito: o
      trailer reflete o harness e o modelo realmente usados, nunca os de uma sessão
      anterior.
 
-5. **Modelo de Idioma:**
+6. **Modelo de Idioma:**
    - **Inglês (`en`):** Código-fonte, nomes de classes/métodos, tabelas de banco, identificadores de evento, termos de domínio e mensagens de commit.
    - **Português (`pt-BR`):** Documentação técnica, especificações SDD, ADRs, descrições do Swagger e mensagens default da API / UI.
 
-6. **Diário de Uso de IA Obrigatório:**
+7. **Diário de Uso de IA Obrigatório:**
    - Toda sessão que altere código, specs, contratos, scripts ou CI deve acrescentar uma entrada em [`AI_USAGE_LOG.md`](./AI_USAGE_LOG.md), com numeração contínua, data, agente/modelo, branch, objetivo e atividades realizadas.
    - O campo `Agente / Modelo` registra harness, provider e modelo usados de fato, no formato `OpenCode (NVIDIA) — MiniMax-M3.1-Flash`.
    - O portão `node scripts/check-ai-log.mjs` valida a estrutura e, no PR, exige que o log tenha sido alterado e que ao menos uma sessão nova tenha sido acrescentada.
