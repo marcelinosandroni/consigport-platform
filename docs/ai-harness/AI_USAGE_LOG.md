@@ -3203,6 +3203,9 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
   "uk_portability_operations_protocol"` ao criar operação depois de um restart
   do mock no mesmo dia.
 
+### Atividades Realizadas:
+- Investigado o 500 na criação de operação após restart do mock e corrigida a semente do protocolo nos três arquivos de deploy.
+
 ### Causa:
 - O `central-convenios-mock-api` é em memória e gera o sufixo `PRT-YYYYMMDD-NNNN`
   pelo contador `sequenciaOperacao`, que recomeça do zero a cada boot quando
