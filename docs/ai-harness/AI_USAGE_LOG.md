@@ -3163,3 +3163,30 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 3. **Bug de build no Render:** `backend/Dockerfile` e `central-convenios-mock-api/Dockerfile` copiavam `target/*.jar` (só existe no host do CI) e `central-convenios-mock/` foi renomeado mas o dashboard do serviço `consigport-central-mock` ainda aponta `./central-convenios-mock/Dockerfile` (sync do blueprint é manual) → build quebrado no push de `main`.
 4. **Correção:** Dockerfiles Java de volta a multi-stage (Maven compila no build, contexto raiz); shim `central-convenios-mock/Dockerfile` para o caminho legado; `cd-develop.yml` com comentário atualizado; nota em `docs/process/DEPLOY.md`.
 5. **Evidência local (Docker 25.0.18):** `docker build` da imagem backend (52s), mock-api (33s) e shim (cache) OK; `docker run --entrypoint ls … /app` mostra `app.jar` (63 MB backend, 30 MB mock).
+
+
+---
+
+## Sessão #92 — Validação do DEV (EC2 hot) e alinhamento do smoke de produção
+
+- **Data:** 2026-12-21
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/e2e-production-smoke-new-ui` (PR → `develop`)
+- **Objetivo:** validar o DEV (stack `sha-42c5f31`) com evidências e corrigir o
+  `production.spec.ts`, que ficou desatualizado após o novo fluxo (home nova +
+  consentimento explícito, commit `4c7b0db`).
+
+### Atividades Realizadas:
+1. **Smoke da API pública do DEV:** `POST` de portabilidade feliz (202 PENDING →
+   COMPLETED, 750.0, eventos), replay idempotente (mesmo id + `Idempotent-Replay:
+   true`), conflito de chave 409, rejeição e margem insuficiente (`REJECTED` /
+   `MARGIN_INSUFFICIENT`), retry do `BEN-TIMEOUT` (COMPLETED), validações 400/403/404,
+   i18n `en`/`es`, CORS e `_panel` do mock — 62/62 checks OK.
+2. **Suítes locais:** backend 617 testes, mock-api 195, frontend 535 (73 arquivos),
+   mock-web 29 — todos verdes.
+3. **Defeito encontrado (teste, não produto):** `frontend/e2e/production.spec.ts`
+   procurava o CTA antigo (`Iniciar portabilidade`) e clicava em `Autorizar` sem
+   marcar o checkbox de consentimento; falhava 3/6 contra o DEV.
+4. **Correção:** spec alinhado à home nova (CTA primário `Encontrar beneficiário`
+   → `/busca`, traduções es/en) e ao consentimento explícito (`checkbox` antes do
+   submit). Reexecução contra o DEV: 6/6 verdes.
