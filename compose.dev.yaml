@@ -39,6 +39,9 @@ services:
       MOCK_TIMEOUT_DELAY_MS: ${MOCK_TIMEOUT_DELAY_MS:-6000}
       MOCK_HMAC_SECRET: ${MOCK_HMAC_SECRET:?MOCK_HMAC_SECRET is required}
       MOCK_HMAC_TOLERANCE_SECONDS: ${MOCK_HMAC_TOLERANCE_SECONDS:-300}
+      # Reiniciar o mock não pode reciclar um sufixo PRT-…-0001 que o backend já gravou
+      # (colide na unique constraint de protocol e vira 500 na criação da operação).
+      MOCK_PROTOCOL_SEED_FROM_CLOCK: ${MOCK_PROTOCOL_SEED_FROM_CLOCK:-true}
       MOCK_PANEL_ENABLED: 'true'
     ports:
       - "${MOCK_PORT:-8081}:8081"

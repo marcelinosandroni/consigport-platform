@@ -3190,3 +3190,32 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 4. **Correção:** spec alinhado à home nova (CTA primário `Encontrar beneficiário`
    → `/busca`, traduções es/en) e ao consentimento explícito (`checkbox` antes do
    submit). Reexecução contra o DEV: 6/6 verdes.
+
+
+---
+
+## Sessão #93 — Fix: semente do protocolo do mock em todo restart (DEV/prod)
+
+- **Data:** 2026-12-21
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/mock-protocol-seed-on-restart` (PR → `develop`)
+- **Objetivo:** corrigir o 500 `duplicate key value violates unique constraint
+  "uk_portability_operations_protocol"` ao criar operação depois de um restart
+  do mock no mesmo dia.
+
+### Causa:
+- O `central-convenios-mock-api` é em memória e gera o sufixo `PRT-YYYYMMDD-NNNN`
+  pelo contador `sequenciaOperacao`, que recomeça do zero a cada boot quando
+  `MOCK_PROTOCOL_SEED_FROM_CLOCK=false` (default). Só o `compose.yaml` local
+  setava `true`; `compose.dev.yaml`, `compose.production.yaml` e `render.yaml`
+  não — após o deploy do CD (17:08Z) o mock voltou a emitir `PRT-20261221-0001`,
+  já gravado no Postgres do backend → 500 e linha órfã com `protocol=null`.
+- Evidência: `POST /api/api/v1/portability-operations` → 500; log do backend
+  `ERROR: duplicate key value violates unique constraint "uk_portability_operations_protocol"
+  Detail: Key (protocol)=(PRT-20261221-0001) already exists`; mock state `operacoes=4`.
+
+### Correção:
+- `MOCK_PROTOCOL_SEED_FROM_CLOCK: ${MOCK_PROTOCOL_SEED_FROM_CLOCK:-true}` em
+  `compose.dev.yaml` e `compose.production.yaml`; `value: "true"` em `render.yaml`.
+- Validado `docker compose -f compose.dev.yaml config -q` e
+  `compose.production.yaml config -q` (EXIT 0), com a var resolvida para `"true"`.
