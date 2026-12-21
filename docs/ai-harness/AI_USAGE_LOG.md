@@ -3146,3 +3146,20 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    PAT do GHCR só com `read:packages`, comandos `gh secret/variable/environment`,
    tabela de regras de segurança, rotação, verificação e rollback.
 7. **PLAN 7.5** atualizada: bloqueio é só a criação dos registros pelo owner.
+
+---
+
+## Sessão #91 — Promoção develop→main e Dockerfiles Java para o Render
+
+- **Data:** 2026-12-21
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/render-build-dockerfiles` (PR → `develop`)
+- **Objetivo:** publicar `develop` em produção (`main`) e corrigir o build das
+  imagens Java no Render, que constrói direto do git (sem jar no checkout).
+
+### Atividades Realizadas:
+1. **Promoção aprovada pelo owner** (`t_5aec7c90`): PR #142 `develop→main` mergeado (merge commit `f8f8af1`). Vercel `consigport` publicou o front novo (Nitro/RSC) em `consigport.vercel.app`.
+2. **`vercel.json` dev-only removido** (PR #141 → `develop`): rewrite apontava para o EIP do EC2 de DEV e não é usado pelo projeto Vercel de produção (root `frontend`).
+3. **Bug de build no Render:** `backend/Dockerfile` e `central-convenios-mock-api/Dockerfile` copiavam `target/*.jar` (só existe no host do CI) e `central-convenios-mock/` foi renomeado mas o dashboard do serviço `consigport-central-mock` ainda aponta `./central-convenios-mock/Dockerfile` (sync do blueprint é manual) → build quebrado no push de `main`.
+4. **Correção:** Dockerfiles Java de volta a multi-stage (Maven compila no build, contexto raiz); shim `central-convenios-mock/Dockerfile` para o caminho legado; `cd-develop.yml` com comentário atualizado; nota em `docs/process/DEPLOY.md`.
+5. **Evidência local (Docker 25.0.18):** `docker build` da imagem backend (52s), mock-api (33s) e shim (cache) OK; `docker run --entrypoint ls … /app` mostra `app.jar` (63 MB backend, 30 MB mock).
