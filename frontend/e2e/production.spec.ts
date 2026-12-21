@@ -37,9 +37,9 @@ test('the front paints the single door', async ({ page }) => {
   await page.goto(FRONT_URL)
 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Iniciar portabilidade/ }).first()).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /Encontrar beneficiário/ }).first()).toHaveAttribute(
     'href',
-    '/autorizacao',
+    '/busca',
   )
 })
 
@@ -49,10 +49,11 @@ test('the languages of the interface answer', async ({ page }) => {
 
   await page.getByRole('combobox').selectOption('es')
   await expect(page.locator('html')).toHaveAttribute('lang', 'es')
-  await expect(page.getByRole('link', { name: /Iniciar portabilidad/ }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /Encontrar beneficiario/ }).first()).toBeVisible()
 
   await page.getByRole('combobox').selectOption('en')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.getByRole('link', { name: /Find beneficiary/ }).first()).toBeVisible()
 })
 
 /**
@@ -67,6 +68,8 @@ test('browser to api to Central: the consent and the agenda answer', async ({ pa
   await page.goto(`${FRONT_URL}/autorizacao`)
   await page.getByLabel('Beneficiário').fill(BENEFICIARY)
   await page.getByLabel('Convênio').fill(AGREEMENT)
+  // Explicit consent (LC 214): the submit stays disabled until it is checked.
+  await page.getByRole('checkbox', { name: /autorizo a consulta/i }).check()
   await page.getByRole('button', { name: 'Autorizar' }).click()
 
   await expect(page).toHaveURL(new RegExp(`/agenda\\?beneficiaryId=${BENEFICIARY}`))
