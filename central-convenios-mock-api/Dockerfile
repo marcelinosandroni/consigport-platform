@@ -1,12 +1,31 @@
 # syntax=docker/dockerfile:1
 
+# ── Build ───────────────────────────────────────────────────────────────────
+# The reactor parent lives at the repository root, so the build context is the
+# repository root and the Dockerfile is selected with -f
+# central-convenios-mock-api/Dockerfile.
+# Autocontido de propósito: o Render constrói direto do git, sem jar no
+# checkout; o CI (GHCR) usa o mesmo Dockerfile.
+FROM maven:3.10-eclipse-temurin-21 AS build
+WORKDIR /workspace
+
+COPY pom.xml ./
+COPY backend/pom.xml backend/pom.xml
+COPY central-convenios-mock-api/pom.xml central-convenios-mock-api/pom.xml
+RUN mvn -B -q -pl central-convenios-mock-api -am -DskipTests dependency:go-offline
+
+COPY central-convenios-mock-api/src central-convenios-mock-api/src
+RUN mvn -B -q -pl central-convenios-mock-api -am -DskipTests package
+
 # ── Runtime ─────────────────────────────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine AS runtime
 
 # The mock never touches the filesystem: it answers from memory.
 RUN addgroup -S consigport && adduser -S -G consigport consigport
 WORKDIR /app
-COPY central-convenios-mock-api/target/central-convenios-mock-api-0.1.0-SNAPSHOT.jar /app/app.jar
+COPY --from=build \
+  /workspace/central-convenios-mock-api/target/central-convenios-mock-api-*.jar \
+  /app/app.jar
 
 USER consigport
 EXPOSE 8081

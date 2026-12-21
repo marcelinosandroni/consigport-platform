@@ -77,9 +77,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      # As duas imagens Java empacotam o jar construído no host: o Dockerfile
-      # só copia target/*.jar. Sem este passo o build da imagem falha com
-      # "not found" no jar — foi o que manteve o CD Develop vermelho desde 07/12.
+      # As duas imagens Java são autocontidas (multi-stage): o Dockerfile
+      # compila o jar dentro do build. O Maven do host fica como passo de
+      # validação rápida do reactor antes de construir a imagem.
       - name: Build the jar
         if: matrix.web == ''
         run: ./mvnw -B -DskipTests package -pl ${{ matrix.module }} -am
