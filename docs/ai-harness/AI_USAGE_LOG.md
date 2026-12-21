@@ -3204,7 +3204,8 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
   do mock no mesmo dia.
 
 ### Atividades Realizadas:
-- Investigado o 500 na criação de operação após restart do mock e corrigida a semente do protocolo nos três arquivos de deploy.
+1. Investigado o 500 `duplicate key value violates unique constraint "uk_portability_operations_protocol"` ao criar operação após o restart do mock no deploy das 17:08Z (protocolo `PRT-20261221-0001` reciclado).
+2. Corrigida a semente do protocolo do mock nos arquivos de deploy (`compose.dev.yaml`, `compose.production.yaml`, `render.yaml`) com `MOCK_PROTOCOL_SEED_FROM_CLOCK=true` e validado o `docker compose config`.
 
 ### Causa:
 - O `central-convenios-mock-api` é em memória e gera o sufixo `PRT-YYYYMMDD-NNNN`
