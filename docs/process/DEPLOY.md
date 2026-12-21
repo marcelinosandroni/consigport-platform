@@ -25,6 +25,13 @@
   (o `--auto-sync` ficou desligado de propósito: nada na infra muda sem
   aprovação explícita). Push na `main` reconstroi a imagem do serviço quando
   o CÓDIGO muda (auto-deploy do serviço), sem tocar na infraestrutura.
+- **Dockerfiles no Render:** o Render constrói a imagem direto do checkout do
+  git (sem jar/dist pré-compilados). Por isso `backend/Dockerfile` e
+  `central-convenios-mock-api/Dockerfile` são **autocontidos** (multi-stage:
+  Maven compila o jar dentro do build) — o mesmo Dockerfile serve GHCR e
+  Render. O caminho legado `central-convenios-mock/Dockerfile` existe só como
+  compatibilidade até o sync do blueprint (o dashboard do serviço
+  `consigport-central-mock` ainda aponta para ele).
 
 ## Variáveis que não são segredo e por isso estão no blueprint
 
