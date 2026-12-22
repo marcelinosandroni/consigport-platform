@@ -238,7 +238,7 @@ public class PanelController {
         request.parcelaId(), request.beneficiarioId(), request.convenioId(),
         request.valor(), request.dataDesconto(), request.status());
     if (!resultado.ok()) {
-      throw new CentralException(HttpStatus.UNPROCESSABLE_ENTITY, "PARCELA_ORIGEM_INVALIDA",
+      throw new CentralException(HttpStatus.UNPROCESSABLE_CONTENT, "PARCELA_ORIGEM_INVALIDA",
           resultado.motivo());
     }
   }

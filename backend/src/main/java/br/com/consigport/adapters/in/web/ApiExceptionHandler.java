@@ -53,7 +53,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
           Map.entry("BENEFICIARY_NOT_FOUND", HttpStatus.NOT_FOUND),
           Map.entry("OPERATION_NOT_FOUND", HttpStatus.NOT_FOUND),
           Map.entry("IDEMPOTENCY_CONFLICT", HttpStatus.CONFLICT),
-          Map.entry("INSTALLMENT_NOT_ELIGIBLE", HttpStatus.UNPROCESSABLE_ENTITY),
+          Map.entry("INSTALLMENT_NOT_ELIGIBLE", HttpStatus.UNPROCESSABLE_CONTENT),
           Map.entry("CENTRAL_UNAVAILABLE", HttpStatus.SERVICE_UNAVAILABLE),
           Map.entry(INTERNAL_ERROR, HttpStatus.INTERNAL_SERVER_ERROR));
 

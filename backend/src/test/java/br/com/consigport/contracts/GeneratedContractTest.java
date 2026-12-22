@@ -13,7 +13,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 
 /**
  * The contract published by the application against the snapshot of the public API.
@@ -24,6 +25,7 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
  * the proof that the two do not drift apart: a route, a status, a field or a parameter
  * that changes in the code and not in the snapshot breaks the build.
  */
+@AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GeneratedContractTest extends PostgreSqlTestSupport {
 

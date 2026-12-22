@@ -7633,3 +7633,20 @@ docker ps --format '{{.Names}} {{.Image}}'
 *snapshot:* `3bab6ee2…c3f2` dos dois lados; 4 containers em `sha-34fbc79e025db83cd6abc190ad79ff04c46cef1f`; job `Deploy the DEV stack` success.
 
 4. **Prova de sobrescrita (drift injetado):** comentário `# DRIFT TEST` apendado em `/opt/consigport/compose.dev.yaml` (sha `2f79fa4c…`) → `gh workflow run cd-develop.yml --ref develop` (run 51098893652) → step `Sync compose.dev.yaml from the repo to the VM` loga `compose.dev.yaml sincronizado do repo (sha256 3bab6ee2…)` e o host volta a bater com `origin/develop:compose.dev.yaml` (`3bab6ee2…`), run success.
+
+## 22/12/2026 — CI do PR #126 destravado (Spring Boot 3.5.16 → 4.2.1)
+
+- **Data de Conclusão:** 2026-12-22
+- **Branch:** `dependabot/maven/develop/spring-boot-cf2db3a941` (PR #126 → `develop`)
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Objetivo:** os jobs `Backend` e `Central Mock` falhavam na compilação dos testes porque o Boot 4 separou os módulos de teste; depois, com o runner em Docker 29, os testes de persistência exigiam um Testcontainers que fale a API 1.44.
+
+### Comandos de Verificação e Saídas:
+
+1. **Build completo local (após a migração):**
+```bash
+./mvnw -B verify
+```
+*snapshot:* `Backend` 617 testes, 0 falhas; `Central Mock` 195 testes, 0 falhas; jacoco ≥95% linhas/ramos; `BUILD SUCCESS`.
+
+2. **CI do PR #126 (run 51113954201, `582edda`):** 16/16 checks `pass` (Backend, Central Mock, Frontend, Mock Web, Contracts, E2E Mock Web, E2E Playwright, Stack Smoke, k6, Docker Compose, Security, Docs/Specs/Architecture/AI Log, Vercel).
