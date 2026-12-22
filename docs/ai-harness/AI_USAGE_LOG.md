@@ -3146,3 +3146,131 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
    PAT do GHCR só com `read:packages`, comandos `gh secret/variable/environment`,
    tabela de regras de segurança, rotação, verificação e rollback.
 7. **PLAN 7.5** atualizada: bloqueio é só a criação dos registros pelo owner.
+
+---
+
+## Sessão #91 — Promoção develop→main e Dockerfiles Java para o Render
+
+- **Data:** 2026-12-21
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/render-build-dockerfiles` (PR → `develop`)
+- **Objetivo:** publicar `develop` em produção (`main`) e corrigir o build das
+  imagens Java no Render, que constrói direto do git (sem jar no checkout).
+
+### Atividades Realizadas:
+1. **Promoção aprovada pelo owner** (`t_5aec7c90`): PR #142 `develop→main` mergeado (merge commit `f8f8af1`). Vercel `consigport` publicou o front novo (Nitro/RSC) em `consigport.vercel.app`.
+2. **`vercel.json` dev-only removido** (PR #141 → `develop`): rewrite apontava para o EIP do EC2 de DEV e não é usado pelo projeto Vercel de produção (root `frontend`).
+3. **Bug de build no Render:** `backend/Dockerfile` e `central-convenios-mock-api/Dockerfile` copiavam `target/*.jar` (só existe no host do CI) e `central-convenios-mock/` foi renomeado mas o dashboard do serviço `consigport-central-mock` ainda aponta `./central-convenios-mock/Dockerfile` (sync do blueprint é manual) → build quebrado no push de `main`.
+4. **Correção:** Dockerfiles Java de volta a multi-stage (Maven compila no build, contexto raiz); shim `central-convenios-mock/Dockerfile` para o caminho legado; `cd-develop.yml` com comentário atualizado; nota em `docs/process/DEPLOY.md`.
+5. **Evidência local (Docker 25.0.18):** `docker build` da imagem backend (52s), mock-api (33s) e shim (cache) OK; `docker run --entrypoint ls … /app` mostra `app.jar` (63 MB backend, 30 MB mock).
+
+
+---
+
+## Sessão #92 — Validação do DEV (EC2 hot) e alinhamento do smoke de produção
+
+- **Data:** 2026-12-21
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/e2e-production-smoke-new-ui` (PR → `develop`)
+- **Objetivo:** validar o DEV (stack `sha-42c5f31`) com evidências e corrigir o
+  `production.spec.ts`, que ficou desatualizado após o novo fluxo (home nova +
+  consentimento explícito, commit `4c7b0db`).
+
+### Atividades Realizadas:
+1. **Smoke da API pública do DEV:** `POST` de portabilidade feliz (202 PENDING →
+   COMPLETED, 750.0, eventos), replay idempotente (mesmo id + `Idempotent-Replay:
+   true`), conflito de chave 409, rejeição e margem insuficiente (`REJECTED` /
+   `MARGIN_INSUFFICIENT`), retry do `BEN-TIMEOUT` (COMPLETED), validações 400/403/404,
+   i18n `en`/`es`, CORS e `_panel` do mock — 62/62 checks OK.
+2. **Suítes locais:** backend 617 testes, mock-api 195, frontend 535 (73 arquivos),
+   mock-web 29 — todos verdes.
+3. **Defeito encontrado (teste, não produto):** `frontend/e2e/production.spec.ts`
+   procurava o CTA antigo (`Iniciar portabilidade`) e clicava em `Autorizar` sem
+   marcar o checkbox de consentimento; falhava 3/6 contra o DEV.
+4. **Correção:** spec alinhado à home nova (CTA primário `Encontrar beneficiário`
+   → `/busca`, traduções es/en) e ao consentimento explícito (`checkbox` antes do
+   submit). Reexecução contra o DEV: 6/6 verdes.
+
+
+---
+
+## Sessão #93 — Fix: semente do protocolo do mock em todo restart (DEV/prod)
+
+- **Data:** 2026-12-21
+- **Agente / Modelo:** Hermes (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/mock-protocol-seed-on-restart` (PR → `develop`)
+- **Objetivo:** corrigir o 500 `duplicate key value violates unique constraint
+  "uk_portability_operations_protocol"` ao criar operação depois de um restart
+  do mock no mesmo dia.
+
+### Atividades Realizadas:
+1. Investigado o 500 `duplicate key value violates unique constraint "uk_portability_operations_protocol"` ao criar operação após o restart do mock no deploy das 17:08Z (protocolo `PRT-20261221-0001` reciclado).
+2. Corrigida a semente do protocolo do mock nos arquivos de deploy (`compose.dev.yaml`, `compose.production.yaml`, `render.yaml`) com `MOCK_PROTOCOL_SEED_FROM_CLOCK=true` e validado o `docker compose config`.
+
+### Causa:
+- O `central-convenios-mock-api` é em memória e gera o sufixo `PRT-YYYYMMDD-NNNN`
+  pelo contador `sequenciaOperacao`, que recomeça do zero a cada boot quando
+  `MOCK_PROTOCOL_SEED_FROM_CLOCK=false` (default). Só o `compose.yaml` local
+  setava `true`; `compose.dev.yaml`, `compose.production.yaml` e `render.yaml`
+  não — após o deploy do CD (17:08Z) o mock voltou a emitir `PRT-20261221-0001`,
+  já gravado no Postgres do backend → 500 e linha órfã com `protocol=null`.
+- Evidência: `POST /api/api/v1/portability-operations` → 500; log do backend
+  `ERROR: duplicate key value violates unique constraint "uk_portability_operations_protocol"
+  Detail: Key (protocol)=(PRT-20261221-0001) already exists`; mock state `operacoes=4`.
+
+### Correção:
+- `MOCK_PROTOCOL_SEED_FROM_CLOCK: ${MOCK_PROTOCOL_SEED_FROM_CLOCK:-true}` em
+  `compose.dev.yaml` e `compose.production.yaml`; `value: "true"` em `render.yaml`.
+- Validado `docker compose -f compose.dev.yaml config -q` e
+  `compose.production.yaml config -q` (EXIT 0), com a var resolvida para `"true"`.
+
+## Sessão #94 — CD Develop sincroniza compose.dev.yaml do repo para a VM
+
+- **Data:** 2026-12-22
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/cd-develop-sync-compose` (PR #147 → `develop`)
+- **Objetivo:** fazer o deploy do CD Develop aplicar o `compose.dev.yaml` do commit, e não a cópia estática de `/opt/consigport` no host.
+
+### Atividades Realizadas:
+1. Adicionado o step `Sync compose.dev.yaml from the repo to the VM` em `.github/workflows/cd-develop.yml`, antes do `Pull and restart the stack on the VM`.
+2. O compose do checkout vai por `ssh` (stdin, mesma chave/known_hosts do job), vira `compose.dev.yaml.new`, é validado com `docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml.new config -q` (placeholder `IMAGE_TAG=validation`) e trocado atomicamente; a cópia anterior fica em `~/.consigport/compose.dev.yaml.bak-<timestamp>` (últimas 5) e o job compara `sha256` do host contra o do repo, falhando se divergir.
+3. Script remoto testado localmente nos dois caminhos: compose válido sincroniza e bate o sha256; compose inválido falha o `config -q` sem tocar o arquivo do stack e sem deixar `.new` no disco (trap EXIT).
+4. `docs/process/DEPLOY.md` atualizado (sync, backup, dono do `dev.env` = `ec2-user`).
+
+### Validação:
+- `docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml.new config -q` (EXIT 0 com `IMAGE_TAG=validation`).
+- Deploy do `cd-develop` após o merge: `sha256(/opt/consigport/compose.dev.yaml)` == `sha256(origin/develop:compose.dev.yaml)` e step de sync verde no run.
+
+## Sessão #95 — Deploy do CD Develop validado: sync do compose sobrescreve drift
+
+- **Data:** 2026-12-22
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `docs/evidence-cd-compose-sync` (PR → `develop`)
+- **Objetivo:** registrar em `SDD/docs/EVIDENCE.md` a prova de que o deploy do `cd-develop` aplica o `compose.dev.yaml` do repo.
+
+### Atividades Realizadas:
+1. Rodado o deploy de `develop` (`34fbc79`, run 51098007444): `sha256(/opt/consigport/compose.dev.yaml)` == `sha256(origin/develop:compose.dev.yaml)` = `3bab6ee2…c3f2`; 4 containers em `sha-34fbc79e…`.
+2. Injetado drift (comentário `# DRIFT TEST`) no `compose.dev.yaml` do host (sha `2f79fa4c…`), disparado `cd-develop.yml` (run 51098893652) e confirmado o log `compose.dev.yaml sincronizado do repo (sha256 3bab6ee2…)` com o host voltando ao hash do repo.
+3. Registrada a evidência em `SDD/docs/EVIDENCE.md`.
+
+## Sessão #96 — CD Develop serializa deploys por ref (corrida no `up --wait`)
+
+- **Data:** 2026-12-22
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/cd-develop-concurrency` (PR #149 → `develop`)
+- **Objetivo:** corrigir a falha do run 51108738999 do `cd-develop` (branch `develop`), em que `consigport-central-convenios-mock-api-1` saiu com `exited (143)` no step `Pull and restart the stack on the VM`.
+
+### Atividades Realizadas:
+1. Lido o log do run 51108738999: o `up -d --wait` falhou com `container consigport-central-convenios-mock-api-1 exited (143)` (SIGTERM).
+2. Correlacionados os runs do `cd-develop`: dois pushes em `develop` separados por 39s (`2685e150` 16:24:00Z e `8192f318` 16:24:39Z) geraram dois deploys concorrentes no mesmo host (16:26:31→16:27:32 e 16:26:53→16:28:30); o run mais novo recriou os containers enquanto o antigo esperava o `--wait`.
+3. Adicionado `concurrency: {group: cd-develop-${{ github.ref }}, cancel-in-progress: false}` em `.github/workflows/cd-develop.yml`.
+
+### Causa:
+- `cd-develop.yml` não tinha grupo de `concurrency` (o `ci.yml` já tem), então merges próximos em `develop` rodam `docker compose up -d --wait` simultaneamente no mesmo host; o `SIGTERM` (exit 143 = 128+15) no mock-api veio do `up` concorrente, não do código.
+
+### Correção:
+- `concurrency` por ref com `cancel-in-progress: false`: um deploy em andamento nunca é cancelado e um merge mais novo aguarda na fila (o pendente mais antigo é substituído).
+
+### Validação:
+- `python3 -c "yaml.safe_load(...)"` no workflow: `jobs` (`images`, `deploy`), `on` e `concurrency` presentes, sem erro de parse.
+- Run 51108883022 (mais novo) terminou verde e o stack em DEV está em `sha-8192f318` com os 5 containers healthy.

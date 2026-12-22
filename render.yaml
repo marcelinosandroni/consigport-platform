@@ -86,6 +86,11 @@ services:
         value: "4000"
       - key: MOCK_TIMEOUT_DELAY_MS
         value: "6000"
+      # O mock é em memória: sem a semente do relógio, um restart (spin-down do
+      # free ou deploy) reemite PRT-…-0001 e colide com o protocolo já gravado no
+      # Postgres do backend (500 na criação da operação).
+      - key: MOCK_PROTOCOL_SEED_FROM_CLOCK
+        value: "true"
 
 databases:
   # Render Postgres (PG 18): o Flyway cria o schema no primeiro boot do backend.

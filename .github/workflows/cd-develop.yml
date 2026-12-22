@@ -21,6 +21,15 @@ permissions:
   contents: read
   packages: write
 
+# The DEV stack is a single host: two deploys running at the same time tear
+# each other's containers down mid-wait (and the older run fails on a SIGTERM
+# that the newer run caused). Serialize by ref and never cancel a deploy that
+# is already in flight; a newer merge waits in the queue and supersedes the
+# older pending one.
+concurrency:
+  group: cd-develop-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
   IMAGE_TAG: sha-${{ github.sha }}
@@ -77,9 +86,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      # As duas imagens Java empacotam o jar construído no host: o Dockerfile
-      # só copia target/*.jar. Sem este passo o build da imagem falha com
-      # "not found" no jar — foi o que manteve o CD Develop vermelho desde 07/12.
+      # As duas imagens Java são autocontidas (multi-stage): o Dockerfile
+      # compila o jar dentro do build. O Maven do host fica como passo de
+      # validação rápida do reactor antes de construir a imagem.
       - name: Build the jar
         if: matrix.web == ''
         run: ./mvnw -B -DskipTests package -pl ${{ matrix.module }} -am
@@ -150,6 +159,43 @@ jobs:
             ssh-keyscan -H "$SSH_HOST" > ~/.ssh/known_hosts
           fi
           chmod 600 ~/.ssh/known_hosts
+
+      - name: Sync compose.dev.yaml from the repo to the VM
+        # O stack tem que rodar o compose DESTE commit: a cópia estática em
+        # /opt/consigport ignorava silenciosamente todo merge que mexia em
+        # compose.dev.yaml (variável nova, healthcheck, serviço). O conteúdo
+        # vai por stdin (mesma chave/known_hosts do job), grava num temporário,
+        # valida com `compose config` e só então troca de forma atômica; a
+        # cópia anterior fica em ~/.consigport/ (últimas 5).
+        env:
+          SSH_HOST: ${{ secrets.EC2_HOST }}
+          SSH_USER: ${{ secrets.EC2_USER }}
+        run: |
+          set -euo pipefail
+          local_sha=$(sha256sum compose.dev.yaml | awk '{print $1}')
+          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
+            'set -euo pipefail
+             cd /opt/consigport
+             trap "rm -f compose.dev.yaml.new" EXIT
+             mkdir -p ~/.consigport
+             if [ -f compose.dev.yaml ]; then
+               cp -p compose.dev.yaml ~/.consigport/compose.dev.yaml.bak-$(date +%Y%m%d%H%M%S)
+               ls -1t ~/.consigport/compose.dev.yaml.bak-* | tail -n +6 | xargs -r rm -f
+             fi
+             umask 022
+             cat > compose.dev.yaml.new
+             # Valida a sintaxe/interpolação antes de trocar o arquivo do stack;
+             # IMAGE_TAG aqui é só placeholder — o deploy usa o sha do commit.
+             IMAGE_TAG=validation docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml.new config -q
+             mv -f compose.dev.yaml.new compose.dev.yaml' < compose.dev.yaml
+          remote_sha=$(ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
+            'sha256sum /opt/consigport/compose.dev.yaml' | awk '{print $1}')
+          if [ "$local_sha" != "$remote_sha" ]; then
+            echo "compose.dev.yaml divergente: repo=${local_sha} host=${remote_sha}" >&2
+            exit 1
+          fi
+          echo "compose.dev.yaml sincronizado do repo (sha256 ${local_sha})"
+          echo "- compose.dev.yaml: \`sha256:${local_sha}\` (sincronizado do repo)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pull and restart the stack on the VM
         env:
