@@ -3240,3 +3240,15 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 ### Validação:
 - `docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml.new config -q` (EXIT 0 com `IMAGE_TAG=validation`).
 - Deploy do `cd-develop` após o merge: `sha256(/opt/consigport/compose.dev.yaml)` == `sha256(origin/develop:compose.dev.yaml)` e step de sync verde no run.
+
+## Sessão #95 — Deploy do CD Develop validado: sync do compose sobrescreve drift
+
+- **Data:** 2026-12-22
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `docs/evidence-cd-compose-sync` (PR → `develop`)
+- **Objetivo:** registrar em `SDD/docs/EVIDENCE.md` a prova de que o deploy do `cd-develop` aplica o `compose.dev.yaml` do repo.
+
+### Atividades Realizadas:
+1. Rodado o deploy de `develop` (`34fbc79`, run 51098007444): `sha256(/opt/consigport/compose.dev.yaml)` == `sha256(origin/develop:compose.dev.yaml)` = `3bab6ee2…c3f2`; 4 containers em `sha-34fbc79e…`.
+2. Injetado drift (comentário `# DRIFT TEST`) no `compose.dev.yaml` do host (sha `2f79fa4c…`), disparado `cd-develop.yml` (run 51098893652) e confirmado o log `compose.dev.yaml sincronizado do repo (sha256 3bab6ee2…)` com o host voltando ao hash do repo.
+3. Registrada a evidência em `SDD/docs/EVIDENCE.md`.

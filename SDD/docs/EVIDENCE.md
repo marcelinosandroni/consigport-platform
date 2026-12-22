@@ -7605,3 +7605,31 @@ node scripts/check-specs.mjs
 node SDD/SKILLS/check-docs/check-docs.mjs
 ```
 *snapshot:* `SDD specifications valid` (1 task em voo) · `50 documents, every relative link resolves`.
+
+## 22/12/2026 — CD Develop sincroniza compose.dev.yaml do repo para a VM
+
+- **Data de Conclusão:** 2026-12-22
+- **Branch:** `fix/cd-develop-sync-compose` (PR #147 → `develop`)
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Objetivo:** o deploy do `cd-develop` passa a aplicar o `compose.dev.yaml` do commit (e não a cópia estática de `/opt/consigport`, que ignorava merges no compose — caso do `MOCK_PROTOCOL_SEED_FROM_CLOCK=true`, PR #146).
+
+### Comandos de Verificação e Saídas:
+
+1. **Script remoto do step de sync (sucesso e falha), testado no host:**
+```bash
+bash sync_remote.sh < compose.dev.yaml          # EXIT 0, host sha256 == repo
+printf 'services:\n  x:\n    image: [${UNDEF:?boom}\n' | bash sync_remote.sh   # EXIT 1 (config -q)
+sha256sum /opt/consigport/compose.dev.yaml      # inalterado no caminho de falha
+```
+*snapshot:* sucesso troca o arquivo atomicamente; compose inválido aborta no `config -q` sem tocar o stack e sem deixar `compose.dev.yaml.new` (trap EXIT).
+
+2. **CI do PR #147 (run 51097406801):** todos os jobs `pass` (Backend, Central Mock, Frontend, Mock Web, Docker Compose, Security, Docs/Specs/AI Log; E2E/k6/Contracts `skipping` por escopo).
+
+3. **Deploy de `develop` após o merge (run 51098007444, `34fbc79`):**
+```bash
+sha256sum /opt/consigport/compose.dev.yaml ; git show origin/develop:compose.dev.yaml | sha256sum
+docker ps --format '{{.Names}} {{.Image}}'
+```
+*snapshot:* `3bab6ee2…c3f2` dos dois lados; 4 containers em `sha-34fbc79e025db83cd6abc190ad79ff04c46cef1f`; job `Deploy the DEV stack` success.
+
+4. **Prova de sobrescrita (drift injetado):** comentário `# DRIFT TEST` apendado em `/opt/consigport/compose.dev.yaml` (sha `2f79fa4c…`) → `gh workflow run cd-develop.yml --ref develop` (run 51098893652) → step `Sync compose.dev.yaml from the repo to the VM` loga `compose.dev.yaml sincronizado do repo (sha256 3bab6ee2…)` e o host volta a bater com `origin/develop:compose.dev.yaml` (`3bab6ee2…`), run success.
