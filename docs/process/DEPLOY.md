@@ -82,6 +82,12 @@ na VM**, alimentado por todo merge em `develop`:
 
 - `cd-develop` publica as imagens `sha-<commit completo>` no GHCR (`images`) e
   roda `compose.dev.yaml` na VM (`deploy`).
+- Antes do `up`, o job sincroniza o `compose.dev.yaml` do checkout para
+  `/opt/consigport/compose.dev.yaml` (via `ssh`, conteúdo por stdin, troca
+  atômica precedida de `docker compose config -q`); a cópia anterior vira
+  backup em `~/.consigport/compose.dev.yaml.bak-<timestamp>` (últimas 5). O job
+  confere o `sha256` do arquivo no host contra o do repo e falha se divergir —
+  merge que mexe no compose entra no stack, não fica só no repositório.
 - Quatro health probes depois do `up`: backend `:8080`, mock `:8081`, front
   `:5173`, painel `:5174`. **Probe que não responde derruba o job** — o deploy
   não passa com um serviço fora.
@@ -101,8 +107,8 @@ na VM**, alimentado por todo merge em `develop`:
 | SO | Ubuntu 22.04/24.04 (ou Amazon Linux com Docker CE) |
 | Docker | Engine + plugin `docker compose v2` |
 | Usuário do deploy | aquele do secret `EC2_USER`, com acesso ao grupo `docker` |
-| Diretório do stack | `/opt/consigport` com `compose.dev.yaml` |
-| Segredos do stack | `/etc/consigport/dev.env` (modo `600`, dono `root`) |
+| Diretório do stack | `/opt/consigport` com `compose.dev.yaml` (sincronizado do repo a cada deploy) |
+| Segredos do stack | `/etc/consigport/dev.env` (modo `600`, dono `ec2-user`) |
 | Portas liberadas no security group | `22` (do GitHub Actions), `8080`, `8081`, `5173`, `5174` (ou só do proxy) |
 | Pacotes GHCR | privados → a VM precisa de `docker login ghcr.io` com PAT `read:packages` |
 
@@ -123,7 +129,7 @@ sudo usermod -aG docker "$USER"
 sudo mkdir -p /opt/consigport /etc/consigport
 sudo chown "$USER" /opt/consigport
 git clone --depth 1 --branch develop https://github.com/marcelinosandroni/consigport-platform.git /opt/consigport
-# (ou copie só compose.dev.yaml; o workflow faz `cd /opt/consigport`)
+# (o clone completo não é necessário: o workflow envia compose.dev.yaml e faz `cd /opt/consigport`)
 ```
 
 ```bash
