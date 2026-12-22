@@ -3252,3 +3252,25 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 1. Rodado o deploy de `develop` (`34fbc79`, run 51098007444): `sha256(/opt/consigport/compose.dev.yaml)` == `sha256(origin/develop:compose.dev.yaml)` = `3bab6ee2…c3f2`; 4 containers em `sha-34fbc79e…`.
 2. Injetado drift (comentário `# DRIFT TEST`) no `compose.dev.yaml` do host (sha `2f79fa4c…`), disparado `cd-develop.yml` (run 51098893652) e confirmado o log `compose.dev.yaml sincronizado do repo (sha256 3bab6ee2…)` com o host voltando ao hash do repo.
 3. Registrada a evidência em `SDD/docs/EVIDENCE.md`.
+
+## Sessão #96 — CD Develop serializa deploys por ref (corrida no `up --wait`)
+
+- **Data:** 2026-12-22
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/cd-develop-concurrency` (PR #149 → `develop`)
+- **Objetivo:** corrigir a falha do run 51108738999 do `cd-develop` (branch `develop`), em que `consigport-central-convenios-mock-api-1` saiu com `exited (143)` no step `Pull and restart the stack on the VM`.
+
+### Atividades Realizadas:
+1. Lido o log do run 51108738999: o `up -d --wait` falhou com `container consigport-central-convenios-mock-api-1 exited (143)` (SIGTERM).
+2. Correlacionados os runs do `cd-develop`: dois pushes em `develop` separados por 39s (`2685e150` 16:24:00Z e `8192f318` 16:24:39Z) geraram dois deploys concorrentes no mesmo host (16:26:31→16:27:32 e 16:26:53→16:28:30); o run mais novo recriou os containers enquanto o antigo esperava o `--wait`.
+3. Adicionado `concurrency: {group: cd-develop-${{ github.ref }}, cancel-in-progress: false}` em `.github/workflows/cd-develop.yml`.
+
+### Causa:
+- `cd-develop.yml` não tinha grupo de `concurrency` (o `ci.yml` já tem), então merges próximos em `develop` rodam `docker compose up -d --wait` simultaneamente no mesmo host; o `SIGTERM` (exit 143 = 128+15) no mock-api veio do `up` concorrente, não do código.
+
+### Correção:
+- `concurrency` por ref com `cancel-in-progress: false`: um deploy em andamento nunca é cancelado e um merge mais novo aguarda na fila (o pendente mais antigo é substituído).
+
+### Validação:
+- `python3 -c "yaml.safe_load(...)"` no workflow: `jobs` (`images`, `deploy`), `on` e `concurrency` presentes, sem erro de parse.
+- Run 51108883022 (mais novo) terminou verde e o stack em DEV está em `sha-8192f318` com os 5 containers healthy.
