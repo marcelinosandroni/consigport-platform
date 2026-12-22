@@ -140,12 +140,12 @@ public class PortabilityController {
               .orElseThrow(
                   () ->
                       new CentralException(
-                          HttpStatus.UNPROCESSABLE_ENTITY,
+                          HttpStatus.UNPROCESSABLE_CONTENT,
                           "PARCELA_INVALIDA",
                           "A parcela %s não existe.".formatted(parcelaId)));
       if (parcela.status() != InstallmentStatus.ABERTA) {
         throw new CentralException(
-            HttpStatus.UNPROCESSABLE_ENTITY,
+            HttpStatus.UNPROCESSABLE_CONTENT,
             "PARCELA_INVALIDA",
             "A parcela %s não está aberta.".formatted(parcelaId));
       }

@@ -171,7 +171,7 @@ class ApiExceptionHandlerTest {
                 new IdempotencyKey(UUID.randomUUID()))),
         Arguments.of(
             "INSTALLMENT_NOT_ELIGIBLE",
-            HttpStatus.UNPROCESSABLE_ENTITY,
+            HttpStatus.UNPROCESSABLE_CONTENT,
             new DomainError.InstallmentNotEligible(new InstallmentId("PAR-003"))),
         Arguments.of(
             "CENTRAL_UNAVAILABLE",

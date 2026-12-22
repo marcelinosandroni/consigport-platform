@@ -168,7 +168,7 @@ class CentralHttpClientTest {
     server
         .expect(requestTo(BASE_URL + "/operacoes-portabilidade"))
         .andRespond(
-            withStatus(HttpStatus.UNPROCESSABLE_ENTITY)
+            withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(
                     "{\"codigo\":\"PARCELA_INVALIDA\",\"mensagem\":\"A parcela não está aberta.\","
