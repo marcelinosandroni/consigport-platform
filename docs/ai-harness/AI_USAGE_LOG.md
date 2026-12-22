@@ -3274,3 +3274,21 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 ### Validação:
 - `python3 -c "yaml.safe_load(...)"` no workflow: `jobs` (`images`, `deploy`), `on` e `concurrency` presentes, sem erro de parse.
 - Run 51108883022 (mais novo) terminou verde e o stack em DEV está em `sha-8192f318` com os 5 containers healthy.
+
+## Sessão #97 — Destrava CI do PR #126 (Spring Boot 3.5.16 → 4.2.1)
+
+- **Data:** 2026-12-22
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `dependabot/maven/develop/spring-boot-cf2db3a941` (PR #126 → `develop`)
+- **Objetivo:** consertar os jobs `Backend` e `Central Mock` que falhavam ao compilar os testes com o Spring Boot 4.2.1 do PR.
+
+### Atividades Realizadas:
+1. Diagnóstico pelo log do run 50770728172: o Boot 4 separou os módulos de teste (`spring-boot-starter-webmvc-test`, `spring-boot-resttestclient`) e removeu `WebMvcTest`/`AutoConfigureMockMvc`/`TestRestTemplate` do `spring-boot-starter-test`.
+2. Migrados os imports de teste (`org.springframework.boot.webmvc.test.autoconfigure.*`, `org.springframework.boot.resttestclient.TestRestTemplate`), adicionado `@AutoConfigureTestRestTemplate` e os starters de teste nos poms de `backend` e `central-convenios-mock-api`.
+3. No runtime: `spring-boot-jackson2` (DTOs ainda usam Jackson 2), `spring-boot-starter-flyway` (Boot 4 moveu a auto-configuração do Flyway), remoção dos overrides de Tomcat/Jackson da linha 3.5.16 e `HttpStatus.UNPROCESSABLE_CONTENT` (Spring 7).
+4. No runner (Docker 29, API mínima 1.40): removido o pin do Testcontainers 1.21.1 (pedia API 1.32) e adotado o `testcontainers-postgresql` 2.0.5 do BOM do Boot 4.
+5. Merge de `develop` na branch do PR (conflito no `pom.xml`: mantido `resilience4j.version` 2.4.0) e registro em `SDD/docs/EVIDENCE.md`.
+
+### Validação:
+- `./mvnw -B verify`: `Backend` 617 testes e `Central Mock` 195 testes, 0 falhas, `BUILD SUCCESS`.
+- CI do PR #126 (run 51113954201): 16/16 checks `pass`.
