@@ -3223,3 +3223,20 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
   `compose.dev.yaml` e `compose.production.yaml`; `value: "true"` em `render.yaml`.
 - Validado `docker compose -f compose.dev.yaml config -q` e
   `compose.production.yaml config -q` (EXIT 0), com a var resolvida para `"true"`.
+
+## Sessão #94 — CD Develop sincroniza compose.dev.yaml do repo para a VM
+
+- **Data:** 2026-12-22
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/cd-develop-sync-compose` (PR #147 → `develop`)
+- **Objetivo:** fazer o deploy do CD Develop aplicar o `compose.dev.yaml` do commit, e não a cópia estática de `/opt/consigport` no host.
+
+### Atividades Realizadas:
+1. Adicionado o step `Sync compose.dev.yaml from the repo to the VM` em `.github/workflows/cd-develop.yml`, antes do `Pull and restart the stack on the VM`.
+2. O compose do checkout vai por `ssh` (stdin, mesma chave/known_hosts do job), vira `compose.dev.yaml.new`, é validado com `docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml.new config -q` (placeholder `IMAGE_TAG=validation`) e trocado atomicamente; a cópia anterior fica em `~/.consigport/compose.dev.yaml.bak-<timestamp>` (últimas 5) e o job compara `sha256` do host contra o do repo, falhando se divergir.
+3. Script remoto testado localmente nos dois caminhos: compose válido sincroniza e bate o sha256; compose inválido falha o `config -q` sem tocar o arquivo do stack e sem deixar `.new` no disco (trap EXIT).
+4. `docs/process/DEPLOY.md` atualizado (sync, backup, dono do `dev.env` = `ec2-user`).
+
+### Validação:
+- `docker compose --env-file /etc/consigport/dev.env -f compose.dev.yaml.new config -q` (EXIT 0 com `IMAGE_TAG=validation`).
+- Deploy do `cd-develop` após o merge: `sha256(/opt/consigport/compose.dev.yaml)` == `sha256(origin/develop:compose.dev.yaml)` e step de sync verde no run.
