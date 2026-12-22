@@ -21,6 +21,15 @@ permissions:
   contents: read
   packages: write
 
+# The DEV stack is a single host: two deploys running at the same time tear
+# each other's containers down mid-wait (and the older run fails on a SIGTERM
+# that the newer run caused). Serialize by ref and never cancel a deploy that
+# is already in flight; a newer merge waits in the queue and supersedes the
+# older pending one.
+concurrency:
+  group: cd-develop-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
   IMAGE_TAG: sha-${{ github.sha }}
