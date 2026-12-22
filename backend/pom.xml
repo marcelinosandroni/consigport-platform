@@ -107,9 +107,11 @@
       <artifactId>spring-boot-testcontainers</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Testcontainers 2 (managed by the Boot 4 BOM) split modules out of
+         org.testcontainers:postgresql; the new artifact speaks Docker API 1.44+. -->
     <dependency>
       <groupId>org.testcontainers</groupId>
-      <artifactId>postgresql</artifactId>
+      <artifactId>testcontainers-postgresql</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>
