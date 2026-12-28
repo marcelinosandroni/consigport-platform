@@ -437,9 +437,13 @@ describe('the queue of the sleeping API', () => {
     await waitFor(() => {
       expect(screen.getByText('PRT-20261128-0001')).toBeInTheDocument()
     })
-    expect(
-      JSON.parse(globalThis.localStorage.getItem('consigport.queue.v1') ?? '[]'),
-    ).toEqual([])
+    // The queue retires the entry in the effect that follows the render of
+    // the definitive answer: it is the next tick, not the same one.
+    await waitFor(() => {
+      expect(
+        JSON.parse(globalThis.localStorage.getItem('consigport.queue.v1') ?? '[]'),
+      ).toEqual([])
+    })
   })
 
   it('brings the operation back to the form with the message of the server', async () => {
