@@ -3311,3 +3311,22 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 - `pnpm exec vitest run` em `frontend/`: `Test Files 73 passed (73)`, `Tests 535 passed (535)` (antes: 11 falhas locais, mesmo conjunto do CI).
 - `pnpm lint` (0 erros) e `pnpm typecheck` limpos.
 - `receiving-account-form.test.tsx` rodado 8× seguidos: `15 passed` nas 8.
+
+## Sessão #99 — Destrava CI do PR #153 (testes de frontend com relógio de parede e corrida na asserção da fila)
+
+- **Data:** 2026-12-28
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `dependabot/maven/develop/org.springdoc-springdoc-openapi-starter-webmvc-ui-3.3.1` (PR #153 → `develop`)
+- **Objetivo:** consertar o job `Frontend — lint, typecheck, unit tests and build` do run 52266620165 (11 testes falhando: 10 em `operations-list` e 1 em `receiving-account-form`).
+
+### Atividades Realizadas:
+1. Lido o log do run 52266620165 (`gh run view 52266620165 --job 161633109158 --log-failed`): o `OperationsList` renderizava o estado vazio (`Nenhuma operação encontrada`) e `receiving-account-form.test.tsx:442` achava a fila ainda com 1 item.
+2. Causa raiz do `operations-list`: `filterOperations` compara `updatedAt` com `Date.now() - 30d` (default `period=30d`) e os fixtures são de 20–28/11/2026; em 28/12/2026 o filtro de 30 dias corta tudo. Os testes nunca fixaram o relógio — bomba-relógio de calendário (o CI de `develop` passou em 22/12 e quebrou quando a data virou; todos os PRs do dependabot passaram a falhar pelo mesmo motivo).
+3. Corrigido: `vi.setSystemTime(new Date('2026-12-03T12:00:00Z'))` no `beforeEach` de `operations-list.test.tsx` (30d vê as 3 operações, 7d não vê nenhuma) e `vi.useFakeTimers({ toFake: ['Date'] })` + `setSystemTime` em `operations-list/server/page.test.tsx` (seed de 28/11/2026 dentro da janela de 30d).
+4. Causa do `receiving-account-form`: corrida de teste — o protocolo aparece no render do estado e o `unqueueSubmission` roda no `useEffect` seguinte; a asserção lia o `localStorage` no mesmo tick. Asserção da fila movida para dentro de `waitFor`.
+5. Registrada a sessão no `AI_USAGE_LOG.md` e a evidência no `SDD/docs/EVIDENCE.md`.
+
+### Validação:
+- `pnpm exec vitest run` em `frontend/`: `Test Files 73 passed (73)`, `Tests 535 passed (535)` (antes: 11 falhas locais, mesmo conjunto do CI).
+- `pnpm lint` (0 erros) e `pnpm typecheck` limpos.
+- `receiving-account-form.test.tsx` rodado 8× seguidos: `15 passed` nas 8.

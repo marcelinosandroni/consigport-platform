@@ -47,7 +47,7 @@
 
     <!-- Dependency versions not in Spring Boot BOM -->
     <archunit.version>1.4.2</archunit.version>
-    <springdoc.version>2.8.9</springdoc.version>
+    <springdoc.version>3.3.1</springdoc.version>
     <resilience4j.version>2.4.0</resilience4j.version>
 
     <!-- Overrides the driver version of the Spring Boot BOM: CVE-2026-54291
