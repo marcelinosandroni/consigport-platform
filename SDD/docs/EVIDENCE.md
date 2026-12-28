@@ -7650,3 +7650,30 @@ docker ps --format '{{.Names}} {{.Image}}'
 *snapshot:* `Backend` 617 testes, 0 falhas; `Central Mock` 195 testes, 0 falhas; jacoco ≥95% linhas/ramos; `BUILD SUCCESS`.
 
 2. **CI do PR #126 (run 51113954201, `582edda`):** 16/16 checks `pass` (Backend, Central Mock, Frontend, Mock Web, Contracts, E2E Mock Web, E2E Playwright, Stack Smoke, k6, Docker Compose, Security, Docs/Specs/Architecture/AI Log, Vercel).
+
+## 28/12/2026 — CI do PR #151 destravado (testes de frontend presos à data e corrida na fila)
+
+- **Data de Conclusão:** 2026-12-28
+- **Branch:** `dependabot/maven/develop/com.fasterxml.jackson.core-jackson-databind-2.23.1` (PR #151 → `develop`)
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Objetivo:** o job `Frontend — lint, typecheck, unit tests and build` do run 52266602103 falhava com 11 testes (`operations-list` 10, `receiving-account-form` 1) por causa do relógio de parede: o filtro default `period=30d` de `filterOperations` compara `updatedAt` com `Date.now()`, e os fixtures são de novembro/2026.
+
+### Comandos de Verificação e Saídas:
+
+1. **Reprodução local antes da correção (worktree no head do PR, `48417d0`):**
+```bash
+pnpm exec vitest run
+```
+*snapshot:* `Test Files 2 failed | 71 passed (73)` — `Tests 11 failed | 524 passed (535)`; `Unable to find an element with the text: PRT-20261125-0003` (lista vazia por causa do filtro de 30 dias) e `operations-list/server/page.test.tsx` idem.
+
+2. **Depois da correção (relógio fixado em `2026-12-03T12:00:00Z` e `waitFor` na fila):**
+```bash
+pnpm exec vitest run
+```
+*snapshot:* `Test Files 73 passed (73)`, `Tests 535 passed (535)`; `pnpm lint` 0 erros; `pnpm typecheck` limpo.
+
+3. **Estabilidade da asserção da fila (8 execuções):**
+```bash
+for i in 1 2 3 4 5 6 7 8; do pnpm exec vitest run src/features/portability/ui/receiving-account-form.test.tsx; done
+```
+*snapshot:* `15 passed (15)` nas 8 execuções.

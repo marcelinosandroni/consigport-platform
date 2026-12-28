@@ -141,8 +141,14 @@ const settle = async (milliseconds = 0) => {
   })
 }
 
+// The period filter ("7d" / "30d") compares against the wall clock; the
+// fixtures are dated November 2026, so the clock is pinned three days after
+// the newest one: the 30-day window sees them all and the 7-day window none.
+const FIXED_NOW = new Date('2026-12-03T12:00:00Z')
+
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.setSystemTime(FIXED_NOW)
   vi.stubGlobal('fetch', fetchMock)
   fetchMock.mockClear()
 })
