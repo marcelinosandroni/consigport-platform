@@ -141,8 +141,12 @@ const settle = async (milliseconds = 0) => {
   })
 }
 
+// The fixture operations are dated 2026-11-23..26 and the default period
+// filter is "last 30 days", so the wall clock is pinned inside that window
+// (src/test/setup.ts); otherwise the suite goes red as the calendar moves.
 beforeEach(() => {
   vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-10T12:00:00Z'))
   vi.stubGlobal('fetch', fetchMock)
   fetchMock.mockClear()
 })

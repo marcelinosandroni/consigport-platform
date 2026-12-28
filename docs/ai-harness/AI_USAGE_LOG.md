@@ -3292,3 +3292,20 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 ### Validação:
 - `./mvnw -B verify`: `Backend` 617 testes e `Central Mock` 195 testes, 0 falhas, `BUILD SUCCESS`.
 - CI do PR #126 (run 51113954201): 16/16 checks `pass`.
+
+## Sessão #98 — CI: relógio dos testes do frontend travado (suíte volta a 535/535)
+
+- **Data:** 2026-12-28
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Branch:** `fix/ci-frontend-frozen-clock` (PR → `develop`)
+- **Objetivo:** consertar o job `Frontend — lint, typecheck, unit tests and build` que falhava em todos os PRs (ex.: run 52266631117, PR #155) com 10 testes de `operations-list.test.tsx` fora do ar.
+
+### Atividades Realizadas:
+1. Lido o log do run 52266631117 (`--log-failed`): `operations-list.test.tsx` falhando com o estado vazio "Nenhuma operação encontrada" no lugar da tabela.
+2. Reproduzido em `origin/develop` (91559b6): 10 testes falhando, 525 passando — mesmo erro.
+3. Causa raiz: as fixtures têm `updatedAt` em 2026-11-23..28 e o filtro padrão da tela é "últimos 30 dias"; com o calendário real em 2026-12-28, `Date.now()` exclui todas as fixtures (e 2026-11-28 cruzou a janela às 10:00Z do próprio dia).
+4. Adicionado relógio congelado em `frontend/src/test/setup.ts` (`vi.useFakeTimers({ toFake: ['Date'] })` + `vi.setSystemTime(2026-12-10T12:00:00Z)`), mantendo os timers reais; `operations-list.test.tsx` também fixa a data no seu `beforeEach` de fake timers.
+
+### Validação:
+- `pnpm --dir frontend run test:unit`: 73 arquivos, 535 testes, 0 falhas.
+- `pnpm --dir frontend run lint` / `typecheck` / `build`: exit 0.

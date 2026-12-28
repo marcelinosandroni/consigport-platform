@@ -7650,3 +7650,30 @@ docker ps --format '{{.Names}} {{.Image}}'
 *snapshot:* `Backend` 617 testes, 0 falhas; `Central Mock` 195 testes, 0 falhas; jacoco ≥95% linhas/ramos; `BUILD SUCCESS`.
 
 2. **CI do PR #126 (run 51113954201, `582edda`):** 16/16 checks `pass` (Backend, Central Mock, Frontend, Mock Web, Contracts, E2E Mock Web, E2E Playwright, Stack Smoke, k6, Docker Compose, Security, Docs/Specs/Architecture/AI Log, Vercel).
+
+## 28/12/2026 — CI do frontend verde: relógio dos testes congelado
+
+- **Data de Conclusão:** 2026-12-28
+- **Branch:** `fix/ci-frontend-frozen-clock` (PR → `develop`)
+- **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
+- **Objetivo:** `operations-list.test.tsx` falhava em todos os PRs porque as fixtures (novembro/2026) venceram a janela de 30 dias do filtro padrão.
+
+### Comandos de Verificação e Saídas:
+
+1. **Reprodução em `origin/develop` (91559b6), antes da correção:**
+```bash
+pnpm --dir frontend run test:unit -- src/features/operations-list/ui/operations-list.test.tsx
+```
+*snapshot:* `Test Files 1 failed | 72 passed (73)` · `Tests 10 failed | 525 passed (535)` — estado vazio "Nenhuma operação encontrada".
+
+2. **Suíte completa após congelar `Date` em `frontend/src/test/setup.ts` (2026-12-10T12:00:00Z):**
+```bash
+pnpm --dir frontend run test:unit
+```
+*snapshot:* `Test Files 73 passed (73)` · `Tests 535 passed (535)`.
+
+3. **Lint, typecheck e build:**
+```bash
+pnpm --dir frontend run lint && pnpm --dir frontend run typecheck && pnpm --dir frontend run build
+```
+*snapshot:* exit 0 nos três; 1 warning pré-existente de `exhaustive-deps` em `portability-client.tsx`.
