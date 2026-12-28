@@ -3312,7 +3312,7 @@ Política completa: [`HARNESS_OVERVIEW.md`](./HARNESS_OVERVIEW.md) §4.
 - `pnpm lint` (0 erros) e `pnpm typecheck` limpos.
 - `receiving-account-form.test.tsx` rodado 8× seguidos: `15 passed` nas 8.
 
-## Sessão #98 — Destrava CI do PR #153 (testes de frontend com relógio de parede e corrida na asserção da fila)
+## Sessão #99 — Destrava CI do PR #153 (testes de frontend com relógio de parede e corrida na asserção da fila)
 
 - **Data:** 2026-12-28
 - **Agente / Modelo:** Hermes — DEV (provider opencode-go) — DeepSeek V4.1 Flash
