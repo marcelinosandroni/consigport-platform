@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   OperationsListContent,
@@ -21,10 +21,23 @@ import { server } from '../../../test/mocks/server.ts'
  * the filters the URL carries are reapplied by the island.
  */
 
+/**
+ * The default period filter ("30d") compares against the wall clock and the
+ * seeded operation is dated 2026-11-28: the clock is pinned inside the window
+ * so the test does not rot as the calendar moves. Only the Date is faked —
+ * timers stay real for the server render and the msw interception.
+ */
+const FIXED_NOW = new Date('2026-12-03T12:00:00Z')
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(FIXED_NOW)
+})
 afterEach(() => {
   server.resetHandlers()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 afterAll(() => server.close())
 
